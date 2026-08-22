@@ -163,7 +163,9 @@ async def update_vehicle(
     return await _load_vehicle(session, current_user.id, vehicle_id)
 
 
-@router.delete("/{vehicle_id}", status_code=status.HTTP_204_NO_CONTENT, operation_id="archiveMyVehicle")
+@router.delete(
+    "/{vehicle_id}", status_code=status.HTTP_204_NO_CONTENT, operation_id="archiveMyVehicle"
+)
 async def archive_vehicle(
     vehicle_id: UUID,
     session: SessionDep,
