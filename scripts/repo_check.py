@@ -25,6 +25,8 @@ SUSPICIOUS_SECRET_PATTERNS = (
     re.compile(r"AKIA[0-9A-Z]{16}"),
     re.compile(r"-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----"),
 )
+_ACTION_REF = re.compile(r"\buses:\s*([^\s#]+)")
+_IMMUTABLE_ACTION = re.compile(r"^[^@\s]+@[0-9a-fA-F]{40}$")
 
 
 def _tracked_files() -> list[Path]:
@@ -48,6 +50,17 @@ def _is_tracked(relative: str) -> bool:
     return result.returncode == 0
 
 
+def _unpinned_action_refs(text: str) -> list[str]:
+    refs: list[str] = []
+    for match in _ACTION_REF.finditer(text):
+        ref = match.group(1)
+        if ref.startswith("./") or ref.startswith("docker://"):
+            continue
+        if not _IMMUTABLE_ACTION.fullmatch(ref):
+            refs.append(ref)
+    return refs
+
+
 def main() -> int:
     errors: list[str] = []
     for relative in REQUIRED:
@@ -67,6 +80,10 @@ def main() -> int:
         for pattern in SUSPICIOUS_SECRET_PATTERNS:
             if pattern.search(text):
                 errors.append(f"possible committed secret in {path.relative_to(ROOT)}")
+        relative = path.relative_to(ROOT)
+        if relative.parts[:2] == (".github", "workflows") and relative.suffix in {".yml", ".yaml"}:
+            for ref in _unpinned_action_refs(text):
+                errors.append(f"mutable GitHub Action reference in {relative}: {ref}")
 
     if errors:
         print("Repository contract failed:")
