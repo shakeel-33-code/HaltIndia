@@ -1,0 +1,13 @@
+{
+  "name": "nomadgrid",
+  "private": true,
+  "version": "0.0.0",
+  "packageManager": "pnpm@11.9.0",
+  "engines": {
+    "node": ">=22.13.0 <23",
+    "pnpm": ">=11 <12"
+  },
+  "scripts": {
+    "check:repo": "python scripts/repo_check.py"
+  }
+}
