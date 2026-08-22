@@ -61,7 +61,7 @@ jobs:
         run: cd backend && uv run ruff check .
       - name: Mypy
         run: cd backend && uv run mypy src
-      - name: Unit API, compatibility, availability, pricing and payment-provider tests
+      - name: Unit API, compatibility, availability, pricing, payment and notification tests
         run: |
           cd backend
           uv run pytest \
@@ -69,11 +69,12 @@ jobs:
             tests/test_compatibility.py \
             tests/test_availability.py \
             tests/test_pricing.py \
-            tests/test_payment_provider.py
+            tests/test_payment_provider.py \
+            tests/test_notification_provider.py
 
   database-integration:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -98,11 +99,12 @@ jobs:
             tests/test_search_integration.py \
             tests/test_inventory_integration.py \
             tests/test_booking_integration.py \
-            tests/test_payments_integration.py
-      - name: Re-prove milestone 7 migration rollback
+            tests/test_payments_integration.py \
+            tests/test_m8_integration.py
+      - name: Re-prove milestone 8 migration rollback
         env:
           DATABASE_URL: postgresql+psycopg://nomadgrid:nomadgrid_local_only@localhost:5432/nomadgrid
-        run: cd backend && uv run alembic downgrade 0005 && uv run alembic upgrade head
+        run: cd backend && uv run alembic downgrade 0007 && uv run alembic upgrade head
       - name: Diagnostics
         if: failure()
         run: docker compose logs --no-color postgres valkey
@@ -130,13 +132,13 @@ jobs:
 
   docker-smoke:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
       - name: Validate Compose
         run: docker compose config --quiet
-      - name: Build API and web
-        run: docker compose build api web
+      - name: Build API, worker and web
+        run: docker compose build api notification-worker notification-beat web
       - name: Start full stack
         run: docker compose up -d --wait
       - name: Migrate
@@ -147,6 +149,10 @@ jobs:
           curl --fail --retry 10 --retry-delay 2 http://localhost:8000/health/ready
       - name: Web smoke
         run: curl --fail --retry 10 --retry-delay 2 http://localhost:3000/
+      - name: Worker and beat smoke
+        run: |
+          docker compose ps notification-worker notification-beat
+          docker compose exec -T notification-worker celery -A nomadgrid.notifications.celery_app.celery_app inspect ping --timeout 10
       - name: Diagnostics
         if: failure()
         run: docker compose logs --no-color

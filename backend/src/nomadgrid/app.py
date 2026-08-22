@@ -19,6 +19,8 @@ from nomadgrid.identity.router import router as identity_router
 from nomadgrid.inventory.router import hold_router, host_router, public_router
 from nomadgrid.listings.router import admin_router as listing_admin_router
 from nomadgrid.listings.router import router as listings_router
+from nomadgrid.messaging.router import router as messaging_router
+from nomadgrid.notifications.router import router as notifications_router
 from nomadgrid.payments.fake import FakePaymentProvider
 from nomadgrid.payments.provider import PaymentProvider, UnconfiguredPaymentProvider
 from nomadgrid.payments.razorpay import RazorpayPaymentProvider
@@ -28,6 +30,11 @@ from nomadgrid.payments.router import webhook_router as payment_webhook_router
 from nomadgrid.pricing.router import router as pricing_router
 from nomadgrid.profiles.router import router as profiles_router
 from nomadgrid.properties.router import router as properties_router
+from nomadgrid.reviews.router import admin_router as review_admin_router
+from nomadgrid.reviews.router import host_router as review_host_router
+from nomadgrid.reviews.router import me_router as review_me_router
+from nomadgrid.reviews.router import public_router as review_public_router
+from nomadgrid.reviews.router import traveller_router as review_traveller_router
 from nomadgrid.search.router import compatibility_router
 from nomadgrid.search.router import router as search_router
 from nomadgrid.shared.config import Settings, get_settings
@@ -102,7 +109,7 @@ def create_app(
 
     app = FastAPI(
         title="NomadGrid API",
-        version="0.7.0",
+        version="0.8.0",
         description="Production-oriented API foundation for NomadGrid.",
         lifespan=lifespan,
     )
@@ -144,6 +151,13 @@ def create_app(
     app.include_router(payments_router)
     app.include_router(payment_webhook_router)
     app.include_router(payment_admin_router)
+    app.include_router(review_traveller_router)
+    app.include_router(review_host_router)
+    app.include_router(review_public_router)
+    app.include_router(review_me_router)
+    app.include_router(review_admin_router)
+    app.include_router(messaging_router)
+    app.include_router(notifications_router)
 
     @app.get("/v1/meta", response_model=MetaResponse, tags=["meta"], operation_id="getMeta")
     async def meta() -> MetaResponse:

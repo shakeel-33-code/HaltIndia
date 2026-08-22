@@ -45,6 +45,32 @@ services:
       timeout: 3s
       retries: 20
 
+  notification-worker:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    command: ["celery", "-A", "nomadgrid.notifications.celery_app.celery_app", "worker", "--loglevel=INFO", "--concurrency=1"]
+    environment:
+      NOMADGRID_ENV: local
+      DATABASE_URL: postgresql+psycopg://nomadgrid:nomadgrid_local_only@postgres:5432/nomadgrid
+      CELERY_BROKER_URL: redis://valkey:6379/0
+    depends_on:
+      postgres: {condition: service_healthy}
+      valkey: {condition: service_healthy}
+
+  notification-beat:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    command: ["celery", "-A", "nomadgrid.notifications.celery_app.celery_app", "beat", "--loglevel=INFO"]
+    environment:
+      NOMADGRID_ENV: local
+      DATABASE_URL: postgresql+psycopg://nomadgrid:nomadgrid_local_only@postgres:5432/nomadgrid
+      CELERY_BROKER_URL: redis://valkey:6379/0
+    depends_on:
+      postgres: {condition: service_healthy}
+      valkey: {condition: service_healthy}
+
   web:
     build:
       context: .

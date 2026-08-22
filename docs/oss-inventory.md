@@ -12,11 +12,14 @@ The entries below are dependencies or external runtimes, not copied third-party 
 | --- | --- | --- | --- | --- |
 | PostgreSQL | 18 image line | PostgreSQL License | authoritative DB runtime | No |
 | PostGIS | 3.6 image line | GPL-2.0-or-later project components; external database extension/runtime, not copied into proprietary source | geospatial database extension | No |
-| Valkey | 9.1.1 | BSD-3-Clause | ephemeral cache/coordination/broker | No |
+| Valkey | 9.1.1 | BSD-3-Clause | ephemeral cache/coordination/Celery broker | No |
 | FastAPI | locked in `backend/uv.lock` | MIT | API framework | No |
 | SQLAlchemy | locked in `backend/uv.lock` | MIT | persistence toolkit | No |
 | Alembic | locked in `backend/uv.lock` | MIT | schema migration tooling | No |
 | Pydantic / pydantic-settings | locked in `backend/uv.lock` | MIT | validation/configuration | No |
+| Celery | locked in `backend/uv.lock` | BSD-3-Clause | notification worker/scheduler orchestration | No |
+| redis-py | locked in `backend/uv.lock` | MIT | Redis-protocol transport used by Celery against Valkey | No |
+| Kombu / AMQP / billiard / vine | locked transitively in `backend/uv.lock` | permissive upstream licenses | Celery runtime dependencies | No |
 | Next.js | 16.3.0 | MIT | web framework | No |
 | React | 19.2.3 | MIT | web UI runtime | No |
 | Tailwind CSS | locked in `pnpm-lock.yaml` | MIT | styling framework | No |
@@ -25,11 +28,17 @@ The entries below are dependencies or external runtimes, not copied third-party 
 | Docker PostGIS image | `postgis/postgis:18-3.6-alpine` | upstream image/project notices apply | local DB container | No |
 | GitHub Actions checkout/setup-python/setup-node | workflow action major tags | upstream licenses apply | CI bootstrap | No |
 
-## Milestone 2 reuse
+## Milestone 8 reuse
 
-Milestone 2 introduces no new runtime dependency and copies no third-party source code. The authentication boundary, one-identity/multi-role model, profile APIs, vehicle APIs, audit writer and migration are NomadGrid implementation code built on the already-approved framework dependencies above. No identity-provider SDK is added because the concrete managed OIDC provider remains intentionally undecided.
+Milestone 8 adds Celery with its Redis-protocol transport so notification projection/delivery can run asynchronously against the existing Valkey service. Celery/Valkey is coordination only; PostgreSQL remains authoritative for outbox intent and delivery state. No Celery, Redis, messaging, review, or notification source code is copied into NomadGrid. The M8 review, booking-chat, outbox and notification implementation is NomadGrid-owned code built on the existing FastAPI/SQLAlchemy/PostgreSQL stack.
 
-## Engineering references — no copied code through Milestone 2
+The first lock synchronization resolved Celery 5.6.3 and redis-py 6.4.0 together with Celery's standard permissively licensed transitive runtime dependencies. The checked-in `backend/uv.lock` is the exact version source of truth for merge/release.
+
+## Prior reuse posture
+
+Milestones 2–7 introduced domain implementation code on the approved framework stack and did not copy third-party marketplace source. No identity-provider SDK is present because the concrete managed OIDC provider remains intentionally undecided. Milestone 7 implemented the Razorpay test adapter directly with the existing `httpx` dependency plus standard-library HMAC rather than adding a provider SDK.
+
+## Engineering references — no copied code
 
 | Repository | Role | License / restriction note |
 | --- | --- | --- |
