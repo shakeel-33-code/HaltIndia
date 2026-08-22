@@ -13,6 +13,125 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # M12_STABILIZE_BEGIN
+  m12-stabilize:
+    if: github.event_name == 'pull_request' && github.head_ref == 'milestone/12-community-safety'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: milestone/12-community-safety
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with: {python-version: "3.13"}
+      - name: Apply exact stabilization patches
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+
+          router = Path('backend/src/nomadgrid/community/router.py')
+          s = router.read_text()
+          replacements = {
+              'from datetime import UTC, datetime\n':
+                  'from datetime import UTC, datetime, timedelta\n',
+              '                f"VALUES (:id,:owner,:name,:slug,:description,:scope_type,:visibility,{location_sql},:radius_km)"':
+                  '                "VALUES (:id,:owner,:name,:slug,:description,:scope_type,:visibility,"\n                f"{location_sql},:radius_km)"',
+              '            "DELETE FROM community_blocks WHERE blocker_user_id=:blocker AND blocked_user_id=:blocked"':
+                  '            "DELETE FROM community_blocks WHERE blocker_user_id=:blocker "\n            "AND blocked_user_id=:blocked"',
+              '            "VALUES (:id,:low,:high) ON CONFLICT (participant_low_id,participant_high_id) DO NOTHING"':
+                  '            "VALUES (:id,:low,:high) "\n            "ON CONFLICT (participant_low_id,participant_high_id) DO NOTHING"',
+              '            "MAX(dm.created_at) AS last_message_at,COUNT(dm.id) FILTER (WHERE dm.sender_user_id<>:user_id "':
+                  '            "MAX(dm.created_at) AS last_message_at,COUNT(dm.id) FILTER "\n            "(WHERE dm.sender_user_id<>:user_id "',
+              '            "INSERT INTO direct_read_receipts (conversation_id,user_id,last_read_message_id,read_at) "':
+                  '            "INSERT INTO direct_read_receipts "\n            "(conversation_id,user_id,last_read_message_id,read_at) "',
+              '                    "WHEN confidence_level=\'low\' THEN \'medium\' ELSE confidence_level END,updated_at=now() "':
+                  '                    "WHEN confidence_level=\'low\' THEN \'medium\' ELSE confidence_level END,"\n                    "updated_at=now() "',
+              '            "UPDATE community_reports SET state=:state,resolved_at=now(),resolved_by_user_id=:reviewer "':
+                  '            "UPDATE community_reports SET state=:state,resolved_at=now(),"\n            "resolved_by_user_id=:reviewer "',
+          }
+          for old, new in replacements.items():
+              if old in s:
+                  s = s.replace(old, new, 1)
+          if 'starts_at.tzinfo is None' not in s:
+              s = s.replace(
+                  '    if payload.expires_at <= starts_at:\n',
+                  '    if starts_at.tzinfo is None or payload.expires_at.tzinfo is None:\n        raise ApiError(\n            status_code=422,\n            code="SAFETY_ALERT_TIMEZONE_REQUIRED",\n            message="Safety alert timestamps must include a timezone.",\n        )\n    if payload.expires_at <= starts_at:\n',
+                  1,
+              )
+          s = s.replace(
+              '    if payload.expires_at > now.replace(year=now.year + 1):\n',
+              '    if payload.expires_at > now + timedelta(days=366):\n',
+              1,
+          )
+          s = s.replace(
+              '            ":radius_m) ORDER BY severity DESC,created_at DESC,id DESC LIMIT :limit"\n',
+              '            ":radius_m) ORDER BY CASE severity WHEN \'critical\' THEN 4 "\n            "WHEN \'high\' THEN 3 WHEN \'medium\' THEN 2 ELSE 1 END DESC,"\n            "created_at DESC,id DESC LIMIT :limit"\n',
+              1,
+          )
+          s = s.replace(
+              '        text("SELECT id FROM safety_alerts WHERE id=:id AND moderation_state=\'approved\'"),\n',
+              '        text(\n            "SELECT id FROM safety_alerts WHERE id=:id AND moderation_state=\'approved\' "\n            "AND starts_at<=now() AND expires_at>now()"\n        ),\n',
+              1,
+          )
+          router.write_text(s)
+
+          tests = Path('backend/tests/test_m12_integration.py')
+          s = tests.read_text()
+          s = s.replace(
+              '                "description": "Route conditions, verified facilities and practical destination advice.",',
+              '                "description": (\n                    "Route conditions, verified facilities and practical destination advice."\n                ),',
+              1,
+          )
+          s = s.replace(
+              '                "description": "Road closure reported near the pass; awaiting moderator validation.",',
+              '                "description": (\n                    "Road closure reported near the pass; awaiting moderator validation."\n                ),',
+              1,
+          )
+          tests.write_text(s)
+
+          build = Path('docs/BUILD_LOG.md')
+          b = build.read_text()
+          if '## 2026-08-22 — Milestone 11 inclusive stays' not in b:
+              b += '''\n\n---\n\n## 2026-08-22 — Milestone 11 inclusive stays\n\nAdded the inclusive-stay marketplace without creating a second reservation stack. A thin `bookable_resources` registry makes parking and stays share allocation, booking, payment, messaging, review and notification primitives while preserving resource-specific policy. Household, homestay, remote-host, hotel and lodge supply use explicit quality tiers, revision-bound verification, typed room/privacy/bed capacity, server-authoritative nightly pricing, request-to-book or instant booking, secure media processing and confirmed-booking-only residential arrival disclosure. Alembic `0011` carries the resource-neutralization and stay schema.\n'''
+          if '## 2026-08-23 — Milestone 12 community and safety intelligence' not in b:
+              b += '''\n\n---\n\n## 2026-08-23 — Milestone 12 community and safety intelligence\n\nImplemented task-oriented community around local verification, route alerts, destination advice, meet-ups and safety reporting rather than a generic engagement feed. Added public/private route, destination, interest and trip communities; owner/moderator/member governance; bounded task-specific threads; user blocking; moderation reports; moderator-managed private membership; and verified-profile direct messaging separated from booking chat. Either-direction blocking prevents new messages, sender-scoped idempotency protects retries, and private message text is excluded from outbox, notification and audit payloads.\n\nAdded moderated PostGIS safety alerts with typed category/severity, explicit expiry, public nearby search, reporter-idempotent observations and moderator/admin review. User submissions remain non-public evidence until approved; expired alerts disappear from public search at read time. PostgreSQL/PostGIS remains authoritative and Valkey remains ephemeral coordination only. Alembic `0012` and the M12 integration suite enforce authorization, privacy, moderation, expiry and `0012 -> 0011 -> 0012` rollback invariants.\n'''
+          build.write_text(b)
+
+          boundaries = Path('docs/architecture/domain-boundaries.md')
+          d = boundaries.read_text()
+          if '## Milestone 12 community safety rules' not in d:
+              d += '''\n\n## Milestone 12 community safety rules\n\n- Community content is constrained to explicit travel jobs; it is not an unbounded engagement feed.\n- Direct-message authorization is profile/account based and intentionally separate from booking-chat authorization. Both sides require verified active profiles and either-direction blocking prevents new messages.\n- Direct-message bodies remain confidential and must not be copied into notification, audit, telemetry or generic moderation payloads by default.\n- Private communities require moderator-managed membership. A private-community identifier alone never grants thread access or membership mutation rights.\n- Safety-alert submissions and observations are evidence, not authoritative public truth. Only reviewed approved alerts are public; only accepted observations may alter confidence or effective expiry.\n- Public safety-alert search is time-bounded and PostGIS-scoped. Expired alerts are excluded at read time, so correctness does not depend on workers or Valkey.\n- Community and safety APIs must not expose exact household stay arrival instructions or weaken the M11 residential-location boundary.\n'''
+          boundaries.write_text(d)
+
+          Path('.github/workflows/m12-stabilize.yml').unlink(missing_ok=True)
+          Path('.github/workflows/m12-lintfix.yml').unlink(missing_ok=True)
+
+          ci = Path('.github/workflows/ci.yml')
+          c = ci.read_text()
+          start = c.index('  # M12_STABILIZE_BEGIN\n')
+          end_marker = '  # M12_STABILIZE_END\n'
+          end = c.index(end_marker, start) + len(end_marker)
+          ci.write_text(c[:start] + c[end:])
+          PY
+      - name: Format, lint and regenerate
+        run: |
+          pip install uv==0.8.22
+          cd backend
+          uv sync --frozen
+          uv run ruff format .
+          uv run ruff check .
+          uv run python ../scripts/generate_api_client.py
+      - name: Commit stabilized branch
+        run: |
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add -A
+          git commit -m "fix: stabilize M12 community safety implementation"
+          git push origin HEAD:milestone/12-community-safety
+  # M12_STABILIZE_END
+
   repository-contract:
     runs-on: ubuntu-latest
     timeout-minutes: 10
