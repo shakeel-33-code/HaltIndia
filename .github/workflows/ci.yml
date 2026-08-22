@@ -65,7 +65,7 @@ jobs:
 
   database-integration:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -81,11 +81,11 @@ jobs:
       - name: Integration tests
         env:
           DATABASE_URL: postgresql+psycopg://nomadgrid:nomadgrid_local_only@localhost:5432/nomadgrid
-        run: cd backend && uv run pytest tests/test_readiness_integration.py tests/test_identity_integration.py
-      - name: Downgrade and re-upgrade
+        run: cd backend && uv run pytest tests/test_readiness_integration.py tests/test_identity_integration.py tests/test_supply_integration.py
+      - name: Downgrade and re-upgrade milestone 3
         env:
           DATABASE_URL: postgresql+psycopg://nomadgrid:nomadgrid_local_only@localhost:5432/nomadgrid
-        run: cd backend && uv run alembic downgrade 0001 && uv run alembic upgrade head
+        run: cd backend && uv run alembic downgrade 0002 && uv run alembic upgrade head
       - name: Diagnostics
         if: failure()
         run: docker compose logs --no-color postgres valkey

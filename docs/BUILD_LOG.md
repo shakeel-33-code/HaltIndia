@@ -181,15 +181,88 @@ Web/system regression gates remain unchanged from Milestone 1: ESLint, TypeScrip
 
 ### Acceptance status
 
-Before merge, PR #3 must receive a fresh run of the complete read-only CI contract after this build-log record. The exact final run ID and job outcomes are recorded in the PR description once all six jobs are green. A prior Milestone 2 integration run already demonstrated successful `0002` migration, identity/profile/vehicle tests and downgrade/re-upgrade; final acceptance still requires every repository/backend/database/generated/web/Docker job on the final head revision.
+PR #3 was accepted only after the complete read-only CI contract passed on its final reviewed head.
 
 ### Known limitations / intentionally deferred work
 
 - A concrete managed OIDC vendor is intentionally not selected or integrated yet. Production identity-required endpoints fail closed until that adapter exists.
 - The local development authenticator is not a production authentication mechanism.
 - Identity verification/KYC remains a separate future trust domain; there is no generic `is_verified` flag.
-- Properties/listings/inventory, geospatial search, booking concurrency and payments are not implemented yet.
+- Properties/listings/inventory, geospatial search, booking concurrency and payments were intentionally deferred to later milestones.
 - Vehicle verification evidence is not implemented; physical profile data is distinct from future verification state.
 - Audit records are append-oriented application records but immutable-storage/retention controls will be strengthened with production infrastructure.
 - GitHub Actions still use upstream major-version action tags; immutable SHA pinning remains required production hardening.
 - No new third-party runtime dependency or copied OSS source was introduced in Milestone 2.
+
+## 2026-08-22 — Milestone 3 properties and typed parking listings
+
+### Approved scope
+
+Host-owned properties, typed parking listings, media-upload metadata foundation, host listing workflow, separate listing verification states, moderator/admin review, migration `0003`, API/client updates, security documentation and integration coverage. Public search, availability, booking, payments and concrete object-storage providers remain outside the milestone.
+
+### Implementation
+
+- Added a property domain scoped to authenticated hosts, with structured address data and authoritative PostGIS `geography(Point,4326)` location.
+- Added a GiST spatial index so Milestone 4 can build nearby and geospatial queries without changing location ownership.
+- Added typed parking listings attached to properties. Compatibility-critical maximum height, width, length, weight and gate width are explicit fields rather than opaque JSON.
+- Added parking operational attributes for covered/paved space, lighting, CCTV, EV charging, 24-hour access and access instructions.
+- Added explicit listing lifecycle states: draft, submitted, under-review, approved, rejected, published, paused and archived.
+- Kept verification state separate from listing lifecycle. Submission atomically changes verification to `pending` and appends a pending verification case; moderator/admin decisions append approved/rejected review records.
+- Added host ownership isolation for property/listing reads and mutations with not-found semantics for cross-user resources.
+- Added provider-neutral listing-media metadata. NomadGrid generates storage keys server-side; clients cannot choose arbitrary object keys. PostgreSQL stores metadata only and never stores image bytes.
+- Added moderator/admin review queue and approve/reject endpoints. Reviewer decisions are recorded in verification history and audit records.
+- Added Alembic revision `0003` with property/listing/media/verification tables, FK ownership, state/dimension constraints, indexes and tested downgrade back to `0002`.
+- Added supply-domain integration tests covering host-role enforcement, property creation, PostGIS coordinate round-trip, listing creation, media registration, pending verification, invalid pre-approval publication, cross-user isolation, admin review, approval, publication and pause.
+- Regenerated OpenAPI and the TypeScript client after extending the API surface. Final CI remains read-only and checks generated-artifact drift.
+- Added ADR-0018 and updated root/API/database/domain/security documentation to match implemented behavior.
+
+### Failures discovered and corrected during implementation
+
+- Ruff formatting checks initially rejected new migration/router/test files. Files were formatted; formatting rules were not disabled.
+- Ruff lint then exposed long SQL literals, unused FastAPI imports and nested context-manager style. Queries/imports/tests were corrected rather than weakening lint configuration.
+- The initial media-registration request allowed a caller-provided storage key. This was tightened before acceptance: NomadGrid now derives a unique listing-scoped storage key from the server-generated media UUID and validated MIME type.
+- The initial listing submission changed lifecycle state without changing verification state. Submission was made atomic so lifecycle becomes `submitted`, verification becomes `pending`, and a pending verification case is created in the same transaction.
+- Generated OpenAPI/client output drifted after the new supply routes and hardened media request shape. A temporary milestone-only synchronization workflow regenerated deterministic output and was removed before final acceptance so the normal CI workflow retains read-only repository permissions.
+- No test, type rule, authorization rule, validation constraint or migration gate was disabled to resolve these failures.
+
+### Milestone 3 CI contract
+
+Backend:
+
+- `uv sync --frozen`
+- `ruff format --check .`
+- `ruff check .`
+- `mypy src`
+- API unit tests
+
+Database/domain integration:
+
+- PostgreSQL/PostGIS + Valkey startup
+- `alembic upgrade head` from an empty database
+- readiness, identity and supply-domain integration tests
+- `alembic downgrade 0002`
+- `alembic upgrade head`
+
+Generated contract:
+
+- deterministic FastAPI OpenAPI + TypeScript client regeneration
+- frozen pnpm install
+- zero generated-artifact drift
+
+Web/system regression gates remain: ESLint, TypeScript, Vitest, Next.js production build, Playwright Chromium accessibility smoke, Docker Compose validation/build/start, migration and API/web HTTP smoke.
+
+### Known limitations / intentionally deferred work
+
+- `listing_media.state=registered` means metadata has been registered only; it does not claim an object exists or has passed security processing.
+- Concrete S3/R2/GCS/Azure presigned uploads, file-signature validation, malware scanning, EXIF removal, image validation/compression, moderation and duplicate detection remain future provider/worker work.
+- Listing approval is not universal identity, property-control, business or vehicle verification.
+- Public geospatial discovery, vehicle compatibility filtering and ranking are Milestone 4 work.
+- Inventory/availability, holds and booking concurrency are Milestone 5 work.
+- Payments/refunds/payouts remain Milestone 6.
+- User-facing host/admin web workflows remain intentionally deferred; this milestone establishes the authoritative domain/API boundary first.
+- Concrete managed OIDC selection remains outstanding; production authentication continues to fail closed.
+- GitHub Actions major-version tags remain a production supply-chain hardening item.
+
+### Acceptance status
+
+PR #4 must receive a fresh fully green read-only CI run on the final documentation head before merge. The exact accepted run ID and head SHA will be recorded in the PR description after every implemented-scope job passes.

@@ -1,0 +1,1 @@
+"""Typed marketplace listing domain."""
