@@ -13,6 +13,7 @@ class AuthPrincipal:
     issuer: str
     subject: str
     email: str | None = None
+    email_verified: bool | None = None
 
 
 class Authenticator(Protocol):
@@ -65,7 +66,12 @@ class DevelopmentHeaderAuthenticator:
                 code="INVALID_AUTHENTICATION",
                 message="Authentication credentials are invalid.",
             )
-        return AuthPrincipal(issuer=self._issuer, subject=subject, email=email)
+        return AuthPrincipal(
+            issuer=self._issuer,
+            subject=subject,
+            email=email,
+            email_verified=True if email is not None else None,
+        )
 
 
 async def authenticate_request(request: Request) -> AuthPrincipal:
