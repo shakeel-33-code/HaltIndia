@@ -8,8 +8,6 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
-from nomadgrid.bookings.router import host_router as booking_host_router
-from nomadgrid.bookings.router import router as bookings_router
 from nomadgrid.identity.auth import (
     Authenticator,
     DevelopmentHeaderAuthenticator,
@@ -62,6 +60,8 @@ from nomadgrid.shared.middleware import RequestContextMiddleware
 from nomadgrid.shared.observability import configure_observability
 from nomadgrid.shared.production_config import validate_production_configuration
 from nomadgrid.shared.rate_limit import RateLimitMiddleware
+from nomadgrid.stays.booking_bridge import host_router as booking_host_router
+from nomadgrid.stays.booking_bridge import router as bookings_router
 from nomadgrid.stays.media import public_router as stay_media_public_router
 from nomadgrid.stays.media import router as stay_media_router
 from nomadgrid.stays.router import admin_router as stay_admin_router
