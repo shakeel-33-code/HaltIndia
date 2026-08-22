@@ -20,6 +20,10 @@ from nomadgrid.identity.auth import (
 from nomadgrid.identity.oidc import OIDCAuthenticator
 from nomadgrid.identity.router import router as identity_router
 from nomadgrid.inventory.router import hold_router, host_router, public_router
+from nomadgrid.journeys.fake import FakeRoutingProvider
+from nomadgrid.journeys.provider import RoutingProvider, UnconfiguredRoutingProvider
+from nomadgrid.journeys.router import admin_router as journey_admin_router
+from nomadgrid.journeys.router import me_router as journey_me_router
 from nomadgrid.listings.router import admin_router as listing_admin_router
 from nomadgrid.listings.router import router as listings_router
 from nomadgrid.media.local import LocalObjectStorageProvider
@@ -125,6 +129,15 @@ def _default_payment_provider(settings: Settings) -> PaymentProvider:
     return UnconfiguredPaymentProvider()
 
 
+def _default_routing_provider(settings: Settings) -> RoutingProvider:
+    mode = settings.routing_provider.lower()
+    if mode == "fake":
+        if not settings.is_nonproduction:
+            raise RuntimeError("Fake routing cannot run in production")
+        return FakeRoutingProvider()
+    return UnconfiguredRoutingProvider()
+
+
 def _default_object_storage_provider(settings: Settings) -> ObjectStorageProvider:
     mode = settings.object_storage_provider.lower()
     if mode == "local":
@@ -145,6 +158,7 @@ def create_app(
     authenticator: Authenticator | None = None,
     payment_provider: PaymentProvider | None = None,
     object_storage_provider: ObjectStorageProvider | None = None,
+    routing_provider: RoutingProvider | None = None,
 ) -> FastAPI:
     settings = get_settings()
     validate_production_configuration(settings)
@@ -156,6 +170,7 @@ def create_app(
         app.state.session_factory = create_session_factory(app.state.db_engine)
         app.state.authenticator = authenticator or _default_authenticator(settings)
         app.state.payment_provider = payment_provider or _default_payment_provider(settings)
+        app.state.routing_provider = routing_provider or _default_routing_provider(settings)
         app.state.object_storage_provider = (
             object_storage_provider or _default_object_storage_provider(settings)
         )
@@ -166,7 +181,7 @@ def create_app(
 
     app = FastAPI(
         title="NomadGrid API",
-        version="0.13.0",
+        version="0.14.0",
         description="Production-oriented API foundation for NomadGrid.",
         lifespan=lifespan,
     )
@@ -237,6 +252,8 @@ def create_app(
     app.include_router(stay_admin_router)
     app.include_router(stay_media_router)
     app.include_router(stay_media_public_router)
+    app.include_router(journey_me_router)
+    app.include_router(journey_admin_router)
 
     @app.get("/v1/meta", response_model=MetaResponse, tags=["meta"], operation_id="getMeta")
     async def meta() -> MetaResponse:

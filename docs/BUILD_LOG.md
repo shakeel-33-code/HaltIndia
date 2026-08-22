@@ -182,3 +182,19 @@ Added the inclusive-stay marketplace without creating a second reservation stack
 Implemented task-oriented community around local verification, route alerts, destination advice, meet-ups and safety reporting rather than a generic engagement feed. Added public/private route, destination, interest and trip communities; owner/moderator/member governance; bounded task-specific threads; user blocking; moderation reports; moderator-managed private membership; and verified-profile direct messaging separated from booking chat. Either-direction blocking prevents new messages, sender-scoped idempotency protects retries, and private message text is excluded from outbox, notification and audit payloads.
 
 Added moderated PostGIS safety alerts with typed category/severity, explicit expiry, public nearby search, reporter-idempotent observations and moderator/admin review. User submissions remain non-public evidence until approved; expired alerts disappear from public search at read time. PostgreSQL/PostGIS remains authoritative and Valkey remains ephemeral coordination only. Alembic `0012` and the M12 integration suite enforce authorization, privacy, moderation, expiry and `0012 -> 0011 -> 0012` rollback invariants.
+
+
+---
+
+## 2026-08-23 — Milestone 13 travel programs and partner network
+
+Added revision-bound operator verification and typed travel programs with explicit `lead`, `affiliate`, and `marketplace_booking` responsibility boundaries. Lead and affiliate flows never fabricate NomadGrid-owned booking or payment state; marketplace mode owns participant capacity, payment verification, refund handling and incident escalation. PostgreSQL/PostGIS remains authoritative for operator/program trust, departures, attribution and bookings. Alembic `0013` introduced the programs/partners domain, while `0014` normalized program-booking status to PostgreSQL text semantics while preserving its state CHECK constraint. PR #17 merged after repository, generated-contract, backend, database, web and Docker acceptance gates passed.
+
+
+---
+
+## 2026-08-23 — Milestone 14 route and journey intelligence
+
+Introduced owner-scoped trips with provider-derived route snapshots, ordered waypoints, optional owned vehicles, route revision/expiry semantics and a replaceable routing-provider boundary. PostGIS route-corridor discovery composes existing parking, stay, route-service, safety-alert and travel-program truth without copying domain ownership. Parking results reuse deterministic vehicle compatibility, while route-service and safety projections retain freshness/confidence signals and all results expose explainable route-distance facts.
+
+Added moderated route-correction evidence for closures, private roads, clearance, width, surface, seasonal access and vehicle restrictions. Reports remain non-authoritative until moderator/admin review. Added revision-bound offline trip-pack snapshots containing route/corridor data and safe booking identifiers while excluding private-message bodies and payment credentials. The deterministic fake routing provider is non-production only; production remains fail-closed until a reviewed routing adapter is configured. Alembic `0015` carries the journey schema and CI proves `0015 -> 0014 -> 0015`.
