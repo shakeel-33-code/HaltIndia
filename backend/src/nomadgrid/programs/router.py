@@ -2096,9 +2096,9 @@ async def verify_program_payment_checkout(
         final_status = "cancelled" if refund_status == "processed" else "cancellation_pending"
         await session.execute(
             text(
-                "UPDATE travel_program_bookings SET status=:status,"
-                "cancelled_at=CASE WHEN :status='cancelled' THEN now() "
-                "ELSE cancelled_at END,updated_at=now() WHERE id=:id"
+                "UPDATE travel_program_bookings SET status=CAST(:status AS varchar),"
+                "cancelled_at=CASE WHEN CAST(:status AS varchar)='cancelled' "
+                "THEN now() ELSE cancelled_at END,updated_at=now() WHERE id=:id"
             ),
             {
                 "status": final_status,
@@ -2208,7 +2208,7 @@ async def cancel_program_booking(
         await session.commit()
         return ProgramCancellationResponse(
             booking_id=booking_id,
-            status="cancelled",
+            status=ProgramBookingStatus.CANCELLED,
             refund_amount_minor=0,
             currency=booking["currency"],
             provider_refund_id=None,
@@ -2244,7 +2244,7 @@ async def cancel_program_booking(
         await session.commit()
         return ProgramCancellationResponse(
             booking_id=booking_id,
-            status="cancelled",
+            status=ProgramBookingStatus.CANCELLED,
             refund_amount_minor=0,
             currency=booking["currency"],
             provider_refund_id=None,
