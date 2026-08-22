@@ -147,6 +147,7 @@ async def search_nearby(
         JOIN properties p ON p.id = l.property_id
         WHERE l.state = 'published'
           AND l.verification_state = 'approved'
+          AND l.approved_revision = l.verification_revision
           AND p.status = 'active'
           AND ST_DWithin(
               p.location,
@@ -216,6 +217,7 @@ async def search_bounds(
             JOIN properties p ON p.id = l.property_id
             WHERE l.state = 'published'
               AND l.verification_state = 'approved'
+              AND l.approved_revision = l.verification_revision
               AND p.status = 'active'
               AND ST_Intersects(
                   p.location,
@@ -258,6 +260,7 @@ async def get_public_listing(listing_id: UUID, session: SessionDep) -> ParkingSe
             WHERE l.id = :listing_id
               AND l.state = 'published'
               AND l.verification_state = 'approved'
+              AND l.approved_revision = l.verification_revision
               AND p.status = 'active'
             """
         ),
@@ -301,7 +304,8 @@ async def check_vehicle_compatibility(
             "l.max_weight_kg, l.gate_width_cm FROM parking_listings l "
             "JOIN properties p ON p.id=l.property_id "
             "WHERE l.id=:listing_id AND l.state='published' "
-            "AND l.verification_state='approved' AND p.status='active'"
+            "AND l.verification_state='approved' "
+            "AND l.approved_revision=l.verification_revision AND p.status='active'"
         ),
         {"listing_id": listing_id},
     )
