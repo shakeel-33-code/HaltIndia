@@ -24,7 +24,7 @@ def test_production_rejects_development_trust_boundaries() -> None:
     message = str(exc_info.value)
     assert "AUTH_MODE" in message
     assert "fake payments" in message
-    assert "fake routing" in message
+    assert "ROUTING_PROVIDER" in message
     assert "OBJECT_STORAGE_PROVIDER" in message
     assert "wildcard CORS" in message
 
@@ -41,7 +41,8 @@ def _reviewed_production_settings(**overrides: object) -> Settings:
         "RAZORPAY_KEY_ID": "rzp_test_key",
         "RAZORPAY_KEY_SECRET": "secret",
         "RAZORPAY_WEBHOOK_SECRET": "webhook",
-        "ROUTING_PROVIDER": "unconfigured",
+        "ROUTING_PROVIDER": "osrm",
+        "ROUTING_OSRM_BASE_URL": "https://routing.example.test",
         "OBJECT_STORAGE_PROVIDER": "s3",
         "OBJECT_STORAGE_BUCKET": "nomadgrid-private",
         "CORS_ALLOWED_ORIGINS": "https://app.example.test",
@@ -52,6 +53,13 @@ def _reviewed_production_settings(**overrides: object) -> Settings:
 
 def test_production_accepts_complete_reviewed_configuration() -> None:
     validate_production_configuration(_reviewed_production_settings())
+
+
+def test_production_rejects_non_https_routing_endpoint() -> None:
+    with pytest.raises(RuntimeError, match="ROUTING_OSRM_BASE_URL must be HTTPS"):
+        validate_production_configuration(
+            _reviewed_production_settings(ROUTING_OSRM_BASE_URL="http://routing.example.test")
+        )
 
 
 def test_enabled_production_pilot_requires_complete_valid_corridor() -> None:
