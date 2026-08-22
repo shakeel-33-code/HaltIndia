@@ -20,7 +20,7 @@ jobs:
         with: {python-version: "3.13"}
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with: {node-version: "22.23.2"}
-      - name: Synchronize durable M15 documentation
+      - name: Synchronize durable M15 documentation and client state
         run: |
           python - <<'PY'
           from pathlib import Path
@@ -38,6 +38,24 @@ jobs:
           if marker not in text:
               text += '''\n\n## Pilot readiness\n\n- The `pilot` module owns bounded launch configuration, privacy-minimal funnel evidence and concierge operational cases; it does not own bookings, payments, trust, supply or route truth.\n- A pilot event accepts only a constrained event type, anonymous session ID, coarse screen/resource reference, outcome and latency. Arbitrary analytics properties, messages, addresses, email and payment data are outside the contract.\n- Pilot cases are authenticated operational evidence. Moderator/admin access is required for case queues and aggregate metrics. Critical issues must be resolved in the authoritative owning domain.\n- Anchor supply uses existing host/property/listing APIs and verification states. Pilot tooling never auto-approves or auto-publishes resources.\n- Launch geography is runtime configuration and remains disabled until field validation. Browser development identity headers are opt-in non-production tooling, never a production authentication path.\n'''
               boundaries.write_text(text)
+
+          onboarding = Path('apps/web/src/app/pilot/onboarding/page.tsx')
+          value = onboarding.read_text()
+          value = value.replace(
+              '  useEffect(() => {\n    const saved = window.localStorage.getItem(subjectKey);\n    if (saved) setSubject(saved);\n    void recordPilotEvent("onboarding_started", "success", "pilot_onboarding");\n  }, []);',
+              '  useEffect(() => {\n    void recordPilotEvent("onboarding_started", "success", "pilot_onboarding");\n  }, []);',
+          )
+          onboarding.write_text(value)
+
+          for relative in ('ops/page.tsx', 'supply/page.tsx', 'trips/page.tsx'):
+              path = Path('apps/web/src/app/pilot') / relative
+              value = path.read_text()
+              value = value.replace('import { FormEvent, useEffect, useState } from "react";', 'import { FormEvent, useState } from "react";')
+              value = value.replace(
+                  '\n  useEffect(() => {\n    const saved = window.localStorage.getItem(subjectKey);\n    if (saved) setSubject(saved);\n  }, []);\n',
+                  '\n',
+              )
+              path.write_text(value)
           PY
       - name: Normalize backend and generated client
         run: |
