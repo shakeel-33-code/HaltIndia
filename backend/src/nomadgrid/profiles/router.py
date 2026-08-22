@@ -1,12 +1,13 @@
 from __future__ import annotations
 
+from fastapi import APIRouter
 from pydantic import BaseModel, Field
 from sqlalchemy import text
 
 from nomadgrid.identity.dependencies import CurrentUserDep, SessionDep
 from nomadgrid.shared.audit import append_audit_record
 
-router = __import__("fastapi").APIRouter(prefix="/v1/me/profile", tags=["profiles"])
+router = APIRouter(prefix="/v1/me/profile", tags=["profiles"])
 
 
 class ProfileResponse(BaseModel):
