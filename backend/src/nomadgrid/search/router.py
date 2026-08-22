@@ -12,6 +12,7 @@ from sqlalchemy import text
 from nomadgrid.identity.dependencies import CurrentUserDep, SessionDep
 from nomadgrid.search.compatibility import (
     CompatibilityStatus,
+    ConstraintOutcome,
     ParkingConstraints,
     VehicleDimensions,
     evaluate_compatibility,
@@ -27,7 +28,7 @@ _MAX_PAGE_SIZE = 100
 
 class CompatibilityReasonResponse(BaseModel):
     constraint: str
-    outcome: str
+    outcome: ConstraintOutcome
     vehicle_value: int | None
     listing_limit: int | None
 
@@ -73,24 +74,24 @@ def _encode_cursor(payload: dict[str, object]) -> str:
     return base64.urlsafe_b64encode(raw).decode().rstrip("=")
 
 
+def _invalid_cursor() -> ApiError:
+    return ApiError(
+        status_code=400,
+        code="SEARCH_CURSOR_INVALID",
+        message="Search cursor is invalid.",
+    )
+
+
 def _decode_cursor(cursor: str | None) -> dict[str, Any] | None:
     if cursor is None:
         return None
     try:
         padding = "=" * (-len(cursor) % 4)
         value = json.loads(base64.urlsafe_b64decode(cursor + padding))
-    except (ValueError, json.JSONDecodeError):
-        raise ApiError(
-            status_code=400,
-            code="SEARCH_CURSOR_INVALID",
-            message="Search cursor is invalid.",
-        ) from None
+    except (UnicodeDecodeError, ValueError):
+        raise _invalid_cursor() from None
     if not isinstance(value, dict):
-        raise ApiError(
-            status_code=400,
-            code="SEARCH_CURSOR_INVALID",
-            message="Search cursor is invalid.",
-        )
+        raise _invalid_cursor()
     return value
 
 
@@ -115,11 +116,7 @@ async def search_nearby(
             cursor_distance = float(decoded["d"])
             cursor_id = UUID(str(decoded["i"]))
         except (KeyError, TypeError, ValueError):
-            raise ApiError(
-                status_code=400,
-                code="SEARCH_CURSOR_INVALID",
-                message="Search cursor is invalid.",
-            ) from None
+            raise _invalid_cursor() from None
 
     distance_expr = (
         "ROUND(ST_Distance(p.location, "
@@ -162,10 +159,9 @@ async def search_nearby(
         },
     )
     rows = [dict(row) for row in result.mappings().all()]
-    has_more = len(rows) > limit
     visible = rows[:limit]
     next_cursor = None
-    if has_more and visible:
+    if len(rows) > limit and visible:
         last = visible[-1]
         next_cursor = _encode_cursor({"d": last["distance_m"], "i": str(last["listing_id"])})
     return ParkingSearchPage(items=[_search_item(row) for row in visible], next_cursor=next_cursor)
@@ -193,11 +189,7 @@ async def search_bounds(
         try:
             cursor_id = UUID(str(decoded["i"]))
         except (KeyError, TypeError, ValueError):
-            raise ApiError(
-                status_code=400,
-                code="SEARCH_CURSOR_INVALID",
-                message="Search cursor is invalid.",
-            ) from None
+            raise _invalid_cursor() from None
 
     result = await session.execute(
         text(
@@ -214,8 +206,8 @@ async def search_bounds(
               AND l.verification_state = 'approved'
               AND p.status = 'active'
               AND ST_Intersects(
-                  p.location::geometry,
-                  ST_MakeEnvelope(:west, :south, :east, :north, 4326)
+                  p.location,
+                  ST_MakeEnvelope(:west, :south, :east, :north, 4326)::geography
               )
               AND (:cursor_id IS NULL OR l.id > :cursor_id)
             ORDER BY l.id ASC
@@ -232,10 +224,9 @@ async def search_bounds(
         },
     )
     rows = [dict(row) for row in result.mappings().all()]
-    has_more = len(rows) > limit
     visible = rows[:limit]
     next_cursor = None
-    if has_more and visible:
+    if len(rows) > limit and visible:
         next_cursor = _encode_cursor({"i": str(visible[-1]["listing_id"])})
     return ParkingSearchPage(items=[_search_item(row) for row in visible], next_cursor=next_cursor)
 
@@ -301,9 +292,11 @@ async def check_vehicle_compatibility(
 
     listing_result = await session.execute(
         text(
-            "SELECT max_height_cm, max_width_cm, max_length_cm, max_weight_kg, gate_width_cm "
-            "FROM parking_listings WHERE id=:listing_id AND state='published' "
-            "AND verification_state='approved'"
+            "SELECT l.max_height_cm, l.max_width_cm, l.max_length_cm, "
+            "l.max_weight_kg, l.gate_width_cm FROM parking_listings l "
+            "JOIN properties p ON p.id=l.property_id "
+            "WHERE l.id=:listing_id AND l.state='published' "
+            "AND l.verification_state='approved' AND p.status='active'"
         ),
         {"listing_id": listing_id},
     )
@@ -319,7 +312,13 @@ async def check_vehicle_compatibility(
         VehicleDimensions(**dict(vehicle)),
         ParkingConstraints(**dict(listing)),
     )
-    return CompatibilityResponse(
-        status=result.status,
-        reasons=[CompatibilityReasonResponse(**reason._asdict()) for reason in result.reasons],
-    )
+    reasons = [
+        CompatibilityReasonResponse(
+            constraint=reason.constraint,
+            outcome=reason.outcome,
+            vehicle_value=reason.vehicle_value,
+            listing_limit=reason.listing_limit,
+        )
+        for reason in result.reasons
+    ]
+    return CompatibilityResponse(status=result.status, reasons=reasons)
