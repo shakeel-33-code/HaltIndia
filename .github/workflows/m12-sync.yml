@@ -1,0 +1,260 @@
+name: M12 deterministic sync
+
+on:
+  push:
+    branches: [milestone/12-community-safety]
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: milestone/12-community-safety
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with: {python-version: "3.13"}
+      - name: Apply M12 integration patches
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+
+          app = Path('backend/src/nomadgrid/app.py')
+          text = app.read_text()
+          community_import = '''from nomadgrid.community.router import admin_router as community_admin_router
+          from nomadgrid.community.router import me_router as community_me_router
+          from nomadgrid.community.router import public_router as community_public_router
+          '''
+          if 'community_admin_router' not in text:
+              text = text.replace(
+                  'from pydantic import BaseModel\n\n',
+                  'from pydantic import BaseModel\n\n' + community_import,
+              )
+          text = text.replace('version="0.11.0"', 'version="0.12.0"')
+          marker = '    app.include_router(route_service_admin_router)\n'
+          addition = marker + '''    app.include_router(community_public_router)
+              app.include_router(community_me_router)
+              app.include_router(community_admin_router)
+          '''
+          if 'app.include_router(community_public_router)' not in text:
+              assert marker in text
+              text = text.replace(marker, addition)
+          app.write_text(text)
+
+          router = Path('backend/src/nomadgrid/community/router.py')
+          text = router.read_text()
+          text = text.replace('from datetime import UTC, datetime', 'from datetime import UTC, datetime, timedelta')
+          text = text.replace(
+              '    CommunityCreate,\n    CommunityMembershipUpdate,',
+              '    CommunityCreate,\n    CommunityMemberCreate,\n    CommunityMembershipUpdate,',
+          )
+          invite_marker = '''@me_router.patch(
+              "/communities/{community_id}/members/{user_id}",
+          '''
+          invite_endpoint = '''@me_router.post(
+              "/communities/{community_id}/members/{user_id}",
+              status_code=204,
+              operation_id="addCommunityMember",
+          )
+          async def add_community_member(
+              community_id: UUID,
+              user_id: UUID,
+              payload: CommunityMemberCreate,
+              session: SessionDep,
+              current_user: CurrentUserDep,
+          ) -> Response:
+              await _require_community_moderator(session, community_id, current_user)
+              await _load_community(session, community_id)
+              exists = await session.execute(
+                  text("SELECT 1 FROM users WHERE id=:user_id AND status='active'"),
+                  {"user_id": user_id},
+              )
+              if exists.scalar_one_or_none() is None:
+                  raise ApiError(
+                      status_code=404,
+                      code="COMMUNITY_INVITEE_NOT_FOUND",
+                      message="Active user not found.",
+                  )
+              existing = await _membership(session, community_id, user_id)
+              if existing is not None and existing["role"] == "owner":
+                  return Response(status_code=204)
+              await session.execute(
+                  text(
+                      "INSERT INTO community_memberships (community_id,user_id,role,state) "
+                      "VALUES (:community_id,:user_id,:role,'active') "
+                      "ON CONFLICT (community_id,user_id) DO UPDATE SET "
+                      "role=EXCLUDED.role,state='active',updated_at=now()"
+                  ),
+                  {"community_id": community_id, "user_id": user_id, "role": payload.role},
+              )
+              await append_audit_record(
+                  session,
+                  actor_user_id=current_user.id,
+                  subject_user_id=user_id,
+                  action="community.member_added",
+                  target_type="community",
+                  target_id=community_id,
+                  metadata={"role": payload.role},
+              )
+              await session.commit()
+              return Response(status_code=204)
+
+
+          '''
+          if 'operation_id="addCommunityMember"' not in text:
+              assert invite_marker in text
+              text = text.replace(invite_marker, invite_endpoint + invite_marker)
+          text = text.replace(
+              'WHERE :user_id IN (dc.participant_low_id,dc.participant_high_id) ',
+              'WHERE (:user_id=dc.participant_low_id OR :user_id=dc.participant_high_id) ',
+          )
+          text = text.replace(
+              '    if payload.expires_at <= starts_at:\n',
+              '    if starts_at.tzinfo is None or payload.expires_at.tzinfo is None:\n'
+              '        raise ApiError(\n'
+              '            status_code=422,\n'
+              '            code="SAFETY_ALERT_TIMEZONE_REQUIRED",\n'
+              '            message="Safety alert timestamps must include a timezone.",\n'
+              '        )\n'
+              '    if payload.expires_at <= starts_at:\n',
+          )
+          text = text.replace(
+              '    if payload.expires_at > now.replace(year=now.year + 1):',
+              '    if payload.expires_at > now + timedelta(days=366):',
+          )
+          text = text.replace(
+              'ORDER BY severity DESC,created_at DESC,id DESC LIMIT :limit',
+              "ORDER BY CASE severity WHEN 'critical' THEN 4 WHEN 'high' THEN 3 "
+              "WHEN 'medium' THEN 2 ELSE 1 END DESC,created_at DESC,id DESC LIMIT :limit",
+          )
+          router.write_text(text)
+
+          worker = Path('backend/src/nomadgrid/notifications/worker.py')
+          text = worker.read_text()
+          marker = '''    "message.created": NotificationTemplate(
+              "New booking message",
+              "You have a new message about a booking.",
+              "booking_message",
+          ),
+          '''
+          addition = marker + '''    "direct_message.created": NotificationTemplate(
+              "New direct message",
+              "You have a new message from a verified NomadGrid profile.",
+              "direct_message",
+          ),
+          '''
+          if '"direct_message.created"' not in text:
+              assert marker in text
+              text = text.replace(marker, addition)
+          worker.write_text(text)
+
+          ci = Path('.github/workflows/ci.yml')
+          text = ci.read_text()
+          text = text.replace(
+              '      - name: Re-prove milestone 11 migration rollback\n',
+              '      - name: Re-prove milestone 12 migration rollback\n',
+          )
+          text = text.replace(
+              'run: cd backend && uv run alembic downgrade 0010 && uv run alembic upgrade head',
+              'run: cd backend && uv run alembic downgrade 0011 && uv run alembic upgrade head',
+          )
+          text = text.replace(
+              '            tests/test_m11_integration.py\n',
+              '            tests/test_m11_integration.py \\\n            tests/test_m12_integration.py\n',
+          )
+          ci.write_text(text)
+
+          build = Path('docs/BUILD_LOG.md')
+          text = build.read_text()
+          if 'Milestone 11 inclusive stays' not in text.lower():
+              text += '''
+
+---
+
+## 2026-08-22 — Milestone 11 inclusive stays
+
+Added the inclusive-stay marketplace without creating a second reservation stack. A thin `bookable_resources` registry makes parking and stays share inventory allocations, booking, payment, messaging, review and notification primitives while preserving resource-specific policy. Household, homestay, remote-host, hotel and lodge supply use explicit quality tiers, revision-bound verification, typed room/privacy/bed capacity, server-authoritative nightly pricing, request-to-book or instant booking, secure media processing and confirmed-booking-only residential arrival disclosure. Alembic `0011` carries the resource-neutralization and stay schema.
+
+M11 also added stay cancellation quote/refund foundations and first-stay quality follow-up. The critical privacy invariant is that public stay discovery never exposes exact household arrival information; exact residential details cross the boundary only after an eligible booking is confirmed.
+'''
+          if 'Milestone 12 community and safety intelligence' not in text.lower():
+              text += '''
+
+---
+
+## 2026-08-23 — Milestone 12 community and safety intelligence
+
+Implemented the proposal's task-oriented community phase around local verification, route alerts, destination advice, meet-ups and safety reporting rather than a generic engagement feed. Added public/private route, destination, interest and trip communities; owner/moderator/member governance; bounded task-specific threads; user blocking; moderation reports; and private-community moderator-managed membership.
+
+Added verified-profile direct messaging as a separate authorization model from booking chat. Both participants must be active profiles with provider-verified email state and a display name. Either-direction blocking prevents new messages, sender-scoped idempotency protects retries, cursor pagination/read state are durable, and private message text is excluded from outbox, notification and audit payloads.
+
+Added moderated PostGIS safety alerts with typed categories/severity, explicit expiry, public nearby search, reporter-idempotent confirmations/disputes/resolution observations, moderator/admin review and confidence/expiry updates only after accepted evidence. User submissions remain non-public evidence until approved; expired alerts disappear from public search at read time. PostgreSQL/PostGIS remains authoritative and Valkey remains cross-cutting ephemeral coordination only.
+
+Alembic `0012` and the M12 integration suite cover community membership/ban boundaries, private-community invitation, cross-user DM isolation, idempotency/block enforcement, message-content privacy, safety pre-review invisibility, moderation, observation acceptance, expiry and report queues. `0012 -> 0011 -> 0012` is the required migration proof.
+'''
+          build.write_text(text)
+
+          boundaries = Path('docs/architecture/domain-boundaries.md')
+          text = boundaries.read_text()
+          old_intro = (
+              'Identity/profiles/vehicles were implemented in Milestone 2, properties/listings in Milestone 3, '
+              'geo/search/compatibility in Milestone 4, inventory/availability/temporary holds in Milestone 5, '
+              'shared allocations/bookings in Milestone 6, pricing/payments/refunds in Milestone 7, '
+              'booking-backed reviews/messaging/notifications in Milestone 8, production identity/media/trust/platform '
+              'hardening in Milestone 9, and typed traveller utilities/road-service freshness in Milestone 10.'
+          )
+          new_intro = old_intro[:-1] + ', inclusive stays in Milestone 11, and task-oriented community/direct messaging/safety intelligence in Milestone 12.'
+          if old_intro in text:
+              text = text.replace(old_intro, new_intro)
+          route_row = '| route services | typed water/sanitation/mechanic/fuel/emergency POIs, public service-point geodata, provenance, operational/seasonal state, deterministic freshness/confidence and moderated observations | parking allocation truth, arbitrary generic-resource JSON, contributor reputation weighting |\n'
+          additions = route_row + '''| stays | typed inclusive accommodation supply, quality tiers, room/privacy/bed attributes, stay policy and public/private arrival projection | duplicate booking/allocation/payment stacks, public residential arrival details |
+          | community | task-oriented communities, membership roles/state, travel-job threads, blocking and moderation reports | booking authorization, private stay arrival data, generic engagement ranking |
+          | safety alerts | moderated route/destination hazard evidence, PostGIS alert location, expiry, confidence and observations | emergency-dispatch authority, unreviewed public truth, private-property coordinates |
+          '''
+          if '| community | task-oriented communities' not in text:
+              assert route_row in text
+              text = text.replace(route_row, additions)
+          text = text.replace(
+              '| messaging | booking-scoped participant authorization, conversations, plain-text messages and read state | general direct messaging, payment ledger, moderation incident access |',
+              '| messaging | booking-scoped conversations plus verified-profile direct conversations, plain-text messages, read state and blocking enforcement | payment ledger, blanket moderator access to private message bodies |',
+          )
+          if '- Direct-message authorization is profile/account based' not in text:
+              text += '''
+
+## Milestone 12 community safety rules
+
+- Community content is constrained to explicit travel jobs; it must not evolve into an unbounded engagement feed without a new product/trust decision.
+- Direct-message authorization is profile/account based and is intentionally separate from booking-chat authorization. Both sides require verified active profiles and either-direction blocking prevents new messages.
+- Direct-message bodies remain confidential and must not be copied into notification, audit, telemetry or generic moderation payloads by default.
+- Private communities require moderator-managed membership. A private-community identifier alone never grants thread access or membership mutation rights.
+- Safety-alert submissions and community observations are evidence, not authoritative public truth. Only reviewed approved alerts are public; only accepted observations may alter confidence or effective expiry.
+- Public safety-alert search is time-bounded and PostGIS-scoped. Expired alerts are excluded at read time, so correctness does not depend on workers or Valkey.
+- Community and safety APIs must not expose exact household stay arrival instructions or weaken the M11 residential-location boundary.
+'''
+          boundaries.write_text(text)
+
+          for stale in (Path('.github/workflows/m11-sync.yml'), Path('.github/workflows/m12-sync.yml')):
+              if stale.exists():
+                  stale.unlink()
+          PY
+      - name: Format and regenerate API contract
+        run: |
+          pip install uv==0.8.22
+          cd backend
+          uv sync --frozen
+          uv run ruff format .
+          uv run ruff check --fix .
+          uv run python ../scripts/generate_api_client.py
+      - name: Commit deterministic outputs
+        run: |
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add -A
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: finalize M12 implementation artifacts"
+            git push origin HEAD:milestone/12-community-safety
+          fi
