@@ -94,3 +94,54 @@ Server-authoritative listing pricing and booking price snapshots; provider-neutr
 - The complete traveller checkout UI remains deferred.
 - Production managed OIDC, real object-storage upload processing, route-provider integrations, notifications and messaging remain unimplemented.
 - GitHub Actions major-version tags and branch-protection policy remain production hardening items before live launch.
+
+---
+
+## 2026-08-22 — Milestone 7 stabilization hotfix
+
+Corrected payment integration test isolation after the M7 feature PR had been merged. Separate payment scenarios had reused the same traveller-scoped hold/booking idempotency keys, so persistence correctly returned an earlier resource to the later scenario. The hotfix made those setup keys scenario-specific rather than weakening idempotency or clearing the database between tests. Full repository, generated-contract, backend, database, web and Docker CI then passed, including the M7 rollback/re-upgrade proof. PR #9 merged as the clean M7 baseline.
+
+---
+
+## 2026-08-22 — Milestone 8 reviews, booking messaging and notifications
+
+### Approved scope
+
+Booking-backed traveller-to-listing and host-to-traveller reviews; moderator review visibility controls; private booking-scoped plain-text chat with participant authorization, idempotency, cursor pagination, read state and abuse throttling; PostgreSQL transactional outbox; durable in-app notifications; Celery worker/beat using Valkey only as broker coordination; deterministic fake notification provider; retry/backoff state; migration, generated-client, security/documentation and full regression coverage. General DMs, attachments, public traveller reputation, production email/SMS/push and full frontend screens remain deferred.
+
+### Implementation
+
+- Added Alembic `0008` with `reviews`, `booking_conversations`, `booking_messages`, `conversation_read_receipts`, `outbox_events`, `notifications` and `notification_deliveries`.
+- Reviews require a confirmed booking whose allocation end time has passed. `(booking_id, target_type)` permits one traveller-to-listing and one host-to-traveller review. Public listing responses expose a privacy-reduced display name; host-to-traveller reviews remain private to the reviewed traveller. Moderator/admin hide/restore changes visibility and appends audit metadata without editing author/rating/body.
+- Booking chat derives participants from the booking traveller and owning property host. There is one conversation per booking, text is limited to 2,000 characters, sender-scoped idempotency protects retries, `(created_at,id)` cursors provide deterministic message pagination, and read receipts drive unread counts.
+- New messages require a confirmed booking. Historical content remains available to legitimate participants after cancellation, but new posting is blocked. A PostgreSQL-backed 20-message-per-minute per-booking/sender limit provides an initial abuse control independent of Valkey.
+- `message.created` and `review.created` events are inserted in the same SQLAlchemy transaction as their originating records. Outbox payloads carry only safe identifiers; private message text is deliberately excluded.
+- Booking `confirmed`/`cancelled` and refund `processed` lifecycle events are emitted by PostgreSQL triggers so the existing payment/booking implementation gains a transactional outbox guarantee without introducing a commit-then-publish gap.
+- Added in-app notification list/unread/read APIs. `outbox_event_id` uniqueness makes projection idempotent.
+- Added a provider-neutral notification delivery boundary and deterministic fake provider. Automatic provider retries persist status/attempts/next-attempt/error data and stop after a bounded attempt count so failures remain inspectable.
+- Added Celery with Redis-protocol transport. Celery beat schedules notification cycles; workers consume against Valkey. Celery has no authoritative result backend. PostgreSQL remains the source of pending work, projected notifications and retry state, and the API does not depend on Valkey health.
+- Added Docker worker/beat services and CI smoke coverage for worker connectivity.
+- Regenerated OpenAPI/TypeScript contracts and added M8 review/messaging/notification integration coverage plus fake-provider retry unit coverage.
+- Added ADR-0023, worker runbook, schema/migration/security/data-classification/domain-boundary/API/OSS/root documentation updates.
+
+### Failures discovered and corrected during implementation
+
+- The first deterministic sync stopped because Ruff reported SQL-line length and nested-context issues in the new migration, messaging, review, outbox and worker code. The source was reformatted/refactored rather than weakening Ruff.
+- The temporary sync workflow was changed to commit deterministic formatting/lock/generated artifacts while still leaving normal CI responsible for strict lint/type/test acceptance. The temporary write workflow must be removed before final acceptance.
+- M8 design review kept private message text out of outbox/notification/audit payloads and kept moderator private-message access out of scope rather than implicitly granting staff blanket conversation access.
+
+### Security and privacy posture
+
+- Booking IDs alone never grant message/review access; participant and ownership relationships are re-derived server-side.
+- Message text is confidential and is not copied into notification summaries, outbox payloads or audit metadata.
+- Public listing reviews do not expose email, auth subject or provider identity.
+- PostgreSQL owns notification intent; Valkey/Celery outage delays delivery but does not invalidate committed domain state.
+- Duplicate workers converge through database uniqueness plus row locking rather than producing duplicate logical in-app notifications.
+
+### Known limitations / intentionally deferred work
+
+- Production email, SMS and push providers are not configured; M8 supports in-app notifications plus a deterministic fake delivery adapter.
+- Attachments, arbitrary direct messages, incident/report evidence access, sophisticated anti-spam/risk scoring, review replies and public traveller reputation remain deferred.
+- Complete review/chat/notification frontend screens remain deferred to marketplace UI work.
+- Production OIDC, object-upload security, route-provider integrations, payout/settlement/tax/dispute policy and live payment credentials remain later work.
+- GitHub Actions immutable-SHA pinning and repository branch protection remain pre-launch hardening items.
