@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { FormEvent, useState } from "react";
 
 type Stay = {
@@ -55,21 +56,26 @@ export default function StaysPage() {
 
   return (
     <main className="mx-auto max-w-6xl px-6 py-12">
-      <a href="/" className="text-sm font-semibold underline">
+      <Link href="/" className="text-sm font-semibold underline">
         NomadGrid home
-      </a>
+      </Link>
       <div className="mt-8 max-w-3xl">
         <p className="text-sm font-bold tracking-[0.18em] text-[var(--ng-accent-strong)]">
           INCLUSIVE STAYS
         </p>
-        <h1 className="mt-3 text-4xl font-black tracking-tight">Find a stay with the trade-offs disclosed.</h1>
+        <h1 className="mt-3 text-4xl font-black tracking-tight">
+          Find a stay with the trade-offs disclosed.
+        </h1>
         <p className="mt-4 leading-7 text-[var(--ng-muted)]">
           Household and remote-host coordinates are intentionally approximate before confirmation.
           Quality tier, room privacy, bathroom access and booking mode are shown explicitly.
         </p>
       </div>
 
-      <form onSubmit={search} className="mt-8 grid gap-4 rounded-xl border border-[var(--ng-border)] p-5 sm:grid-cols-3">
+      <form
+        onSubmit={search}
+        className="mt-8 grid gap-4 rounded-xl border border-[var(--ng-border)] p-5 sm:grid-cols-3"
+      >
         <label className="text-sm font-semibold">
           Latitude
           <input
@@ -88,16 +94,30 @@ export default function StaysPage() {
             className="mt-2 w-full rounded-lg border border-[var(--ng-border)] px-3 py-2 font-normal"
           />
         </label>
-        <button className="self-end rounded-lg bg-black px-4 py-2.5 font-bold text-white" disabled={loading}>
+        <button
+          className="self-end rounded-lg bg-black px-4 py-2.5 font-bold text-white"
+          disabled={loading}
+        >
           {loading ? "Searching…" : "Search 25 km"}
         </button>
       </form>
 
-      {error ? <p role="alert" className="mt-5 font-semibold">{error}</p> : null}
+      {error ? (
+        <p role="alert" className="mt-5 font-semibold">
+          {error}
+        </p>
+      ) : null}
 
-      <section aria-live="polite" aria-label="Stay results" className="mt-8 grid gap-4 md:grid-cols-2">
+      <section
+        aria-live="polite"
+        aria-label="Stay results"
+        className="mt-8 grid gap-4 md:grid-cols-2"
+      >
         {items.map((stay) => (
-          <article key={stay.stay_id} className="rounded-xl border border-[var(--ng-border)] p-5">
+          <article
+            key={stay.stay_id}
+            className="rounded-xl border border-[var(--ng-border)] p-5"
+          >
             <div className="flex items-start justify-between gap-4">
               <div>
                 <p className="text-xs font-bold uppercase tracking-wider text-[var(--ng-muted)]">
@@ -111,14 +131,26 @@ export default function StaysPage() {
               {stay.city}, {stay.region} · approximate location {stay.latitude}, {stay.longitude}
             </p>
             <dl className="mt-4 grid grid-cols-2 gap-2 text-sm">
-              <div><dt className="font-semibold">Room</dt><dd>{stay.room_privacy}</dd></div>
-              <div><dt className="font-semibold">Bathroom</dt><dd>{stay.bathroom_privacy}</dd></div>
-              <div><dt className="font-semibold">Comfort</dt><dd>{stay.climate_comfort}</dd></div>
-              <div><dt className="font-semibold">Booking</dt><dd>{stay.booking_mode}</dd></div>
+              <div>
+                <dt className="font-semibold">Room</dt>
+                <dd>{stay.room_privacy}</dd>
+              </div>
+              <div>
+                <dt className="font-semibold">Bathroom</dt>
+                <dd>{stay.bathroom_privacy}</dd>
+              </div>
+              <div>
+                <dt className="font-semibold">Comfort</dt>
+                <dd>{stay.climate_comfort}</dd>
+              </div>
+              <div>
+                <dt className="font-semibold">Booking</dt>
+                <dd>{stay.booking_mode}</dd>
+              </div>
             </dl>
-            <a href={`/stays/${stay.stay_id}`} className="mt-5 inline-block font-bold underline">
+            <Link href={`/stays/${stay.stay_id}`} className="mt-5 inline-block font-bold underline">
               View disclosed stay details
-            </a>
+            </Link>
           </article>
         ))}
       </section>
