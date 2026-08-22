@@ -142,9 +142,7 @@ def test_inclusive_stay_privacy_verification_and_request_booking() -> None:
         assert submitted.status_code == 200
         assert submitted.json()["verification_state"] == "pending"
 
-        invisible = client.get(
-            "/v1/search/stays/nearby?lat=18.52043&lon=73.85674&radius_km=2"
-        )
+        invisible = client.get("/v1/search/stays/nearby?lat=18.52043&lon=73.85674&radius_km=2")
         assert invisible.status_code == 200
         assert invisible.json()["items"] == []
 
@@ -156,9 +154,7 @@ def test_inclusive_stay_privacy_verification_and_request_booking() -> None:
         assert approved.status_code == 204
         assert client.post(f"/v1/me/stays/{stay_id}/publish", headers=host).status_code == 200
 
-        search = client.get(
-            "/v1/search/stays/nearby?lat=18.52043&lon=73.85674&radius_km=2"
-        )
+        search = client.get("/v1/search/stays/nearby?lat=18.52043&lon=73.85674&radius_km=2")
         assert search.status_code == 200
         item = search.json()["items"][0]
         assert item["stay_id"] == stay_id
@@ -190,9 +186,7 @@ def test_inclusive_stay_privacy_verification_and_request_booking() -> None:
         assert booking.json()["vehicle_id"] is None
         booking_id = booking.json()["id"]
 
-        before_confirmation = client.get(
-            f"/v1/me/bookings/{booking_id}/arrival", headers=traveller
-        )
+        before_confirmation = client.get(f"/v1/me/bookings/{booking_id}/arrival", headers=traveller)
         assert before_confirmation.status_code == 404
 
         accepted = client.post(

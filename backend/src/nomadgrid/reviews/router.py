@@ -58,7 +58,9 @@ def _review(row: Any) -> ReviewResponse:
 
 def _require_moderator(current_user: CurrentUserDep) -> None:
     if not ({UserRole.MODERATOR, UserRole.ADMIN} & set(current_user.roles)):
-        raise ApiError(status_code=403, code="MODERATOR_ROLE_REQUIRED", message="Moderator role required.")
+        raise ApiError(
+            status_code=403, code="MODERATOR_ROLE_REQUIRED", message="Moderator role required."
+        )
 
 
 async def _create_review(
@@ -95,7 +97,9 @@ async def _create_review(
     target_type = ReviewTarget.TRAVELLER if as_host else ReviewTarget.LISTING
     target_user_id = cast(UUID, booking["traveller_user_id"]) if as_host else None
     target_resource_id = None if as_host else cast(UUID, booking["resource_id"])
-    target_listing_id = target_resource_id if booking["resource_type"] == "parking" and not as_host else None
+    target_listing_id = (
+        target_resource_id if booking["resource_type"] == "parking" and not as_host else None
+    )
     recipient_user_id = (
         cast(UUID, booking["traveller_user_id"])
         if as_host
@@ -130,7 +134,7 @@ async def _create_review(
                 text(
                     "INSERT INTO stay_quality_followups (id,stay_id,first_review_id,state) "
                     "VALUES (:id,:stay_id,:review_id,'pending') "
-                    "ON CONFLICT (first_review_id) DO NOTHING"
+                    "ON CONFLICT DO NOTHING"
                 ),
                 {"id": uuid4(), "stay_id": booking["resource_id"], "review_id": review_id},
             )

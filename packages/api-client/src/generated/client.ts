@@ -4,6 +4,20 @@ export type ActivateRoleRequest = {
   role: UserRole;
 };
 
+export type ArrivalResponse = {
+  booking_id: string;
+  address_line1: string;
+  address_line2: string | null;
+  locality: string | null;
+  city: string;
+  region: string;
+  postal_code: string | null;
+  country_code: string;
+  latitude: number;
+  longitude: number;
+  arrival_instructions: string | null;
+};
+
 export type AvailabilityExceptionCreate = {
   starts_at: string;
   ends_at: string;
@@ -34,29 +48,58 @@ export type AvailabilityRulesReplace = {
   rules: Array<AvailabilityRuleInput>;
 };
 
-export type BillingUnit = "flat" | "hour" | "day";
+export type BedInput = {
+  bed_type: string;
+  quantity: number;
+};
+
+export type BillingUnit = "flat" | "hour" | "day" | "night";
 
 export type BookingCreate = {
   hold_id: string;
-  vehicle_id: string;
+  vehicle_id?: string | null;
+  guest_count?: number | null;
   acknowledge_unknown_compatibility?: boolean;
 };
+
+export type BookingMode = "instant" | "request";
 
 export type BookingResponse = {
   id: string;
   allocation_id: string;
   hold_id: string;
   traveller_user_id: string;
-  vehicle_id: string;
+  vehicle_id: string | null;
+  guest_count: number | null;
   inventory_unit_id: string;
+  resource_id: string;
+  resource_type: string;
   starts_at: string;
   ends_at: string;
   status: BookingStatus;
   expires_at: string;
+  host_response_expires_at?: string | null;
   unknown_compatibility_acknowledged: boolean;
 };
 
-export type BookingStatus = "pending_payment" | "confirmed" | "cancelled" | "expired";
+export type BookingStatus = "pending_host" | "pending_payment" | "confirmed" | "declined" | "cancelled" | "expired";
+
+export type CancellationQuote = {
+  booking_id: string;
+  currency: string;
+  captured_amount_minor: number;
+  refund_minor: number;
+  refund_percent: number;
+  policy_version: number;
+};
+
+export type CancellationResult = {
+  booking_id: string;
+  cancellation_id: string;
+  refund_id: string | null;
+  refund_minor: number;
+  status: string;
+};
 
 export type CheckoutVerification = {
   provider_payment_id: string;
@@ -91,6 +134,7 @@ export type ConversationSummary = {
   booking_status: string;
   starts_at: string;
   ends_at: string;
+  resource_type: string;
   unread_count: number;
   last_message_at?: string | null;
 };
@@ -439,6 +483,21 @@ export type PublicMediaResponse = {
   thumbnail_url: string;
 };
 
+export type PublicStayMedia = {
+  id: string;
+  purpose: string;
+  sort_order: number;
+  width_px: number;
+  height_px: number;
+  url: string;
+  thumbnail_url: string;
+};
+
+export type QualityFollowupDecision = {
+  state: string;
+  reason?: string | null;
+};
+
 export type ReadinessResponse = {
   status: string;
   database: string;
@@ -488,6 +547,7 @@ export type ReviewResponse = {
   rating: number;
   body: string | null;
   visibility: string;
+  resource_type?: string | null;
   author_display_name?: string | null;
   created_at: string;
 };
@@ -602,6 +662,175 @@ export type SeasonalState = "year_round" | "seasonal" | "unknown";
 
 export type SourceType = "nomadgrid_staff" | "business" | "community" | "government" | "partner";
 
+export type StayAvailabilityItem = {
+  inventory_unit_id: string;
+  max_guests: number;
+  available: boolean;
+};
+
+export type StayCalendarBlock = {
+  starts_on: string;
+  ends_on: string;
+  available?: boolean;
+  reason?: string | null;
+};
+
+export type StayCreate = {
+  title: string;
+  description?: string | null;
+  stay_type: StayType;
+  quality_tier: StayQualityTier;
+  arrival_instructions?: string | null;
+};
+
+export type StayInventoryCreate = {
+  label: string;
+  max_guests: number;
+  room_privacy: string;
+  bathroom_access: string;
+  bedroom_count?: number;
+  beds?: Array<BedInput>;
+};
+
+export type StayInventoryResponse = {
+  id: string;
+  stay_id: string;
+  label: string;
+  status: string;
+  max_guests: number;
+  room_privacy: string;
+  bathroom_access: string;
+  bedroom_count: number;
+  beds: Array<BedInput>;
+};
+
+export type StayMediaItem = {
+  id: string;
+  mime_type: string;
+  size_bytes: number;
+  purpose: string;
+  sort_order: number;
+  visibility: string;
+  state: string;
+  width_px?: number | null;
+  height_px?: number | null;
+  processing_error_code?: string | null;
+};
+
+export type StayMediaUploadCreate = {
+  mime_type: string;
+  size_bytes: number;
+  purpose?: string;
+  sort_order?: number;
+  visibility?: string;
+};
+
+export type StayMediaUploadResponse = {
+  id: string;
+  state: string;
+  visibility: string;
+  upload_url: string;
+  upload_method: string;
+  upload_headers: Record<string, unknown>;
+  expires_at: string;
+};
+
+export type StayPolicyUpdate = {
+  check_in_from: string;
+  check_in_until?: string | null;
+  check_out_by: string;
+  minimum_nights?: number;
+  maximum_nights?: number;
+  booking_mode?: BookingMode;
+  host_response_hours?: number;
+  free_cancellation_hours_before?: number;
+  refund_percent_after_cutoff?: number;
+  refund_percent_after_checkin?: number;
+};
+
+export type StayPricingUpdate = {
+  currency?: string;
+  nightly_rate_minor: number;
+  status?: string;
+};
+
+export type StayPublicItem = {
+  stay_id: string;
+  title: string;
+  stay_type: StayType;
+  quality_tier: StayQualityTier;
+  city: string;
+  region: string;
+  country_code: string;
+  latitude: number;
+  longitude: number;
+  distance_m?: number | null;
+  room_privacy: string;
+  bathroom_privacy: string;
+  climate_comfort: string;
+  booking_mode: BookingMode;
+  minimum_nights: number;
+  maximum_nights: number;
+  currency: string;
+  nightly_rate_minor: number;
+  free_cancellation_hours_before: number;
+  refund_percent_after_cutoff: number;
+  refund_percent_after_checkin: number;
+};
+
+export type StayQualityTier = "essential" | "comfort" | "managed" | "remote_host";
+
+export type StayQualityUpdate = {
+  secure_access: boolean;
+  sleeping_area_clean: boolean;
+  sanitation_usable: boolean;
+  room_privacy: string;
+  bathroom_privacy: string;
+  climate_comfort?: string;
+  local_support_available?: boolean;
+  limitations?: string | null;
+};
+
+export type StayResponse = {
+  id: string;
+  property_id: string;
+  title: string;
+  description: string | null;
+  stay_type: StayType;
+  quality_tier: StayQualityTier;
+  state: StayState;
+  verification_state: string;
+  verification_revision: number;
+  approved_revision: number | null;
+  business_verification_state: string;
+};
+
+export type StayReviewQueueItem = {
+  stay_id: string;
+  title: string;
+  quality_tier: StayQualityTier;
+  listing_revision: number;
+  case_id: string;
+  created_at: string;
+};
+
+export type StaySearchPage = {
+  items: Array<StayPublicItem>;
+  next_cursor?: string | null;
+};
+
+export type StayState = "draft" | "submitted" | "under_review" | "approved" | "rejected" | "published" | "paused" | "archived";
+
+export type StayType = "private_room" | "entire_home" | "homestay" | "remote_household" | "hotel_room" | "lodge_room";
+
+export type StayUpdate = {
+  title?: string | null;
+  description?: string | null;
+  stay_type?: StayType | null;
+  quality_tier?: StayQualityTier | null;
+  arrival_instructions?: string | null;
+};
+
 export type UnreadCountResponse = {
   unread_count: number;
 };
@@ -647,6 +876,11 @@ export type VehicleUpdate = {
   weight_kg?: number | null;
   registration_country?: string | null;
   registration_suffix?: string | null;
+};
+
+export type VerificationDecision = {
+  reason?: string | null;
+  business_verified?: boolean;
 };
 
 export type VerificationMethod = "staff_checked" | "business_confirmed" | "community_confirmed" | "government_source" | "partner_feed";
@@ -752,6 +986,26 @@ export class NomadGridApiClient {
     return this.request<RouteServiceResponse>("POST", `/v1/admin/route-services/${encodeURIComponent(String(serviceId))}/review`, body, options);
   }
 
+  listStayQualityFollowups(options: ApiRequestOptions = {}): Promise<Array<Record<string, unknown>>> {
+    return this.request<Array<Record<string, unknown>>>("GET", "/v1/admin/stays/quality-followups", undefined, options);
+  }
+
+  decideStayQualityFollowup(followupId: string, body: QualityFollowupDecision, options: ApiRequestOptions = {}): Promise<void> {
+    return this.request<void>("POST", `/v1/admin/stays/quality-followups/${encodeURIComponent(String(followupId))}/decision`, body, options);
+  }
+
+  listStayReviewQueue(options: ApiRequestOptions = {}): Promise<Array<StayReviewQueueItem>> {
+    return this.request<Array<StayReviewQueueItem>>("GET", "/v1/admin/stays/review-queue", undefined, options);
+  }
+
+  approveStay(stayId: string, body: VerificationDecision, options: ApiRequestOptions = {}): Promise<void> {
+    return this.request<void>("POST", `/v1/admin/stays/${encodeURIComponent(String(stayId))}/approve`, body, options);
+  }
+
+  rejectStay(stayId: string, body: VerificationDecision, options: ApiRequestOptions = {}): Promise<void> {
+    return this.request<void>("POST", `/v1/admin/stays/${encodeURIComponent(String(stayId))}/reject`, body, options);
+  }
+
   getMe(options: ApiRequestOptions = {}): Promise<MeResponse> {
     return this.request<MeResponse>("GET", "/v1/me", undefined, options);
   }
@@ -790,8 +1044,20 @@ export class NomadGridApiClient {
     return this.request<BookingResponse>("GET", `/v1/me/bookings/${encodeURIComponent(String(bookingId))}`, undefined, options);
   }
 
+  getMyStayArrival(bookingId: string, options: ApiRequestOptions = {}): Promise<ArrivalResponse> {
+    return this.request<ArrivalResponse>("GET", `/v1/me/bookings/${encodeURIComponent(String(bookingId))}/arrival`, undefined, options);
+  }
+
   cancelMyBooking(bookingId: string, options: ApiRequestOptions = {}): Promise<void> {
     return this.request<void>("POST", `/v1/me/bookings/${encodeURIComponent(String(bookingId))}/cancel`, undefined, options);
+  }
+
+  cancelMyStayWithRefund(bookingId: string, options: ApiRequestOptions = {}): Promise<CancellationResult> {
+    return this.request<CancellationResult>("POST", `/v1/me/bookings/${encodeURIComponent(String(bookingId))}/cancel-with-refund`, undefined, options);
+  }
+
+  getMyStayCancellationQuote(bookingId: string, options: ApiRequestOptions = {}): Promise<CancellationQuote> {
+    return this.request<CancellationQuote>("GET", `/v1/me/bookings/${encodeURIComponent(String(bookingId))}/cancellation-quote`, undefined, options);
   }
 
   getMyBookingPaymentOrder(bookingId: string, options: ApiRequestOptions = {}): Promise<PaymentOrderResponse> {
@@ -836,6 +1102,14 @@ export class NomadGridApiClient {
 
   getMyHostBooking(bookingId: string, options: ApiRequestOptions = {}): Promise<BookingResponse> {
     return this.request<BookingResponse>("GET", `/v1/me/host/bookings/${encodeURIComponent(String(bookingId))}`, undefined, options);
+  }
+
+  acceptMyHostBooking(bookingId: string, options: ApiRequestOptions = {}): Promise<BookingResponse> {
+    return this.request<BookingResponse>("POST", `/v1/me/host/bookings/${encodeURIComponent(String(bookingId))}/accept`, undefined, options);
+  }
+
+  declineMyHostBooking(bookingId: string, options: ApiRequestOptions = {}): Promise<BookingResponse> {
+    return this.request<BookingResponse>("POST", `/v1/me/host/bookings/${encodeURIComponent(String(bookingId))}/decline`, undefined, options);
   }
 
   create_host_review_v1_me_host_bookings__booking_id__review_post(bookingId: string, body: ReviewCreate, options: ApiRequestOptions = {}): Promise<ReviewResponse> {
@@ -964,6 +1238,10 @@ export class NomadGridApiClient {
     return this.request<ParkingListingResponse>("POST", `/v1/me/properties/${encodeURIComponent(String(propertyId))}/listings`, body, options);
   }
 
+  createMyStay(propertyId: string, body: StayCreate, options: ApiRequestOptions = {}): Promise<StayResponse> {
+    return this.request<StayResponse>("POST", `/v1/me/properties/${encodeURIComponent(String(propertyId))}/stays`, body, options);
+  }
+
   list_received_reviews_v1_me_reviews_received_get(limit?: number, cursor?: string | null, options: ApiRequestOptions = {}): Promise<ReviewPage> {
     const path = "/v1/me/reviews/received";
     const query = new URLSearchParams();
@@ -984,6 +1262,70 @@ export class NomadGridApiClient {
 
   createRouteServiceObservation(serviceId: string, body: RouteServiceObservationCreate, options: ApiRequestOptions = {}): Promise<Record<string, unknown>> {
     return this.request<Record<string, unknown>>("POST", `/v1/me/route-services/${encodeURIComponent(String(serviceId))}/observations`, body, options);
+  }
+
+  putMyStayInventoryCalendarBlock(inventoryId: string, body: StayCalendarBlock, options: ApiRequestOptions = {}): Promise<void> {
+    return this.request<void>("PUT", `/v1/me/stay-inventory/${encodeURIComponent(String(inventoryId))}/calendar`, body, options);
+  }
+
+  listMyStays(options: ApiRequestOptions = {}): Promise<Array<StayResponse>> {
+    return this.request<Array<StayResponse>>("GET", "/v1/me/stays", undefined, options);
+  }
+
+  getMyStay(stayId: string, options: ApiRequestOptions = {}): Promise<StayResponse> {
+    return this.request<StayResponse>("GET", `/v1/me/stays/${encodeURIComponent(String(stayId))}`, undefined, options);
+  }
+
+  updateMyStay(stayId: string, body: StayUpdate, options: ApiRequestOptions = {}): Promise<StayResponse> {
+    return this.request<StayResponse>("PATCH", `/v1/me/stays/${encodeURIComponent(String(stayId))}`, body, options);
+  }
+
+  listMyStayInventoryUnits(stayId: string, options: ApiRequestOptions = {}): Promise<Array<StayInventoryResponse>> {
+    return this.request<Array<StayInventoryResponse>>("GET", `/v1/me/stays/${encodeURIComponent(String(stayId))}/inventory`, undefined, options);
+  }
+
+  createMyStayInventoryUnit(stayId: string, body: StayInventoryCreate, options: ApiRequestOptions = {}): Promise<StayInventoryResponse> {
+    return this.request<StayInventoryResponse>("POST", `/v1/me/stays/${encodeURIComponent(String(stayId))}/inventory`, body, options);
+  }
+
+  listMyStayMedia(stayId: string, options: ApiRequestOptions = {}): Promise<Array<StayMediaItem>> {
+    return this.request<Array<StayMediaItem>>("GET", `/v1/me/stays/${encodeURIComponent(String(stayId))}/media`, undefined, options);
+  }
+
+  createMyStayMediaUpload(stayId: string, body: StayMediaUploadCreate, options: ApiRequestOptions = {}): Promise<StayMediaUploadResponse> {
+    return this.request<StayMediaUploadResponse>("POST", `/v1/me/stays/${encodeURIComponent(String(stayId))}/media/uploads`, body, options);
+  }
+
+  deleteMyStayMedia(stayId: string, mediaId: string, options: ApiRequestOptions = {}): Promise<void> {
+    return this.request<void>("DELETE", `/v1/me/stays/${encodeURIComponent(String(stayId))}/media/${encodeURIComponent(String(mediaId))}`, undefined, options);
+  }
+
+  completeMyStayMediaUpload(stayId: string, mediaId: string, options: ApiRequestOptions = {}): Promise<StayMediaItem> {
+    return this.request<StayMediaItem>("POST", `/v1/me/stays/${encodeURIComponent(String(stayId))}/media/${encodeURIComponent(String(mediaId))}/complete`, undefined, options);
+  }
+
+  pauseMyStay(stayId: string, options: ApiRequestOptions = {}): Promise<StayResponse> {
+    return this.request<StayResponse>("POST", `/v1/me/stays/${encodeURIComponent(String(stayId))}/pause`, undefined, options);
+  }
+
+  putMyStayPolicies(stayId: string, body: StayPolicyUpdate, options: ApiRequestOptions = {}): Promise<void> {
+    return this.request<void>("PUT", `/v1/me/stays/${encodeURIComponent(String(stayId))}/policies`, body, options);
+  }
+
+  putMyStayPricing(stayId: string, body: StayPricingUpdate, options: ApiRequestOptions = {}): Promise<void> {
+    return this.request<void>("PUT", `/v1/me/stays/${encodeURIComponent(String(stayId))}/pricing`, body, options);
+  }
+
+  publishMyStay(stayId: string, options: ApiRequestOptions = {}): Promise<StayResponse> {
+    return this.request<StayResponse>("POST", `/v1/me/stays/${encodeURIComponent(String(stayId))}/publish`, undefined, options);
+  }
+
+  putMyStayQuality(stayId: string, body: StayQualityUpdate, options: ApiRequestOptions = {}): Promise<void> {
+    return this.request<void>("PUT", `/v1/me/stays/${encodeURIComponent(String(stayId))}/quality`, body, options);
+  }
+
+  submitMyStay(stayId: string, options: ApiRequestOptions = {}): Promise<StayResponse> {
+    return this.request<StayResponse>("POST", `/v1/me/stays/${encodeURIComponent(String(stayId))}/submit`, undefined, options);
   }
 
   listMyVehicles(options: ApiRequestOptions = {}): Promise<Array<VehicleResponse>> {
@@ -1090,6 +1432,50 @@ export class NomadGridApiClient {
 
   getRouteService(serviceId: string, options: ApiRequestOptions = {}): Promise<RouteServiceResponse> {
     return this.request<RouteServiceResponse>("GET", `/v1/search/services/${encodeURIComponent(String(serviceId))}`, undefined, options);
+  }
+
+  searchStaysNearby(lat: number, lon: number, radiusKm?: number, limit?: number, cursor?: string | null, qualityTier?: StayQualityTier | null, stayType?: StayType | null, options: ApiRequestOptions = {}): Promise<StaySearchPage> {
+    const path = "/v1/search/stays/nearby";
+    const query = new URLSearchParams();
+    query.set("lat", String(lat));
+    query.set("lon", String(lon));
+    if (radiusKm !== undefined && radiusKm !== null) query.set("radius_km", String(radiusKm));
+    if (limit !== undefined && limit !== null) query.set("limit", String(limit));
+    if (cursor !== undefined && cursor !== null) query.set("cursor", String(cursor));
+    if (qualityTier !== undefined && qualityTier !== null) query.set("quality_tier", String(qualityTier));
+    if (stayType !== undefined && stayType !== null) query.set("stay_type", String(stayType));
+    const suffix = query.toString();
+    const requestPath = suffix ? `${path}?${suffix}` : path;
+    return this.request<StaySearchPage>("GET", requestPath, undefined, options);
+  }
+
+  getPublicStay(stayId: string, options: ApiRequestOptions = {}): Promise<StayPublicItem> {
+    return this.request<StayPublicItem>("GET", `/v1/search/stays/${encodeURIComponent(String(stayId))}`, undefined, options);
+  }
+
+  getPublicStayAvailability(stayId: string, startsAt: string, endsAt: string, guests?: number, options: ApiRequestOptions = {}): Promise<Array<StayAvailabilityItem>> {
+    const path = `/v1/search/stays/${encodeURIComponent(String(stayId))}/availability`;
+    const query = new URLSearchParams();
+    query.set("starts_at", String(startsAt));
+    query.set("ends_at", String(endsAt));
+    if (guests !== undefined && guests !== null) query.set("guests", String(guests));
+    const suffix = query.toString();
+    const requestPath = suffix ? `${path}?${suffix}` : path;
+    return this.request<Array<StayAvailabilityItem>>("GET", requestPath, undefined, options);
+  }
+
+  listPublicStayMedia(stayId: string, options: ApiRequestOptions = {}): Promise<Array<PublicStayMedia>> {
+    return this.request<Array<PublicStayMedia>>("GET", `/v1/search/stays/${encodeURIComponent(String(stayId))}/media`, undefined, options);
+  }
+
+  list_stay_reviews_v1_search_stays__stay_id__reviews_get(stayId: string, limit?: number, cursor?: string | null, options: ApiRequestOptions = {}): Promise<ReviewPage> {
+    const path = `/v1/search/stays/${encodeURIComponent(String(stayId))}/reviews`;
+    const query = new URLSearchParams();
+    if (limit !== undefined && limit !== null) query.set("limit", String(limit));
+    if (cursor !== undefined && cursor !== null) query.set("cursor", String(cursor));
+    const suffix = query.toString();
+    const requestPath = suffix ? `${path}?${suffix}` : path;
+    return this.request<ReviewPage>("GET", requestPath, undefined, options);
   }
 
 }

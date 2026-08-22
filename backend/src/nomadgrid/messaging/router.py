@@ -238,7 +238,9 @@ async def create_message(
         await session.commit()
     except IntegrityError:
         await session.rollback()
-        raise ApiError(status_code=409, code="MESSAGE_CONFLICT", message="Message could not be created.") from None
+        raise ApiError(
+            status_code=409, code="MESSAGE_CONFLICT", message="Message could not be created."
+        ) from None
     return MessageResponse.model_validate(dict(row))
 
 

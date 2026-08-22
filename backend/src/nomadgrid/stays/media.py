@@ -171,9 +171,13 @@ async def complete_upload(
     if row["state"] == "processing":
         return StayMediaItem.model_validate(dict(row))
     if row["state"] != "uploading":
-        raise ApiError(status_code=409, code="MEDIA_STATE_CONFLICT", message="Media state conflict.")
+        raise ApiError(
+            status_code=409, code="MEDIA_STATE_CONFLICT", message="Media state conflict."
+        )
     if row["upload_expires_at"] is None or row["upload_expires_at"] < datetime.now(UTC):
-        raise ApiError(status_code=410, code="MEDIA_UPLOAD_EXPIRED", message="Media upload expired.")
+        raise ApiError(
+            status_code=410, code="MEDIA_UPLOAD_EXPIRED", message="Media upload expired."
+        )
     try:
         metadata = _provider(request).stat_object(str(row["quarantine_key"]))
     except ObjectStorageError as exc:
@@ -249,7 +253,9 @@ async def delete_media(
     if row is None:
         raise ApiError(status_code=404, code="MEDIA_NOT_FOUND", message="Media not found.")
     was_ready = row["state"] == "ready"
-    await session.execute(text("UPDATE listing_media SET state='deleted' WHERE id=:id"), {"id": media_id})
+    await session.execute(
+        text("UPDATE listing_media SET state='deleted' WHERE id=:id"), {"id": media_id}
+    )
     if was_ready:
         await session.execute(
             text("SELECT nomadgrid_invalidate_stay_verification(:stay_id)"), {"stay_id": stay_id}
@@ -263,7 +269,9 @@ async def delete_media(
     return Response(status_code=204)
 
 
-@public_router.get("/{stay_id}/media", response_model=list[PublicStayMedia], operation_id="listPublicStayMedia")
+@public_router.get(
+    "/{stay_id}/media", response_model=list[PublicStayMedia], operation_id="listPublicStayMedia"
+)
 async def public_media(
     stay_id: UUID, request: Request, session: SessionDep
 ) -> list[PublicStayMedia]:

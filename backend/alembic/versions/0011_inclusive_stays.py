@@ -281,6 +281,50 @@ def upgrade() -> None:
           FOREIGN KEY (resource_id) REFERENCES bookable_resources(id) ON DELETE RESTRICT;
         ALTER TABLE booking_price_snapshots ADD CONSTRAINT ck_price_snapshot_resource_type
           CHECK (resource_type IS NULL OR resource_type IN ('parking','stay'));
+        ALTER TABLE booking_price_snapshots DROP CONSTRAINT ck_booking_price_billing_unit;
+        ALTER TABLE booking_price_snapshots ADD CONSTRAINT ck_booking_price_billing_unit
+          CHECK (billing_unit IN ('flat','hour','day','night'));
+    """)
+
+    op.execute("""
+        CREATE OR REPLACE FUNCTION nomadgrid_register_parking_resource() RETURNS trigger AS $$
+        BEGIN
+          INSERT INTO bookable_resources (id,resource_type,property_id,created_at)
+          VALUES (NEW.id,'parking',NEW.property_id,NEW.created_at)
+          ON CONFLICT (id) DO NOTHING;
+          RETURN NEW;
+        END; $$ LANGUAGE plpgsql;
+        CREATE TRIGGER trg_parking_bookable_resource
+          AFTER INSERT ON parking_listings FOR EACH ROW
+          EXECUTE FUNCTION nomadgrid_register_parking_resource();
+
+        CREATE UNIQUE INDEX uq_stay_quality_followups_stay
+          ON stay_quality_followups (stay_id);
+
+        CREATE OR REPLACE FUNCTION nomadgrid_stay_cancellation_refund() RETURNS trigger AS $$
+        DECLARE allocation uuid;
+        BEGIN
+          IF NEW.status IS DISTINCT FROM OLD.status AND NEW.status='processed' THEN
+            UPDATE booking_cancellations
+               SET status='completed', completed_at=now()
+             WHERE refund_id=NEW.id AND status<>'completed';
+            IF FOUND THEN
+              SELECT allocation_id INTO allocation
+                FROM bookings WHERE id=NEW.booking_id FOR UPDATE;
+              UPDATE bookings
+                 SET status='cancelled',
+                     cancelled_at=COALESCE(cancelled_at,now()),
+                     updated_at=now()
+               WHERE id=NEW.booking_id AND status='confirmed';
+              UPDATE inventory_allocations SET state='released'
+               WHERE id=allocation AND state='active';
+            END IF;
+          END IF;
+          RETURN NEW;
+        END; $$ LANGUAGE plpgsql;
+        CREATE TRIGGER trg_stay_cancellation_refund
+          AFTER UPDATE OF status ON refunds FOR EACH ROW
+          EXECUTE FUNCTION nomadgrid_stay_cancellation_refund();
     """)
 
     op.execute("""
@@ -318,6 +362,10 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
+    op.execute("DROP TRIGGER IF EXISTS trg_stay_cancellation_refund ON refunds")
+    op.execute("DROP FUNCTION IF EXISTS nomadgrid_stay_cancellation_refund()")
+    op.execute("DROP TRIGGER IF EXISTS trg_parking_bookable_resource ON parking_listings")
+    op.execute("DROP FUNCTION IF EXISTS nomadgrid_register_parking_resource()")
     op.execute("DROP FUNCTION IF EXISTS nomadgrid_invalidate_stay_verification(uuid)")
     op.execute("DROP TABLE IF EXISTS stay_quality_followups")
     op.execute("DROP TABLE IF EXISTS booking_cancellations")
@@ -342,22 +390,28 @@ def downgrade() -> None:
         )
     """)
 
-    op.execute("ALTER TABLE booking_price_snapshots DROP CONSTRAINT IF EXISTS ck_price_snapshot_resource_type")
-    op.execute("ALTER TABLE booking_price_snapshots DROP CONSTRAINT IF EXISTS fk_price_snapshot_resource")
+    op.execute(
+        "ALTER TABLE booking_price_snapshots DROP CONSTRAINT IF EXISTS ck_price_snapshot_resource_type"
+    )
+    op.execute(
+        "ALTER TABLE booking_price_snapshots DROP CONSTRAINT IF EXISTS fk_price_snapshot_resource"
+    )
     op.execute("ALTER TABLE booking_price_snapshots DROP COLUMN IF EXISTS resource_type")
     op.execute("ALTER TABLE booking_price_snapshots DROP COLUMN IF EXISTS resource_id")
     op.execute("ALTER TABLE booking_price_snapshots ALTER COLUMN listing_id SET NOT NULL")
 
     op.execute("ALTER TABLE bookings DROP CONSTRAINT ck_bookings_status")
     op.execute("UPDATE bookings SET status='expired' WHERE status IN ('pending_host','declined')")
-    op.execute("ALTER TABLE bookings ADD CONSTRAINT ck_bookings_status CHECK (
-      status IN ('pending_payment','confirmed','cancelled','expired')
-    )")
+    op.execute(
+        "ALTER TABLE bookings ADD CONSTRAINT ck_bookings_status "
+        "CHECK (status IN ('pending_payment','confirmed','cancelled','expired'))"
+    )
     op.execute("ALTER TABLE inventory_allocations DROP CONSTRAINT ck_allocation_state")
     op.execute("UPDATE inventory_allocations SET state='released' WHERE state='tentative'")
-    op.execute("ALTER TABLE inventory_allocations ADD CONSTRAINT ck_allocation_state CHECK (
-      state IN ('active','released')
-    )")
+    op.execute(
+        "ALTER TABLE inventory_allocations ADD CONSTRAINT ck_allocation_state "
+        "CHECK (state IN ('active','released'))"
+    )
     op.execute("ALTER TABLE bookings DROP COLUMN IF EXISTS declined_at")
     op.execute("ALTER TABLE bookings DROP COLUMN IF EXISTS accepted_at")
     op.execute("ALTER TABLE bookings DROP COLUMN IF EXISTS host_response_expires_at")

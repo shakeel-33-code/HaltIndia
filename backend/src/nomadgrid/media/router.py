@@ -187,7 +187,9 @@ async def complete_media_upload(
             message="Media cannot be completed in its current state.",
         )
     if row["upload_expires_at"] is None or row["upload_expires_at"] < datetime.now(UTC):
-        raise ApiError(status_code=410, code="MEDIA_UPLOAD_EXPIRED", message="Media upload expired.")
+        raise ApiError(
+            status_code=410, code="MEDIA_UPLOAD_EXPIRED", message="Media upload expired."
+        )
     quarantine_key = str(row["quarantine_key"])
     try:
         metadata = _provider(request).stat_object(quarantine_key)

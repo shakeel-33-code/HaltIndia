@@ -192,7 +192,9 @@ async def _is_inventory_available(
 ) -> bool:
     rules, exceptions = await _load_availability_inputs(session, UUID(str(inventory["id"])))
     try:
-        schedule_open = is_available(starts_at, ends_at, str(inventory["timezone"]), rules, exceptions)
+        schedule_open = is_available(
+            starts_at, ends_at, str(inventory["timezone"]), rules, exceptions
+        )
     except ZoneInfoNotFoundError:
         raise ApiError(
             status_code=500,
@@ -452,7 +454,9 @@ async def create_hold(
 ) -> HoldResponse:
     _validate_period(payload.starts_at, payload.ends_at)
     if payload.starts_at <= datetime.now(UTC):
-        raise ApiError(status_code=422, code="HOLD_START_IN_PAST", message="Hold start must be future.")
+        raise ApiError(
+            status_code=422, code="HOLD_START_IN_PAST", message="Hold start must be future."
+        )
 
     existing_result = await session.execute(
         text(

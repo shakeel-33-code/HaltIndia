@@ -46,19 +46,25 @@ def test_stay_nights_use_property_local_calendar_dates() -> None:
     zone = ZoneInfo("Asia/Kolkata")
     starts_at = datetime(2026, 10, 2, 14, 0, tzinfo=zone)
     ends_at = datetime(2026, 10, 5, 10, 0, tzinfo=zone)
-    assert calculate_stay_nights(
-        starts_at=starts_at,
-        ends_at=ends_at,
-        timezone_name="Asia/Kolkata",
-    ) == 3
+    assert (
+        calculate_stay_nights(
+            starts_at=starts_at,
+            ends_at=ends_at,
+            timezone_name="Asia/Kolkata",
+        )
+        == 3
+    )
 
 
 def test_stay_night_calculation_is_not_raw_24_hour_rounding() -> None:
     zone = ZoneInfo("Asia/Kolkata")
     starts_at = datetime(2026, 10, 2, 23, 30, tzinfo=zone)
     ends_at = datetime(2026, 10, 3, 6, 0, tzinfo=zone)
-    assert calculate_stay_nights(
-        starts_at=starts_at,
-        ends_at=ends_at,
-        timezone_name="Asia/Kolkata",
-    ) == 1
+    assert (
+        calculate_stay_nights(
+            starts_at=starts_at,
+            ends_at=ends_at,
+            timezone_name="Asia/Kolkata",
+        )
+        == 1
+    )

@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import base64
 import json
-from datetime import UTC, date, datetime, time, timedelta
+from datetime import date, datetime, time, timedelta
 from enum import StrEnum
 from typing import Annotated, Any, cast
 from uuid import UUID, uuid4
@@ -234,7 +234,9 @@ async def _owned_property(session: SessionDep, user_id: UUID, property_id: UUID)
         raise ApiError(status_code=404, code="PROPERTY_NOT_FOUND", message="Property not found.")
 
 
-async def _load_stay(session: SessionDep, stay_id: UUID, user_id: UUID | None = None) -> StayResponse:
+async def _load_stay(
+    session: SessionDep, stay_id: UUID, user_id: UUID | None = None
+) -> StayResponse:
     predicate = " AND p.owner_user_id=:user_id" if user_id is not None else ""
     params: dict[str, object] = {"stay_id": stay_id}
     if user_id is not None:
@@ -277,7 +279,9 @@ async def create_stay(
         ),
         {"id": stay_id, "property_id": property_id},
     )
-    business_state = "pending" if payload.quality_tier is StayQualityTier.MANAGED else "not_required"
+    business_state = (
+        "pending" if payload.quality_tier is StayQualityTier.MANAGED else "not_required"
+    )
     await session.execute(
         text(
             "INSERT INTO stay_listings "
@@ -321,7 +325,9 @@ async def list_stays(session: SessionDep, current_user: CurrentUserDep) -> list[
 
 
 @host_router.get("/stays/{stay_id}", response_model=StayResponse, operation_id="getMyStay")
-async def get_stay(stay_id: UUID, session: SessionDep, current_user: CurrentUserDep) -> StayResponse:
+async def get_stay(
+    stay_id: UUID, session: SessionDep, current_user: CurrentUserDep
+) -> StayResponse:
     _require_host(current_user)
     return await _load_stay(session, stay_id, current_user.id)
 
@@ -587,7 +593,9 @@ async def put_calendar_block(
     try:
         zone = ZoneInfo(str(timezone_name))
     except ZoneInfoNotFoundError:
-        raise ApiError(status_code=500, code="PROPERTY_TIMEZONE_INVALID", message="Invalid timezone.") from None
+        raise ApiError(
+            status_code=500, code="PROPERTY_TIMEZONE_INVALID", message="Invalid timezone."
+        ) from None
     starts_at = datetime.combine(payload.starts_on, time.min, tzinfo=zone)
     ends_at = datetime.combine(payload.ends_on + timedelta(days=1), time.min, tzinfo=zone)
     await session.execute(
@@ -636,7 +644,9 @@ async def _quality_facts(session: SessionDep, stay_id: UUID) -> QualityFacts | N
     )
 
 
-@host_router.post("/stays/{stay_id}/submit", response_model=StayResponse, operation_id="submitMyStay")
+@host_router.post(
+    "/stays/{stay_id}/submit", response_model=StayResponse, operation_id="submitMyStay"
+)
 async def submit_stay(
     stay_id: UUID, session: SessionDep, current_user: CurrentUserDep
 ) -> StayResponse:
@@ -646,7 +656,9 @@ async def submit_stay(
         raise ApiError(status_code=409, code="STAY_STATE_CONFLICT", message="Invalid stay state.")
     facts = await _quality_facts(session, stay_id)
     if facts is None:
-        raise ApiError(status_code=409, code="STAY_QUALITY_REQUIRED", message="Quality disclosure required.")
+        raise ApiError(
+            status_code=409, code="STAY_QUALITY_REQUIRED", message="Quality disclosure required."
+        )
     failures = quality_failures(stay.quality_tier, facts)
     if failures:
         raise ApiError(
@@ -669,7 +681,9 @@ async def submit_stay(
             message="Policies, active pricing and inventory are required before submission.",
         )
     await session.execute(
-        text("UPDATE stay_verification_cases SET state='superseded' WHERE stay_id=:id AND state='pending'"),
+        text(
+            "UPDATE stay_verification_cases SET state='superseded' WHERE stay_id=:id AND state='pending'"
+        ),
         {"id": stay_id},
     )
     case_id = uuid4()
@@ -691,15 +705,22 @@ async def submit_stay(
     return await _load_stay(session, stay_id, current_user.id)
 
 
-@host_router.post("/stays/{stay_id}/publish", response_model=StayResponse, operation_id="publishMyStay")
+@host_router.post(
+    "/stays/{stay_id}/publish", response_model=StayResponse, operation_id="publishMyStay"
+)
 async def publish_stay(
     stay_id: UUID, session: SessionDep, current_user: CurrentUserDep
 ) -> StayResponse:
     _require_host(current_user)
     stay = await _load_stay(session, stay_id, current_user.id)
     if stay.state not in {StayState.APPROVED, StayState.PAUSED}:
-        raise ApiError(status_code=409, code="STAY_STATE_CONFLICT", message="Stay cannot be published.")
-    if stay.verification_state != "approved" or stay.approved_revision != stay.verification_revision:
+        raise ApiError(
+            status_code=409, code="STAY_STATE_CONFLICT", message="Stay cannot be published."
+        )
+    if (
+        stay.verification_state != "approved"
+        or stay.approved_revision != stay.verification_revision
+    ):
         raise ApiError(
             status_code=409,
             code="STAY_REVERIFICATION_REQUIRED",
@@ -720,8 +741,12 @@ async def pause_stay(
     _require_host(current_user)
     stay = await _load_stay(session, stay_id, current_user.id)
     if stay.state is not StayState.PUBLISHED:
-        raise ApiError(status_code=409, code="STAY_STATE_CONFLICT", message="Stay is not published.")
-    await session.execute(text("UPDATE stay_listings SET state='paused' WHERE id=:id"), {"id": stay_id})
+        raise ApiError(
+            status_code=409, code="STAY_STATE_CONFLICT", message="Stay is not published."
+        )
+    await session.execute(
+        text("UPDATE stay_listings SET state='paused' WHERE id=:id"), {"id": stay_id}
+    )
     await session.commit()
     return await _load_stay(session, stay_id, current_user.id)
 
@@ -739,7 +764,9 @@ def _decode_cursor(cursor: str | None) -> tuple[float, UUID] | None:
         value = json.loads(base64.urlsafe_b64decode(cursor + padding))
         return float(value["d"]), UUID(str(value["i"]))
     except (KeyError, TypeError, ValueError, UnicodeDecodeError):
-        raise ApiError(status_code=400, code="SEARCH_CURSOR_INVALID", message="Search cursor is invalid.") from None
+        raise ApiError(
+            status_code=400, code="SEARCH_CURSOR_INVALID", message="Search cursor is invalid."
+        ) from None
 
 
 def _public_coordinate_precision(stay_type: str) -> int:
@@ -817,7 +844,9 @@ async def search_stays_nearby(
     visible = rows[:limit]
     next_cursor = None
     if len(rows) > limit and visible:
-        next_cursor = _encode_cursor(float(visible[-1]["distance_m"]), UUID(str(visible[-1]["stay_id"])))
+        next_cursor = _encode_cursor(
+            float(visible[-1]["distance_m"]), UUID(str(visible[-1]["stay_id"]))
+        )
     return StaySearchPage(items=[_public_item(row) for row in visible], next_cursor=next_cursor)
 
 
@@ -907,8 +936,12 @@ async def get_public_stay_availability(
     return items
 
 
-@admin_router.get("/review-queue", response_model=list[StayReviewQueueItem], operation_id="listStayReviewQueue")
-async def review_queue(session: SessionDep, current_user: CurrentUserDep) -> list[StayReviewQueueItem]:
+@admin_router.get(
+    "/review-queue", response_model=list[StayReviewQueueItem], operation_id="listStayReviewQueue"
+)
+async def review_queue(
+    session: SessionDep, current_user: CurrentUserDep
+) -> list[StayReviewQueueItem]:
     _require_reviewer(current_user)
     result = await session.execute(
         text(
@@ -938,7 +971,9 @@ async def _review_stay(
     )
     row = result.mappings().one_or_none()
     if row is None:
-        raise ApiError(status_code=404, code="STAY_REVIEW_NOT_FOUND", message="Review case not found.")
+        raise ApiError(
+            status_code=404, code="STAY_REVIEW_NOT_FOUND", message="Review case not found."
+        )
     if row["listing_revision"] != row["verification_revision"]:
         await session.execute(
             text("UPDATE stay_verification_cases SET state='superseded' WHERE id=:id"),
@@ -951,7 +986,27 @@ async def _review_stay(
             message="Stay changed after this review case was created.",
         )
     facts = await _quality_facts(session, stay_id)
-    failures = [] if facts is None else quality_failures(StayQualityTier(str(row["quality_tier"])), facts)
+    if (
+        facts is not None
+        and approved
+        and row["quality_tier"] == "managed"
+        and payload.business_verified
+    ):
+        facts = QualityFacts(
+            secure_access=facts.secure_access,
+            sleeping_area_clean=facts.sleeping_area_clean,
+            sanitation_usable=facts.sanitation_usable,
+            room_privacy=facts.room_privacy,
+            bathroom_privacy=facts.bathroom_privacy,
+            climate_comfort=facts.climate_comfort,
+            local_support_available=facts.local_support_available,
+            limitations=facts.limitations,
+            business_verification_state="verified",
+            arrival_instructions=facts.arrival_instructions,
+        )
+    failures = (
+        [] if facts is None else quality_failures(StayQualityTier(str(row["quality_tier"])), facts)
+    )
     if approved and (facts is None or failures):
         raise ApiError(
             status_code=409,
@@ -974,7 +1029,9 @@ async def _review_stay(
     await session.execute(
         text(
             "UPDATE stay_listings SET state=:listing_state,verification_state=:verification_state,"
-            "approved_revision=:approved_revision,updated_at=now()" + business_update + " WHERE id=:stay_id"
+            "approved_revision=:approved_revision,updated_at=now()"
+            + business_update
+            + " WHERE id=:stay_id"
         ),
         {
             "listing_state": listing_state,
@@ -1017,7 +1074,9 @@ async def reject_stay(
 
 
 @admin_router.get("/quality-followups", operation_id="listStayQualityFollowups")
-async def list_quality_followups(session: SessionDep, current_user: CurrentUserDep) -> list[dict[str, Any]]:
+async def list_quality_followups(
+    session: SessionDep, current_user: CurrentUserDep
+) -> list[dict[str, Any]]:
     _require_reviewer(current_user)
     result = await session.execute(
         text(
@@ -1046,9 +1105,16 @@ async def decide_quality_followup(
             "resolved_at=CASE WHEN :state='resolved' THEN now() ELSE resolved_at END "
             "WHERE id=:id RETURNING stay_id"
         ),
-        {"state": payload.state, "reason": payload.reason, "reviewer": current_user.id, "id": followup_id},
+        {
+            "state": payload.state,
+            "reason": payload.reason,
+            "reviewer": current_user.id,
+            "id": followup_id,
+        },
     )
     if result.scalar_one_or_none() is None:
-        raise ApiError(status_code=404, code="QUALITY_FOLLOWUP_NOT_FOUND", message="Follow-up not found.")
+        raise ApiError(
+            status_code=404, code="QUALITY_FOLLOWUP_NOT_FOUND", message="Follow-up not found."
+        )
     await session.commit()
     return Response(status_code=204)

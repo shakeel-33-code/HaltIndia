@@ -4,6 +4,7 @@ from datetime import UTC, datetime, timedelta
 from enum import StrEnum
 from typing import Any, cast
 from uuid import UUID, uuid4
+from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Header, Response
 from pydantic import BaseModel, Field
@@ -151,9 +152,7 @@ async def _booking_row(
             "FROM bookings b JOIN inventory_allocations a ON a.id=b.allocation_id "
             "JOIN inventory_units i ON i.id=a.inventory_unit_id "
             "JOIN bookable_resources br ON br.id=i.resource_id "
-            "JOIN properties p ON p.id=br.property_id WHERE "
-            + " AND ".join(predicates)
-            + lock
+            "JOIN properties p ON p.id=br.property_id WHERE " + " AND ".join(predicates) + lock
         ),
         params,
     )
@@ -203,15 +202,17 @@ async def create_booking(
 ) -> BookingResponse:
     await _expire_due(session)
     existing = await session.execute(
-        text(
-            "SELECT id FROM bookings WHERE traveller_user_id=:user_id AND idempotency_key=:key"
-        ),
+        text("SELECT id FROM bookings WHERE traveller_user_id=:user_id AND idempotency_key=:key"),
         {"user_id": current_user.id, "key": idempotency_key},
     )
     existing_id = existing.scalar_one_or_none()
     if existing_id is not None:
         row = await _booking_row(session, existing_id, traveller_user_id=current_user.id)
-        if row["hold_id"] != payload.hold_id or row["vehicle_id"] != payload.vehicle_id:
+        if (
+            row["hold_id"] != payload.hold_id
+            or row["vehicle_id"] != payload.vehicle_id
+            or row["guest_count"] != payload.guest_count
+        ):
             raise ApiError(
                 status_code=409,
                 code="IDEMPOTENCY_KEY_REUSED",
@@ -253,8 +254,13 @@ async def create_booking(
             session, current_user.id, vehicle_id, hold["inventory_unit_id"]
         )
         if compatibility is CompatibilityStatus.INCOMPATIBLE:
-            raise ApiError(status_code=409, code="VEHICLE_INCOMPATIBLE", message="Vehicle is incompatible.")
-        if compatibility is CompatibilityStatus.UNKNOWN and not payload.acknowledge_unknown_compatibility:
+            raise ApiError(
+                status_code=409, code="VEHICLE_INCOMPATIBLE", message="Vehicle is incompatible."
+            )
+        if (
+            compatibility is CompatibilityStatus.UNKNOWN
+            and not payload.acknowledge_unknown_compatibility
+        ):
             raise ApiError(
                 status_code=409,
                 code="COMPATIBILITY_ACK_REQUIRED",
@@ -271,9 +277,10 @@ async def create_booking(
         stay_result = await session.execute(
             text(
                 "SELECT d.max_guests,p.booking_mode,p.host_response_hours,p.minimum_nights,"
-                "p.maximum_nights,s.id FROM stay_inventory_details d "
+                "p.maximum_nights,s.id,prop.timezone FROM stay_inventory_details d "
                 "JOIN inventory_units i ON i.id=d.inventory_unit_id "
                 "JOIN stay_listings s ON s.id=i.resource_id JOIN stay_policies p ON p.stay_id=s.id "
+                "JOIN properties prop ON prop.id=s.property_id "
                 "WHERE d.inventory_unit_id=:inventory_id AND s.state='published' "
                 "AND s.verification_state='approved' AND s.approved_revision=s.verification_revision"
             ),
@@ -281,22 +288,40 @@ async def create_booking(
         )
         stay = stay_result.mappings().one_or_none()
         if stay is None:
-            raise ApiError(status_code=409, code="STAY_NOT_BOOKABLE", message="Stay is not bookable.")
+            raise ApiError(
+                status_code=409, code="STAY_NOT_BOOKABLE", message="Stay is not bookable."
+            )
         if guest_count > int(stay["max_guests"]):
-            raise ApiError(status_code=409, code="STAY_CAPACITY_EXCEEDED", message="Guest count exceeds capacity.")
-        nights = max(1, (hold["ends_at"].date() - hold["starts_at"].date()).days)
+            raise ApiError(
+                status_code=409,
+                code="STAY_CAPACITY_EXCEEDED",
+                message="Guest count exceeds capacity.",
+            )
+        zone = ZoneInfo(str(stay["timezone"]))
+        nights = max(
+            1,
+            (
+                hold["ends_at"].astimezone(zone).date() - hold["starts_at"].astimezone(zone).date()
+            ).days,
+        )
         if nights < int(stay["minimum_nights"]) or nights > int(stay["maximum_nights"]):
-            raise ApiError(status_code=409, code="STAY_LENGTH_INVALID", message="Stay length violates policy.")
+            raise ApiError(
+                status_code=409, code="STAY_LENGTH_INVALID", message="Stay length violates policy."
+            )
         booking_mode = str(stay["booking_mode"])
         if booking_mode == "request":
             host_response_expires_at = min(
                 now + timedelta(hours=int(stay["host_response_hours"])), hold["starts_at"]
             )
     else:
-        raise ApiError(status_code=409, code="RESOURCE_NOT_BOOKABLE", message="Resource is not bookable.")
+        raise ApiError(
+            status_code=409, code="RESOURCE_NOT_BOOKABLE", message="Resource is not bookable."
+        )
 
     booking_id = uuid4()
-    status = BookingStatus.PENDING_HOST if booking_mode == "request" else BookingStatus.PENDING_PAYMENT
+    status = (
+        BookingStatus.PENDING_HOST if booking_mode == "request" else BookingStatus.PENDING_PAYMENT
+    )
     expires_at = (
         host_response_expires_at
         if host_response_expires_at is not None
@@ -345,7 +370,11 @@ async def create_booking(
                     "p.policy_version,p.free_cancellation_hours_before,p.refund_percent_after_cutoff,"
                     "p.refund_percent_after_checkin FROM stay_policies p WHERE p.stay_id=:stay_id"
                 ),
-                {"booking_id": booking_id, "guest_count": guest_count, "stay_id": hold["resource_id"]},
+                {
+                    "booking_id": booking_id,
+                    "guest_count": guest_count,
+                    "stay_id": hold["resource_id"],
+                },
             )
         await append_audit_record(
             session,
@@ -401,9 +430,13 @@ async def cancel_booking(
         session, booking_id, traveller_user_id=current_user.id, for_update=True
     )
     if row["status"] not in {"pending_host", "pending_payment"}:
-        raise ApiError(status_code=409, code="BOOKING_NOT_CANCELLABLE", message="Booking is not cancellable.")
+        raise ApiError(
+            status_code=409, code="BOOKING_NOT_CANCELLABLE", message="Booking is not cancellable."
+        )
     await session.execute(
-        text("UPDATE bookings SET status='cancelled',cancelled_at=now(),updated_at=now() WHERE id=:id"),
+        text(
+            "UPDATE bookings SET status='cancelled',cancelled_at=now(),updated_at=now() WHERE id=:id"
+        ),
         {"id": booking_id},
     )
     await session.execute(
@@ -444,7 +477,9 @@ async def get_host_booking(
     return _response(await _booking_row(session, booking_id, host_user_id=current_user.id))
 
 
-@host_router.post("/{booking_id}/accept", response_model=BookingResponse, operation_id="acceptMyHostBooking")
+@host_router.post(
+    "/{booking_id}/accept", response_model=BookingResponse, operation_id="acceptMyHostBooking"
+)
 async def accept_booking(
     booking_id: UUID, session: SessionDep, current_user: CurrentUserDep
 ) -> BookingResponse:
@@ -452,7 +487,11 @@ async def accept_booking(
     await _expire_due(session)
     row = await _booking_row(session, booking_id, host_user_id=current_user.id, for_update=True)
     if row["resource_type"] != "stay" or row["status"] != "pending_host":
-        raise ApiError(status_code=409, code="BOOKING_NOT_ACCEPTABLE", message="Booking is not awaiting host acceptance.")
+        raise ApiError(
+            status_code=409,
+            code="BOOKING_NOT_ACCEPTABLE",
+            message="Booking is not awaiting host acceptance.",
+        )
     now = datetime.now(UTC)
     expires_at = min(now + BOOKING_PAYMENT_TTL, cast(datetime, row["starts_at"]))
     try:
@@ -478,16 +517,24 @@ async def accept_booking(
     return _response(await _booking_row(session, booking_id, host_user_id=current_user.id))
 
 
-@host_router.post("/{booking_id}/decline", response_model=BookingResponse, operation_id="declineMyHostBooking")
+@host_router.post(
+    "/{booking_id}/decline", response_model=BookingResponse, operation_id="declineMyHostBooking"
+)
 async def decline_booking(
     booking_id: UUID, session: SessionDep, current_user: CurrentUserDep
 ) -> BookingResponse:
     _require_host(current_user)
     row = await _booking_row(session, booking_id, host_user_id=current_user.id, for_update=True)
     if row["resource_type"] != "stay" or row["status"] != "pending_host":
-        raise ApiError(status_code=409, code="BOOKING_NOT_DECLINABLE", message="Booking is not awaiting host response.")
+        raise ApiError(
+            status_code=409,
+            code="BOOKING_NOT_DECLINABLE",
+            message="Booking is not awaiting host response.",
+        )
     await session.execute(
-        text("UPDATE bookings SET status='declined',declined_at=now(),updated_at=now() WHERE id=:id"),
+        text(
+            "UPDATE bookings SET status='declined',declined_at=now(),updated_at=now() WHERE id=:id"
+        ),
         {"id": booking_id},
     )
     await session.execute(
@@ -498,7 +545,9 @@ async def decline_booking(
     return _response(await _booking_row(session, booking_id, host_user_id=current_user.id))
 
 
-@router.get("/{booking_id}/arrival", response_model=ArrivalResponse, operation_id="getMyStayArrival")
+@router.get(
+    "/{booking_id}/arrival", response_model=ArrivalResponse, operation_id="getMyStayArrival"
+)
 async def arrival(
     booking_id: UUID, session: SessionDep, current_user: CurrentUserDep
 ) -> ArrivalResponse:
@@ -516,7 +565,11 @@ async def arrival(
     )
     row = result.mappings().one_or_none()
     if row is None:
-        raise ApiError(status_code=404, code="ARRIVAL_NOT_AVAILABLE", message="Arrival details are unavailable.")
+        raise ApiError(
+            status_code=404,
+            code="ARRIVAL_NOT_AVAILABLE",
+            message="Arrival details are unavailable.",
+        )
     return ArrivalResponse.model_validate(dict(row))
 
 
@@ -537,7 +590,11 @@ async def _cancellation_quote(
     )
     row = result.mappings().one_or_none()
     if row is None:
-        raise ApiError(status_code=409, code="STAY_CANCELLATION_UNAVAILABLE", message="Stay cannot be cancelled with refund.")
+        raise ApiError(
+            status_code=409,
+            code="STAY_CANCELLATION_UNAVAILABLE",
+            message="Stay cannot be cancelled with refund.",
+        )
     now = datetime.now(UTC)
     starts_at = cast(datetime, row["starts_at"])
     free_cutoff = starts_at - timedelta(hours=int(row["free_cancellation_hours_before"]))
@@ -601,17 +658,26 @@ async def cancel_with_refund(
         )
     cancellation_id = uuid4()
     if quote.refund_minor == 0:
-        row = await _booking_row(session, booking_id, traveller_user_id=current_user.id, for_update=True)
+        row = await _booking_row(
+            session, booking_id, traveller_user_id=current_user.id, for_update=True
+        )
         await session.execute(
             text(
                 "INSERT INTO booking_cancellations "
                 "(id,booking_id,requested_by_user_id,quoted_refund_minor,currency,status,completed_at) "
                 "VALUES (:id,:booking_id,:user_id,0,:currency,'completed',now())"
             ),
-            {"id": cancellation_id, "booking_id": booking_id, "user_id": current_user.id, "currency": quote.currency},
+            {
+                "id": cancellation_id,
+                "booking_id": booking_id,
+                "user_id": current_user.id,
+                "currency": quote.currency,
+            },
         )
         await session.execute(
-            text("UPDATE bookings SET status='cancelled',cancelled_at=now(),updated_at=now() WHERE id=:id"),
+            text(
+                "UPDATE bookings SET status='cancelled',cancelled_at=now(),updated_at=now() WHERE id=:id"
+            ),
             {"id": booking_id},
         )
         await session.execute(
@@ -643,9 +709,8 @@ async def cancel_with_refund(
         provider_refund = await provider.create_refund(
             payment_id=str(payment_row["provider_payment_id"]),
             amount_minor=quote.refund_minor,
-            currency=quote.currency,
             idempotency_key=f"stay-cancel:{idempotency_key}",
-            reason="stay_cancellation",
+            notes={"booking_id": str(booking_id), "reason": "stay_cancellation"},
         )
     except PaymentProviderError as exc:
         await session.rollback()
@@ -705,7 +770,9 @@ async def cancel_with_refund(
             session, booking_id, traveller_user_id=current_user.id, for_update=True
         )
         await session.execute(
-            text("UPDATE bookings SET status='cancelled',cancelled_at=now(),updated_at=now() WHERE id=:id"),
+            text(
+                "UPDATE bookings SET status='cancelled',cancelled_at=now(),updated_at=now() WHERE id=:id"
+            ),
             {"id": booking_id},
         )
         await session.execute(
