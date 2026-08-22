@@ -28,3 +28,4 @@ NomadGrid's community layer exists to strengthen travel utility and trust: local
 - Booking chat and community direct messages can evolve independently because their authorization roots differ.
 - Moderation workload is explicit and inspectable through pending alert/report queues rather than hidden inside ranking heuristics.
 - Acceptance is gated by deterministic artifacts, strict lint/type checks, migration rollback proof, integration tests and the existing web/Docker smoke suite.
+- Any stabilization commit must preserve those gates rather than suppressing or weakening them.
