@@ -1164,6 +1164,134 @@
         "title": "ConversationSummary",
         "type": "object"
       },
+      "DepartureCreate": {
+        "properties": {
+          "capacity": {
+            "maximum": 10000.0,
+            "minimum": 1.0,
+            "title": "Capacity",
+            "type": "integer"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "pattern": "^[A-Z]{3}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          },
+          "ends_at": {
+            "format": "date-time",
+            "title": "Ends At",
+            "type": "string"
+          },
+          "starts_at": {
+            "format": "date-time",
+            "title": "Starts At",
+            "type": "string"
+          },
+          "unit_price_minor": {
+            "anyOf": [
+              {
+                "maximum": 100000000.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit Price Minor"
+          }
+        },
+        "required": [
+          "starts_at",
+          "ends_at",
+          "capacity"
+        ],
+        "title": "DepartureCreate",
+        "type": "object"
+      },
+      "DepartureResponse": {
+        "properties": {
+          "available_participants": {
+            "title": "Available Participants",
+            "type": "integer"
+          },
+          "capacity": {
+            "title": "Capacity",
+            "type": "integer"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          },
+          "ends_at": {
+            "format": "date-time",
+            "title": "Ends At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "program_id": {
+            "format": "uuid",
+            "title": "Program Id",
+            "type": "string"
+          },
+          "reserved_participants": {
+            "title": "Reserved Participants",
+            "type": "integer"
+          },
+          "starts_at": {
+            "format": "date-time",
+            "title": "Starts At",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "unit_price_minor": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit Price Minor"
+          }
+        },
+        "required": [
+          "id",
+          "program_id",
+          "starts_at",
+          "ends_at",
+          "capacity",
+          "reserved_participants",
+          "available_participants",
+          "unit_price_minor",
+          "currency",
+          "status"
+        ],
+        "title": "DepartureResponse",
+        "type": "object"
+      },
       "DirectConversationResponse": {
         "properties": {
           "id": {
@@ -1383,6 +1511,161 @@
         "title": "HoldStatus",
         "type": "string"
       },
+      "IncidentCreate": {
+        "properties": {
+          "booking_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Booking Id"
+          },
+          "category": {
+            "pattern": "^(operator_non_performance|safety|cancellation|refund|misrepresentation|other)$",
+            "title": "Category",
+            "type": "string"
+          },
+          "description": {
+            "maxLength": 4000,
+            "minLength": 5,
+            "title": "Description",
+            "type": "string"
+          },
+          "severity": {
+            "pattern": "^(low|medium|high|critical)$",
+            "title": "Severity",
+            "type": "string"
+          }
+        },
+        "required": [
+          "category",
+          "severity",
+          "description"
+        ],
+        "title": "IncidentCreate",
+        "type": "object"
+      },
+      "IncidentResolution": {
+        "properties": {
+          "resolution_note": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolution Note"
+          },
+          "state": {
+            "pattern": "^(in_review|resolved|dismissed)$",
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "state"
+        ],
+        "title": "IncidentResolution",
+        "type": "object"
+      },
+      "IncidentResponse": {
+        "properties": {
+          "booking_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Booking Id"
+          },
+          "category": {
+            "title": "Category",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "program_id": {
+            "format": "uuid",
+            "title": "Program Id",
+            "type": "string"
+          },
+          "reporter_user_id": {
+            "format": "uuid",
+            "title": "Reporter User Id",
+            "type": "string"
+          },
+          "resolution_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolution Note"
+          },
+          "resolved_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolved At"
+          },
+          "severity": {
+            "title": "Severity",
+            "type": "string"
+          },
+          "state": {
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "program_id",
+          "booking_id",
+          "reporter_user_id",
+          "category",
+          "severity",
+          "description",
+          "state",
+          "resolution_note",
+          "created_at",
+          "resolved_at"
+        ],
+        "title": "IncidentResponse",
+        "type": "object"
+      },
       "InventoryCreate": {
         "properties": {
           "label": {
@@ -1435,6 +1718,118 @@
         ],
         "title": "InventoryStatus",
         "type": "string"
+      },
+      "LeadCreate": {
+        "properties": {
+          "departure_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Departure Id"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          }
+        },
+        "title": "LeadCreate",
+        "type": "object"
+      },
+      "LeadResponse": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "departure_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Departure Id"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          },
+          "program_id": {
+            "format": "uuid",
+            "title": "Program Id",
+            "type": "string"
+          },
+          "state": {
+            "title": "State",
+            "type": "string"
+          },
+          "traveller_user_id": {
+            "format": "uuid",
+            "title": "Traveller User Id",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "program_id",
+          "traveller_user_id",
+          "departure_id",
+          "state",
+          "message",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "LeadResponse",
+        "type": "object"
+      },
+      "LeadStateUpdate": {
+        "properties": {
+          "state": {
+            "pattern": "^(new|acknowledged|converted|closed)$",
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "state"
+        ],
+        "title": "LeadStateUpdate",
+        "type": "object"
       },
       "ListingPricingResponse": {
         "properties": {
@@ -2013,6 +2408,271 @@
           "retired"
         ],
         "title": "OperationalState",
+        "type": "string"
+      },
+      "OperatorProfileResponse": {
+        "properties": {
+          "approved_revision": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Approved Revision"
+          },
+          "business_name": {
+            "title": "Business Name",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "insurance_expires_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Insurance Expires On"
+          },
+          "insurance_reference": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Insurance Reference"
+          },
+          "legal_name": {
+            "title": "Legal Name",
+            "type": "string"
+          },
+          "license_reference": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "License Reference"
+          },
+          "registration_number": {
+            "title": "Registration Number",
+            "type": "string"
+          },
+          "rejection_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rejection Reason"
+          },
+          "reviewed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviewed At"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "user_id": {
+            "format": "uuid",
+            "title": "User Id",
+            "type": "string"
+          },
+          "verification_revision": {
+            "title": "Verification Revision",
+            "type": "integer"
+          },
+          "verification_state": {
+            "$ref": "#/components/schemas/OperatorVerificationState"
+          },
+          "website_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Website Url"
+          }
+        },
+        "required": [
+          "user_id",
+          "business_name",
+          "legal_name",
+          "registration_number",
+          "license_reference",
+          "insurance_reference",
+          "insurance_expires_on",
+          "website_url",
+          "verification_state",
+          "verification_revision",
+          "approved_revision",
+          "reviewed_at",
+          "rejection_reason",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "OperatorProfileResponse",
+        "type": "object"
+      },
+      "OperatorProfileUpsert": {
+        "properties": {
+          "business_name": {
+            "maxLength": 160,
+            "minLength": 2,
+            "title": "Business Name",
+            "type": "string"
+          },
+          "insurance_expires_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Insurance Expires On"
+          },
+          "insurance_reference": {
+            "anyOf": [
+              {
+                "maxLength": 160,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Insurance Reference"
+          },
+          "legal_name": {
+            "maxLength": 200,
+            "minLength": 2,
+            "title": "Legal Name",
+            "type": "string"
+          },
+          "license_reference": {
+            "anyOf": [
+              {
+                "maxLength": 160,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "License Reference"
+          },
+          "registration_number": {
+            "maxLength": 120,
+            "minLength": 2,
+            "title": "Registration Number",
+            "type": "string"
+          },
+          "website_url": {
+            "anyOf": [
+              {
+                "format": "uri",
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Website Url"
+          }
+        },
+        "required": [
+          "business_name",
+          "legal_name",
+          "registration_number"
+        ],
+        "title": "OperatorProfileUpsert",
+        "type": "object"
+      },
+      "OperatorReview": {
+        "properties": {
+          "approve": {
+            "title": "Approve",
+            "type": "boolean"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "required": [
+          "approve"
+        ],
+        "title": "OperatorReview",
+        "type": "object"
+      },
+      "OperatorSuspend": {
+        "properties": {
+          "reason": {
+            "maxLength": 1000,
+            "minLength": 3,
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "title": "OperatorSuspend",
+        "type": "object"
+      },
+      "OperatorVerificationState": {
+        "enum": [
+          "draft",
+          "pending",
+          "approved",
+          "rejected",
+          "suspended"
+        ],
+        "title": "OperatorVerificationState",
         "type": "string"
       },
       "ParkingListingCreate": {
@@ -2775,6 +3435,39 @@
         "title": "ParkingType",
         "type": "string"
       },
+      "PartnerSummaryResponse": {
+        "properties": {
+          "confirmed_booking_count": {
+            "title": "Confirmed Booking Count",
+            "type": "integer"
+          },
+          "gross_booking_value_minor": {
+            "title": "Gross Booking Value Minor",
+            "type": "integer"
+          },
+          "new_lead_count": {
+            "title": "New Lead Count",
+            "type": "integer"
+          },
+          "program_count": {
+            "title": "Program Count",
+            "type": "integer"
+          },
+          "published_program_count": {
+            "title": "Published Program Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "program_count",
+          "published_program_count",
+          "new_lead_count",
+          "confirmed_booking_count",
+          "gross_booking_value_minor"
+        ],
+        "title": "PartnerSummaryResponse",
+        "type": "object"
+      },
       "PaymentOrderResponse": {
         "properties": {
           "amount_minor": {
@@ -2957,6 +3650,712 @@
           }
         },
         "title": "ProfileUpdate",
+        "type": "object"
+      },
+      "ProgramBookingCreate": {
+        "properties": {
+          "participant_count": {
+            "maximum": 500.0,
+            "minimum": 1.0,
+            "title": "Participant Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "participant_count"
+        ],
+        "title": "ProgramBookingCreate",
+        "type": "object"
+      },
+      "ProgramBookingResponse": {
+        "properties": {
+          "cancelled_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cancelled At"
+          },
+          "confirmed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confirmed At"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "departure_id": {
+            "format": "uuid",
+            "title": "Departure Id",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "participant_count": {
+            "title": "Participant Count",
+            "type": "integer"
+          },
+          "payment_expires_at": {
+            "format": "date-time",
+            "title": "Payment Expires At",
+            "type": "string"
+          },
+          "program_id": {
+            "format": "uuid",
+            "title": "Program Id",
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ProgramBookingStatus"
+          },
+          "total_minor": {
+            "title": "Total Minor",
+            "type": "integer"
+          },
+          "traveller_user_id": {
+            "format": "uuid",
+            "title": "Traveller User Id",
+            "type": "string"
+          },
+          "unit_price_minor": {
+            "title": "Unit Price Minor",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "program_id",
+          "departure_id",
+          "traveller_user_id",
+          "participant_count",
+          "status",
+          "currency",
+          "unit_price_minor",
+          "total_minor",
+          "payment_expires_at",
+          "confirmed_at",
+          "cancelled_at",
+          "created_at"
+        ],
+        "title": "ProgramBookingResponse",
+        "type": "object"
+      },
+      "ProgramBookingStatus": {
+        "enum": [
+          "pending_payment",
+          "confirmed",
+          "cancellation_pending",
+          "cancelled",
+          "expired"
+        ],
+        "title": "ProgramBookingStatus",
+        "type": "string"
+      },
+      "ProgramCancellationResponse": {
+        "properties": {
+          "booking_id": {
+            "format": "uuid",
+            "title": "Booking Id",
+            "type": "string"
+          },
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "provider_refund_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Provider Refund Id"
+          },
+          "refund_amount_minor": {
+            "title": "Refund Amount Minor",
+            "type": "integer"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ProgramBookingStatus"
+          }
+        },
+        "required": [
+          "booking_id",
+          "status",
+          "refund_amount_minor",
+          "currency",
+          "provider_refund_id"
+        ],
+        "title": "ProgramCancellationResponse",
+        "type": "object"
+      },
+      "ProgramCategory": {
+        "enum": [
+          "tour",
+          "adventure",
+          "expedition",
+          "experience",
+          "retreat",
+          "other"
+        ],
+        "title": "ProgramCategory",
+        "type": "string"
+      },
+      "ProgramCommerceMode": {
+        "enum": [
+          "lead",
+          "affiliate",
+          "marketplace_booking"
+        ],
+        "title": "ProgramCommerceMode",
+        "type": "string"
+      },
+      "ProgramCreate": {
+        "properties": {
+          "category": {
+            "$ref": "#/components/schemas/ProgramCategory"
+          },
+          "commerce_mode": {
+            "$ref": "#/components/schemas/ProgramCommerceMode"
+          },
+          "description": {
+            "maxLength": 8000,
+            "minLength": 20,
+            "title": "Description",
+            "type": "string"
+          },
+          "duration_minutes": {
+            "maximum": 43200.0,
+            "minimum": 30.0,
+            "title": "Duration Minutes",
+            "type": "integer"
+          },
+          "external_booking_url": {
+            "anyOf": [
+              {
+                "format": "uri",
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "External Booking Url"
+          },
+          "free_cancellation_hours_before": {
+            "default": 48,
+            "maximum": 8760.0,
+            "minimum": 0.0,
+            "title": "Free Cancellation Hours Before",
+            "type": "integer"
+          },
+          "maximum_party_size": {
+            "maximum": 500.0,
+            "minimum": 1.0,
+            "title": "Maximum Party Size",
+            "type": "integer"
+          },
+          "minimum_age": {
+            "anyOf": [
+              {
+                "maximum": 100.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Minimum Age"
+          },
+          "primary_latitude": {
+            "maximum": 90.0,
+            "minimum": -90.0,
+            "title": "Primary Latitude",
+            "type": "number"
+          },
+          "primary_longitude": {
+            "maximum": 180.0,
+            "minimum": -180.0,
+            "title": "Primary Longitude",
+            "type": "number"
+          },
+          "refund_percent_after_cutoff": {
+            "default": 50,
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Refund Percent After Cutoff",
+            "type": "integer"
+          },
+          "route_context": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Route Context"
+          },
+          "slug": {
+            "maxLength": 140,
+            "minLength": 3,
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+            "title": "Slug",
+            "type": "string"
+          },
+          "summary": {
+            "maxLength": 500,
+            "minLength": 10,
+            "title": "Summary",
+            "type": "string"
+          },
+          "title": {
+            "maxLength": 180,
+            "minLength": 3,
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "slug",
+          "title",
+          "summary",
+          "description",
+          "category",
+          "commerce_mode",
+          "primary_latitude",
+          "primary_longitude",
+          "duration_minutes",
+          "maximum_party_size"
+        ],
+        "title": "ProgramCreate",
+        "type": "object"
+      },
+      "ProgramPaymentOrderResponse": {
+        "properties": {
+          "amount_minor": {
+            "title": "Amount Minor",
+            "type": "integer"
+          },
+          "checkout_key_id": {
+            "title": "Checkout Key Id",
+            "type": "string"
+          },
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "program_booking_id": {
+            "format": "uuid",
+            "title": "Program Booking Id",
+            "type": "string"
+          },
+          "provider": {
+            "title": "Provider",
+            "type": "string"
+          },
+          "provider_order_id": {
+            "title": "Provider Order Id",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "program_booking_id",
+          "provider",
+          "provider_order_id",
+          "amount_minor",
+          "currency",
+          "status",
+          "checkout_key_id"
+        ],
+        "title": "ProgramPaymentOrderResponse",
+        "type": "object"
+      },
+      "ProgramResponse": {
+        "properties": {
+          "approved_revision": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Approved Revision"
+          },
+          "category": {
+            "$ref": "#/components/schemas/ProgramCategory"
+          },
+          "commerce_mode": {
+            "$ref": "#/components/schemas/ProgramCommerceMode"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "duration_minutes": {
+            "title": "Duration Minutes",
+            "type": "integer"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "maximum_party_size": {
+            "title": "Maximum Party Size",
+            "type": "integer"
+          },
+          "minimum_age": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Minimum Age"
+          },
+          "operator_business_name": {
+            "title": "Operator Business Name",
+            "type": "string"
+          },
+          "operator_user_id": {
+            "format": "uuid",
+            "title": "Operator User Id",
+            "type": "string"
+          },
+          "payment_control": {
+            "title": "Payment Control",
+            "type": "string"
+          },
+          "primary_latitude": {
+            "title": "Primary Latitude",
+            "type": "number"
+          },
+          "primary_longitude": {
+            "title": "Primary Longitude",
+            "type": "number"
+          },
+          "refund_responsibility": {
+            "title": "Refund Responsibility",
+            "type": "string"
+          },
+          "route_context": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Route Context"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          },
+          "state": {
+            "$ref": "#/components/schemas/ProgramState"
+          },
+          "summary": {
+            "title": "Summary",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "verification_revision": {
+            "title": "Verification Revision",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "operator_user_id",
+          "operator_business_name",
+          "slug",
+          "title",
+          "summary",
+          "description",
+          "category",
+          "commerce_mode",
+          "payment_control",
+          "refund_responsibility",
+          "primary_latitude",
+          "primary_longitude",
+          "route_context",
+          "duration_minutes",
+          "minimum_age",
+          "maximum_party_size",
+          "state",
+          "verification_revision",
+          "approved_revision",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "ProgramResponse",
+        "type": "object"
+      },
+      "ProgramReview": {
+        "properties": {
+          "approve": {
+            "title": "Approve",
+            "type": "boolean"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "required": [
+          "approve"
+        ],
+        "title": "ProgramReview",
+        "type": "object"
+      },
+      "ProgramState": {
+        "enum": [
+          "draft",
+          "submitted",
+          "under_review",
+          "approved",
+          "rejected",
+          "published",
+          "paused",
+          "archived"
+        ],
+        "title": "ProgramState",
+        "type": "string"
+      },
+      "ProgramUpdate": {
+        "properties": {
+          "category": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProgramCategory"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "description": {
+            "anyOf": [
+              {
+                "maxLength": 8000,
+                "minLength": 20,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "duration_minutes": {
+            "anyOf": [
+              {
+                "maximum": 43200.0,
+                "minimum": 30.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration Minutes"
+          },
+          "external_booking_url": {
+            "anyOf": [
+              {
+                "format": "uri",
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "External Booking Url"
+          },
+          "free_cancellation_hours_before": {
+            "anyOf": [
+              {
+                "maximum": 8760.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Free Cancellation Hours Before"
+          },
+          "maximum_party_size": {
+            "anyOf": [
+              {
+                "maximum": 500.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Maximum Party Size"
+          },
+          "minimum_age": {
+            "anyOf": [
+              {
+                "maximum": 100.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Minimum Age"
+          },
+          "primary_latitude": {
+            "anyOf": [
+              {
+                "maximum": 90.0,
+                "minimum": -90.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Primary Latitude"
+          },
+          "primary_longitude": {
+            "anyOf": [
+              {
+                "maximum": 180.0,
+                "minimum": -180.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Primary Longitude"
+          },
+          "refund_percent_after_cutoff": {
+            "anyOf": [
+              {
+                "maximum": 100.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Refund Percent After Cutoff"
+          },
+          "route_context": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Route Context"
+          },
+          "summary": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "minLength": 10,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Summary"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "maxLength": 180,
+                "minLength": 3,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          }
+        },
+        "title": "ProgramUpdate",
         "type": "object"
       },
       "PropertyCreate": {
@@ -3487,6 +4886,73 @@
           "reasons"
         ],
         "title": "ReconciliationResponse",
+        "type": "object"
+      },
+      "ReferralCreate": {
+        "properties": {
+          "departure_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Departure Id"
+          }
+        },
+        "title": "ReferralCreate",
+        "type": "object"
+      },
+      "ReferralResponse": {
+        "properties": {
+          "attribution_token": {
+            "title": "Attribution Token",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "departure_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Departure Id"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "program_id": {
+            "format": "uuid",
+            "title": "Program Id",
+            "type": "string"
+          },
+          "target_url": {
+            "title": "Target Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "program_id",
+          "departure_id",
+          "attribution_token",
+          "target_url",
+          "created_at"
+        ],
+        "title": "ReferralResponse",
         "type": "object"
       },
       "RefundCreate": {
@@ -5997,7 +7463,7 @@
   "info": {
     "description": "Production-oriented API foundation for NomadGrid.",
     "title": "NomadGrid API",
-    "version": "0.12.0"
+    "version": "0.13.0"
   },
   "openapi": "3.1.0",
   "paths": {
@@ -6431,6 +7897,161 @@
         ]
       }
     },
+    "/v1/admin/operators/review-queue": {
+      "get": {
+        "operationId": "listOperatorReviewQueue",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/OperatorProfileResponse"
+                  },
+                  "title": "Response Listoperatorreviewqueue",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Operator Review Queue",
+        "tags": [
+          "admin-programs"
+        ]
+      }
+    },
+    "/v1/admin/operators/{operator_user_id}/review": {
+      "post": {
+        "operationId": "reviewOperatorProfile",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "operator_user_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Operator User Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OperatorReview"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperatorProfileResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Review Operator Profile",
+        "tags": [
+          "admin-programs"
+        ]
+      }
+    },
+    "/v1/admin/operators/{operator_user_id}/suspend": {
+      "post": {
+        "operationId": "suspendOperator",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "operator_user_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Operator User Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OperatorSuspend"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperatorProfileResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Suspend Operator",
+        "tags": [
+          "admin-programs"
+        ]
+      }
+    },
     "/v1/admin/payments/reconciliation/{booking_id}": {
       "get": {
         "operationId": "reconcileBookingPayment",
@@ -6471,6 +8092,221 @@
         "summary": "Payment Reconciliation",
         "tags": [
           "admin-payments"
+        ]
+      }
+    },
+    "/v1/admin/programs/incidents": {
+      "get": {
+        "operationId": "listProgramIncidents",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "state",
+            "required": false,
+            "schema": {
+              "default": "pending",
+              "pattern": "^(pending|in_review|resolved|dismissed)$",
+              "title": "State",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 100,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/IncidentResponse"
+                  },
+                  "title": "Response Listprogramincidents",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Program Incidents",
+        "tags": [
+          "admin-programs"
+        ]
+      }
+    },
+    "/v1/admin/programs/incidents/{incident_id}/resolve": {
+      "post": {
+        "operationId": "resolveProgramIncident",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "incident_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Incident Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IncidentResolution"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IncidentResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Resolve Program Incident",
+        "tags": [
+          "admin-programs"
+        ]
+      }
+    },
+    "/v1/admin/programs/review-queue": {
+      "get": {
+        "operationId": "listProgramReviewQueue",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ProgramResponse"
+                  },
+                  "title": "Response Listprogramreviewqueue",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Program Review Queue",
+        "tags": [
+          "admin-programs"
+        ]
+      }
+    },
+    "/v1/admin/programs/{program_id}/review": {
+      "post": {
+        "operationId": "reviewTravelProgram",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "program_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Program Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProgramReview"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProgramResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Review Program",
+        "tags": [
+          "admin-programs"
         ]
       }
     },
@@ -9952,6 +11788,210 @@
         ]
       }
     },
+    "/v1/me/operator-profile": {
+      "get": {
+        "operationId": "getMyOperatorProfile",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperatorProfileResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Operator Profile",
+        "tags": [
+          "programs"
+        ]
+      },
+      "put": {
+        "operationId": "upsertMyOperatorProfile",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OperatorProfileUpsert"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperatorProfileResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Upsert Operator Profile",
+        "tags": [
+          "programs"
+        ]
+      }
+    },
+    "/v1/me/operator-profile/submit": {
+      "post": {
+        "operationId": "submitMyOperatorProfile",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperatorProfileResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Submit Operator Profile",
+        "tags": [
+          "programs"
+        ]
+      }
+    },
+    "/v1/me/partner/leads": {
+      "get": {
+        "operationId": "listMyPartnerLeads",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 100,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/LeadResponse"
+                  },
+                  "title": "Response Listmypartnerleads",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Partner Leads",
+        "tags": [
+          "programs"
+        ]
+      }
+    },
+    "/v1/me/partner/leads/{lead_id}": {
+      "patch": {
+        "operationId": "updateMyPartnerLead",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "lead_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Lead Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LeadStateUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LeadResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Partner Lead",
+        "tags": [
+          "programs"
+        ]
+      }
+    },
+    "/v1/me/partner/program-summary": {
+      "get": {
+        "operationId": "getMyPartnerProgramSummary",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnerSummaryResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Partner Program Summary",
+        "tags": [
+          "programs"
+        ]
+      }
+    },
     "/v1/me/payment-orders/{payment_order_id}/verify-checkout": {
       "post": {
         "operationId": "verifyMyPaymentCheckout",
@@ -10062,6 +12102,771 @@
         "summary": "Update Profile",
         "tags": [
           "profiles"
+        ]
+      }
+    },
+    "/v1/me/program-bookings": {
+      "get": {
+        "operationId": "listMyProgramBookings",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 100,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ProgramBookingResponse"
+                  },
+                  "title": "Response Listmyprogrambookings",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Program Bookings",
+        "tags": [
+          "programs"
+        ]
+      }
+    },
+    "/v1/me/program-bookings/{booking_id}/cancel": {
+      "post": {
+        "operationId": "cancelMyProgramBooking",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "booking_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Booking Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Idempotency-Key",
+            "required": true,
+            "schema": {
+              "maxLength": 120,
+              "minLength": 10,
+              "title": "X-Idempotency-Key",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProgramCancellationResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Cancel Program Booking",
+        "tags": [
+          "programs"
+        ]
+      }
+    },
+    "/v1/me/program-bookings/{booking_id}/payment-order": {
+      "post": {
+        "operationId": "createProgramPaymentOrder",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "booking_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Booking Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Idempotency-Key",
+            "required": true,
+            "schema": {
+              "maxLength": 120,
+              "minLength": 8,
+              "title": "X-Idempotency-Key",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProgramPaymentOrderResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Program Payment Order",
+        "tags": [
+          "programs"
+        ]
+      }
+    },
+    "/v1/me/program-departures/{departure_id}/bookings": {
+      "post": {
+        "operationId": "createProgramMarketplaceBooking",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "departure_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Departure Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Idempotency-Key",
+            "required": true,
+            "schema": {
+              "maxLength": 120,
+              "minLength": 8,
+              "title": "X-Idempotency-Key",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProgramBookingCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProgramBookingResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Program Booking",
+        "tags": [
+          "programs"
+        ]
+      }
+    },
+    "/v1/me/program-payment-orders/{payment_order_id}/verify-checkout": {
+      "post": {
+        "operationId": "verifyProgramPaymentCheckout",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "payment_order_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Payment Order Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CheckoutVerification"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProgramPaymentOrderResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Verify Program Payment Checkout",
+        "tags": [
+          "programs"
+        ]
+      }
+    },
+    "/v1/me/programs": {
+      "post": {
+        "operationId": "createMyTravelProgram",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProgramCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProgramResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Program",
+        "tags": [
+          "programs"
+        ]
+      }
+    },
+    "/v1/me/programs/{program_id}": {
+      "delete": {
+        "operationId": "archiveMyTravelProgram",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "program_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Program Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Archive Program",
+        "tags": [
+          "programs"
+        ]
+      },
+      "patch": {
+        "operationId": "updateMyTravelProgram",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "program_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Program Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProgramUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProgramResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Program",
+        "tags": [
+          "programs"
+        ]
+      }
+    },
+    "/v1/me/programs/{program_id}/affiliate-referral": {
+      "post": {
+        "operationId": "createProgramAffiliateReferral",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "program_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Program Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Idempotency-Key",
+            "required": true,
+            "schema": {
+              "maxLength": 120,
+              "minLength": 8,
+              "title": "X-Idempotency-Key",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReferralCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReferralResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Affiliate Referral",
+        "tags": [
+          "programs"
+        ]
+      }
+    },
+    "/v1/me/programs/{program_id}/departures": {
+      "post": {
+        "operationId": "createProgramDeparture",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "program_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Program Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DepartureCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DepartureResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Departure",
+        "tags": [
+          "programs"
+        ]
+      }
+    },
+    "/v1/me/programs/{program_id}/incidents": {
+      "post": {
+        "operationId": "createProgramIncident",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "program_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Program Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IncidentCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IncidentResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Program Incident",
+        "tags": [
+          "programs"
+        ]
+      }
+    },
+    "/v1/me/programs/{program_id}/lead": {
+      "post": {
+        "operationId": "createProgramLead",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "program_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Program Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Idempotency-Key",
+            "required": true,
+            "schema": {
+              "maxLength": 120,
+              "minLength": 8,
+              "title": "X-Idempotency-Key",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LeadCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LeadResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Program Lead",
+        "tags": [
+          "programs"
+        ]
+      }
+    },
+    "/v1/me/programs/{program_id}/pause": {
+      "post": {
+        "operationId": "pauseMyTravelProgram",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "program_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Program Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProgramResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Pause Program",
+        "tags": [
+          "programs"
+        ]
+      }
+    },
+    "/v1/me/programs/{program_id}/publish": {
+      "post": {
+        "operationId": "publishMyTravelProgram",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "program_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Program Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProgramResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Publish Program",
+        "tags": [
+          "programs"
+        ]
+      }
+    },
+    "/v1/me/programs/{program_id}/submit": {
+      "post": {
+        "operationId": "submitMyTravelProgram",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "program_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Program Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProgramResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Submit Program",
+        "tags": [
+          "programs"
         ]
       }
     },
@@ -11567,6 +14372,211 @@
         "summary": "Payment Webhook",
         "tags": [
           "payment-webhooks"
+        ]
+      }
+    },
+    "/v1/programs": {
+      "get": {
+        "operationId": "listPublicTravelPrograms",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "lat",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 90,
+                  "minimum": -90,
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Lat"
+            }
+          },
+          {
+            "in": "query",
+            "name": "lon",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 180,
+                  "minimum": -180,
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Lon"
+            }
+          },
+          {
+            "in": "query",
+            "name": "radius_km",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "exclusiveMinimum": 0,
+                  "maximum": 250.0,
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Radius Km"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ProgramResponse"
+                  },
+                  "title": "Response Listpublictravelprograms",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Public Programs",
+        "tags": [
+          "programs"
+        ]
+      }
+    },
+    "/v1/programs/{program_id}": {
+      "get": {
+        "operationId": "getPublicTravelProgram",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "program_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Program Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProgramResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Public Program",
+        "tags": [
+          "programs"
+        ]
+      }
+    },
+    "/v1/programs/{program_id}/departures": {
+      "get": {
+        "operationId": "listPublicProgramDepartures",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "program_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Program Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/DepartureResponse"
+                  },
+                  "title": "Response Listpublicprogramdepartures",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Public Departures",
+        "tags": [
+          "programs"
         ]
       }
     },

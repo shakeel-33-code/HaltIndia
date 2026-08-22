@@ -218,6 +218,27 @@ export type ConversationSummary = {
   last_message_at?: string | null;
 };
 
+export type DepartureCreate = {
+  starts_at: string;
+  ends_at: string;
+  capacity: number;
+  unit_price_minor?: number | null;
+  currency?: string | null;
+};
+
+export type DepartureResponse = {
+  id: string;
+  program_id: string;
+  starts_at: string;
+  ends_at: string;
+  capacity: number;
+  reserved_participants: number;
+  available_participants: number;
+  unit_price_minor: number | null;
+  currency: string | null;
+  status: string;
+};
+
 export type DirectConversationResponse = {
   id: string;
   other_user_id: string;
@@ -260,6 +281,32 @@ export type HoldResponse = {
 
 export type HoldStatus = "active" | "released" | "expired" | "converted";
 
+export type IncidentCreate = {
+  booking_id?: string | null;
+  category: string;
+  severity: string;
+  description: string;
+};
+
+export type IncidentResolution = {
+  state: string;
+  resolution_note?: string | null;
+};
+
+export type IncidentResponse = {
+  id: string;
+  program_id: string;
+  booking_id: string | null;
+  reporter_user_id: string;
+  category: string;
+  severity: string;
+  description: string;
+  state: string;
+  resolution_note: string | null;
+  created_at: string;
+  resolved_at: string | null;
+};
+
 export type InventoryCreate = {
   label: string;
 };
@@ -272,6 +319,26 @@ export type InventoryResponse = {
 };
 
 export type InventoryStatus = "active" | "disabled" | "archived";
+
+export type LeadCreate = {
+  departure_id?: string | null;
+  message?: string | null;
+};
+
+export type LeadResponse = {
+  id: string;
+  program_id: string;
+  traveller_user_id: string;
+  departure_id: string | null;
+  state: string;
+  message: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+export type LeadStateUpdate = {
+  state: string;
+};
 
 export type ListingPricingResponse = {
   listing_id: string;
@@ -392,6 +459,45 @@ export type ObservationType = "confirm_open" | "report_closed" | "report_incorre
 
 export type OperationalState = "open" | "temporarily_closed" | "could_not_verify" | "retired";
 
+export type OperatorProfileResponse = {
+  user_id: string;
+  business_name: string;
+  legal_name: string;
+  registration_number: string;
+  license_reference: string | null;
+  insurance_reference: string | null;
+  insurance_expires_on: string | null;
+  website_url: string | null;
+  verification_state: OperatorVerificationState;
+  verification_revision: number;
+  approved_revision: number | null;
+  reviewed_at: string | null;
+  rejection_reason: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+export type OperatorProfileUpsert = {
+  business_name: string;
+  legal_name: string;
+  registration_number: string;
+  license_reference?: string | null;
+  insurance_reference?: string | null;
+  insurance_expires_on?: string | null;
+  website_url?: string | null;
+};
+
+export type OperatorReview = {
+  approve: boolean;
+  reason?: string | null;
+};
+
+export type OperatorSuspend = {
+  reason: string;
+};
+
+export type OperatorVerificationState = "draft" | "pending" | "approved" | "rejected" | "suspended";
+
 export type ParkingListingCreate = {
   title: string;
   description?: string | null;
@@ -499,6 +605,14 @@ export type ParkingSearchPage = {
 
 export type ParkingType = "driveway" | "garage" | "covered" | "open_lot" | "other";
 
+export type PartnerSummaryResponse = {
+  program_count: number;
+  published_program_count: number;
+  new_lead_count: number;
+  confirmed_booking_count: number;
+  gross_booking_value_minor: number;
+};
+
 export type PaymentOrderResponse = {
   id: string;
   booking_id: string;
@@ -527,6 +641,117 @@ export type ProfileUpdate = {
   bio?: string | null;
   avatar_url?: string | null;
   locale?: string | null;
+};
+
+export type ProgramBookingCreate = {
+  participant_count: number;
+};
+
+export type ProgramBookingResponse = {
+  id: string;
+  program_id: string;
+  departure_id: string;
+  traveller_user_id: string;
+  participant_count: number;
+  status: ProgramBookingStatus;
+  currency: string;
+  unit_price_minor: number;
+  total_minor: number;
+  payment_expires_at: string;
+  confirmed_at: string | null;
+  cancelled_at: string | null;
+  created_at: string;
+};
+
+export type ProgramBookingStatus = "pending_payment" | "confirmed" | "cancellation_pending" | "cancelled" | "expired";
+
+export type ProgramCancellationResponse = {
+  booking_id: string;
+  status: ProgramBookingStatus;
+  refund_amount_minor: number;
+  currency: string;
+  provider_refund_id: string | null;
+};
+
+export type ProgramCategory = "tour" | "adventure" | "expedition" | "experience" | "retreat" | "other";
+
+export type ProgramCommerceMode = "lead" | "affiliate" | "marketplace_booking";
+
+export type ProgramCreate = {
+  slug: string;
+  title: string;
+  summary: string;
+  description: string;
+  category: ProgramCategory;
+  commerce_mode: ProgramCommerceMode;
+  primary_latitude: number;
+  primary_longitude: number;
+  route_context?: string | null;
+  duration_minutes: number;
+  minimum_age?: number | null;
+  maximum_party_size: number;
+  external_booking_url?: string | null;
+  free_cancellation_hours_before?: number;
+  refund_percent_after_cutoff?: number;
+};
+
+export type ProgramPaymentOrderResponse = {
+  id: string;
+  program_booking_id: string;
+  provider: string;
+  provider_order_id: string;
+  amount_minor: number;
+  currency: string;
+  status: string;
+  checkout_key_id: string;
+};
+
+export type ProgramResponse = {
+  id: string;
+  operator_user_id: string;
+  operator_business_name: string;
+  slug: string;
+  title: string;
+  summary: string;
+  description: string;
+  category: ProgramCategory;
+  commerce_mode: ProgramCommerceMode;
+  payment_control: string;
+  refund_responsibility: string;
+  primary_latitude: number;
+  primary_longitude: number;
+  route_context: string | null;
+  duration_minutes: number;
+  minimum_age: number | null;
+  maximum_party_size: number;
+  state: ProgramState;
+  verification_revision: number;
+  approved_revision: number | null;
+  created_at: string;
+  updated_at: string;
+};
+
+export type ProgramReview = {
+  approve: boolean;
+  reason?: string | null;
+};
+
+export type ProgramState = "draft" | "submitted" | "under_review" | "approved" | "rejected" | "published" | "paused" | "archived";
+
+export type ProgramUpdate = {
+  title?: string | null;
+  summary?: string | null;
+  description?: string | null;
+  category?: ProgramCategory | null;
+  primary_latitude?: number | null;
+  primary_longitude?: number | null;
+  route_context?: string | null;
+  duration_minutes?: number | null;
+  minimum_age?: number | null;
+  maximum_party_size?: number | null;
+  external_booking_url?: string | null;
+  free_cancellation_hours_before?: number | null;
+  refund_percent_after_cutoff?: number | null;
 };
 
 export type PropertyCreate = {
@@ -612,6 +837,19 @@ export type ReconciliationResponse = {
   booking_id: string;
   ok: boolean;
   reasons: Array<string>;
+};
+
+export type ReferralCreate = {
+  departure_id?: string | null;
+};
+
+export type ReferralResponse = {
+  id: string;
+  program_id: string;
+  departure_id: string | null;
+  attribution_token: string;
+  target_url: string;
+  created_at: string;
 };
 
 export type RefundCreate = {
@@ -1132,8 +1370,52 @@ export class NomadGridApiClient {
     return this.request<ParkingListingResponse>("POST", `/v1/admin/listings/${encodeURIComponent(String(listingId))}/reject`, body, options);
   }
 
+  listOperatorReviewQueue(limit?: number, options: ApiRequestOptions = {}): Promise<Array<OperatorProfileResponse>> {
+    const path = "/v1/admin/operators/review-queue";
+    const query = new URLSearchParams();
+    if (limit !== undefined && limit !== null) query.set("limit", String(limit));
+    const suffix = query.toString();
+    const requestPath = suffix ? `${path}?${suffix}` : path;
+    return this.request<Array<OperatorProfileResponse>>("GET", requestPath, undefined, options);
+  }
+
+  reviewOperatorProfile(operatorUserId: string, body: OperatorReview, options: ApiRequestOptions = {}): Promise<OperatorProfileResponse> {
+    return this.request<OperatorProfileResponse>("POST", `/v1/admin/operators/${encodeURIComponent(String(operatorUserId))}/review`, body, options);
+  }
+
+  suspendOperator(operatorUserId: string, body: OperatorSuspend, options: ApiRequestOptions = {}): Promise<OperatorProfileResponse> {
+    return this.request<OperatorProfileResponse>("POST", `/v1/admin/operators/${encodeURIComponent(String(operatorUserId))}/suspend`, body, options);
+  }
+
   reconcileBookingPayment(bookingId: string, options: ApiRequestOptions = {}): Promise<ReconciliationResponse> {
     return this.request<ReconciliationResponse>("GET", `/v1/admin/payments/reconciliation/${encodeURIComponent(String(bookingId))}`, undefined, options);
+  }
+
+  listProgramIncidents(state?: string, limit?: number, options: ApiRequestOptions = {}): Promise<Array<IncidentResponse>> {
+    const path = "/v1/admin/programs/incidents";
+    const query = new URLSearchParams();
+    if (state !== undefined && state !== null) query.set("state", String(state));
+    if (limit !== undefined && limit !== null) query.set("limit", String(limit));
+    const suffix = query.toString();
+    const requestPath = suffix ? `${path}?${suffix}` : path;
+    return this.request<Array<IncidentResponse>>("GET", requestPath, undefined, options);
+  }
+
+  resolveProgramIncident(incidentId: string, body: IncidentResolution, options: ApiRequestOptions = {}): Promise<IncidentResponse> {
+    return this.request<IncidentResponse>("POST", `/v1/admin/programs/incidents/${encodeURIComponent(String(incidentId))}/resolve`, body, options);
+  }
+
+  listProgramReviewQueue(limit?: number, options: ApiRequestOptions = {}): Promise<Array<ProgramResponse>> {
+    const path = "/v1/admin/programs/review-queue";
+    const query = new URLSearchParams();
+    if (limit !== undefined && limit !== null) query.set("limit", String(limit));
+    const suffix = query.toString();
+    const requestPath = suffix ? `${path}?${suffix}` : path;
+    return this.request<Array<ProgramResponse>>("GET", requestPath, undefined, options);
+  }
+
+  reviewTravelProgram(programId: string, body: ProgramReview, options: ApiRequestOptions = {}): Promise<ProgramResponse> {
+    return this.request<ProgramResponse>("POST", `/v1/admin/programs/${encodeURIComponent(String(programId))}/review`, body, options);
   }
 
   hide_review_v1_admin_reviews__review_id__hide_post(reviewId: string, options: ApiRequestOptions = {}): Promise<void> {
@@ -1484,6 +1766,35 @@ export class NomadGridApiClient {
     return this.request<void>("POST", `/v1/me/notifications/${encodeURIComponent(String(notificationId))}/read`, undefined, options);
   }
 
+  getMyOperatorProfile(options: ApiRequestOptions = {}): Promise<OperatorProfileResponse> {
+    return this.request<OperatorProfileResponse>("GET", "/v1/me/operator-profile", undefined, options);
+  }
+
+  upsertMyOperatorProfile(body: OperatorProfileUpsert, options: ApiRequestOptions = {}): Promise<OperatorProfileResponse> {
+    return this.request<OperatorProfileResponse>("PUT", "/v1/me/operator-profile", body, options);
+  }
+
+  submitMyOperatorProfile(options: ApiRequestOptions = {}): Promise<OperatorProfileResponse> {
+    return this.request<OperatorProfileResponse>("POST", "/v1/me/operator-profile/submit", undefined, options);
+  }
+
+  listMyPartnerLeads(limit?: number, options: ApiRequestOptions = {}): Promise<Array<LeadResponse>> {
+    const path = "/v1/me/partner/leads";
+    const query = new URLSearchParams();
+    if (limit !== undefined && limit !== null) query.set("limit", String(limit));
+    const suffix = query.toString();
+    const requestPath = suffix ? `${path}?${suffix}` : path;
+    return this.request<Array<LeadResponse>>("GET", requestPath, undefined, options);
+  }
+
+  updateMyPartnerLead(leadId: string, body: LeadStateUpdate, options: ApiRequestOptions = {}): Promise<LeadResponse> {
+    return this.request<LeadResponse>("PATCH", `/v1/me/partner/leads/${encodeURIComponent(String(leadId))}`, body, options);
+  }
+
+  getMyPartnerProgramSummary(options: ApiRequestOptions = {}): Promise<PartnerSummaryResponse> {
+    return this.request<PartnerSummaryResponse>("GET", "/v1/me/partner/program-summary", undefined, options);
+  }
+
   verifyMyPaymentCheckout(paymentOrderId: string, body: CheckoutVerification, options: ApiRequestOptions = {}): Promise<PaymentOrderResponse> {
     return this.request<PaymentOrderResponse>("POST", `/v1/me/payment-orders/${encodeURIComponent(String(paymentOrderId))}/verify-checkout`, body, options);
   }
@@ -1494,6 +1805,71 @@ export class NomadGridApiClient {
 
   updateMyProfile(body: ProfileUpdate, options: ApiRequestOptions = {}): Promise<ProfileResponse> {
     return this.request<ProfileResponse>("PATCH", "/v1/me/profile", body, options);
+  }
+
+  listMyProgramBookings(limit?: number, options: ApiRequestOptions = {}): Promise<Array<ProgramBookingResponse>> {
+    const path = "/v1/me/program-bookings";
+    const query = new URLSearchParams();
+    if (limit !== undefined && limit !== null) query.set("limit", String(limit));
+    const suffix = query.toString();
+    const requestPath = suffix ? `${path}?${suffix}` : path;
+    return this.request<Array<ProgramBookingResponse>>("GET", requestPath, undefined, options);
+  }
+
+  cancelMyProgramBooking(bookingId: string, options: ApiRequestOptions = {}): Promise<ProgramCancellationResponse> {
+    return this.request<ProgramCancellationResponse>("POST", `/v1/me/program-bookings/${encodeURIComponent(String(bookingId))}/cancel`, undefined, options);
+  }
+
+  createProgramPaymentOrder(bookingId: string, options: ApiRequestOptions = {}): Promise<ProgramPaymentOrderResponse> {
+    return this.request<ProgramPaymentOrderResponse>("POST", `/v1/me/program-bookings/${encodeURIComponent(String(bookingId))}/payment-order`, undefined, options);
+  }
+
+  createProgramMarketplaceBooking(departureId: string, body: ProgramBookingCreate, options: ApiRequestOptions = {}): Promise<ProgramBookingResponse> {
+    return this.request<ProgramBookingResponse>("POST", `/v1/me/program-departures/${encodeURIComponent(String(departureId))}/bookings`, body, options);
+  }
+
+  verifyProgramPaymentCheckout(paymentOrderId: string, body: CheckoutVerification, options: ApiRequestOptions = {}): Promise<ProgramPaymentOrderResponse> {
+    return this.request<ProgramPaymentOrderResponse>("POST", `/v1/me/program-payment-orders/${encodeURIComponent(String(paymentOrderId))}/verify-checkout`, body, options);
+  }
+
+  createMyTravelProgram(body: ProgramCreate, options: ApiRequestOptions = {}): Promise<ProgramResponse> {
+    return this.request<ProgramResponse>("POST", "/v1/me/programs", body, options);
+  }
+
+  updateMyTravelProgram(programId: string, body: ProgramUpdate, options: ApiRequestOptions = {}): Promise<ProgramResponse> {
+    return this.request<ProgramResponse>("PATCH", `/v1/me/programs/${encodeURIComponent(String(programId))}`, body, options);
+  }
+
+  archiveMyTravelProgram(programId: string, options: ApiRequestOptions = {}): Promise<void> {
+    return this.request<void>("DELETE", `/v1/me/programs/${encodeURIComponent(String(programId))}`, undefined, options);
+  }
+
+  createProgramAffiliateReferral(programId: string, body: ReferralCreate, options: ApiRequestOptions = {}): Promise<ReferralResponse> {
+    return this.request<ReferralResponse>("POST", `/v1/me/programs/${encodeURIComponent(String(programId))}/affiliate-referral`, body, options);
+  }
+
+  createProgramDeparture(programId: string, body: DepartureCreate, options: ApiRequestOptions = {}): Promise<DepartureResponse> {
+    return this.request<DepartureResponse>("POST", `/v1/me/programs/${encodeURIComponent(String(programId))}/departures`, body, options);
+  }
+
+  createProgramIncident(programId: string, body: IncidentCreate, options: ApiRequestOptions = {}): Promise<IncidentResponse> {
+    return this.request<IncidentResponse>("POST", `/v1/me/programs/${encodeURIComponent(String(programId))}/incidents`, body, options);
+  }
+
+  createProgramLead(programId: string, body: LeadCreate, options: ApiRequestOptions = {}): Promise<LeadResponse> {
+    return this.request<LeadResponse>("POST", `/v1/me/programs/${encodeURIComponent(String(programId))}/lead`, body, options);
+  }
+
+  pauseMyTravelProgram(programId: string, options: ApiRequestOptions = {}): Promise<ProgramResponse> {
+    return this.request<ProgramResponse>("POST", `/v1/me/programs/${encodeURIComponent(String(programId))}/pause`, undefined, options);
+  }
+
+  publishMyTravelProgram(programId: string, options: ApiRequestOptions = {}): Promise<ProgramResponse> {
+    return this.request<ProgramResponse>("POST", `/v1/me/programs/${encodeURIComponent(String(programId))}/publish`, undefined, options);
+  }
+
+  submitMyTravelProgram(programId: string, options: ApiRequestOptions = {}): Promise<ProgramResponse> {
+    return this.request<ProgramResponse>("POST", `/v1/me/programs/${encodeURIComponent(String(programId))}/submit`, undefined, options);
   }
 
   listMyProperties(options: ApiRequestOptions = {}): Promise<Array<PropertyResponse>> {
@@ -1636,6 +2012,31 @@ export class NomadGridApiClient {
 
   receivePaymentWebhook(providerName: string, options: ApiRequestOptions = {}): Promise<void> {
     return this.request<void>("POST", `/v1/payments/webhooks/${encodeURIComponent(String(providerName))}`, undefined, options);
+  }
+
+  listPublicTravelPrograms(lat?: number | null, lon?: number | null, radiusKm?: number | null, limit?: number, options: ApiRequestOptions = {}): Promise<Array<ProgramResponse>> {
+    const path = "/v1/programs";
+    const query = new URLSearchParams();
+    if (lat !== undefined && lat !== null) query.set("lat", String(lat));
+    if (lon !== undefined && lon !== null) query.set("lon", String(lon));
+    if (radiusKm !== undefined && radiusKm !== null) query.set("radius_km", String(radiusKm));
+    if (limit !== undefined && limit !== null) query.set("limit", String(limit));
+    const suffix = query.toString();
+    const requestPath = suffix ? `${path}?${suffix}` : path;
+    return this.request<Array<ProgramResponse>>("GET", requestPath, undefined, options);
+  }
+
+  getPublicTravelProgram(programId: string, options: ApiRequestOptions = {}): Promise<ProgramResponse> {
+    return this.request<ProgramResponse>("GET", `/v1/programs/${encodeURIComponent(String(programId))}`, undefined, options);
+  }
+
+  listPublicProgramDepartures(programId: string, limit?: number, options: ApiRequestOptions = {}): Promise<Array<DepartureResponse>> {
+    const path = `/v1/programs/${encodeURIComponent(String(programId))}/departures`;
+    const query = new URLSearchParams();
+    if (limit !== undefined && limit !== null) query.set("limit", String(limit));
+    const suffix = query.toString();
+    const requestPath = suffix ? `${path}?${suffix}` : path;
+    return this.request<Array<DepartureResponse>>("GET", requestPath, undefined, options);
   }
 
   searchParkingBounds(south: number, west: number, north: number, east: number, limit?: number, cursor?: string | null, options: ApiRequestOptions = {}): Promise<ParkingSearchPage> {
