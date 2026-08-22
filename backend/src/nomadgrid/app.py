@@ -42,6 +42,9 @@ from nomadgrid.reviews.router import host_router as review_host_router
 from nomadgrid.reviews.router import me_router as review_me_router
 from nomadgrid.reviews.router import public_router as review_public_router
 from nomadgrid.reviews.router import traveller_router as review_traveller_router
+from nomadgrid.route_services.router import admin_router as route_service_admin_router
+from nomadgrid.route_services.router import me_router as route_service_me_router
+from nomadgrid.route_services.router import public_router as route_service_public_router
 from nomadgrid.search.router import compatibility_router
 from nomadgrid.search.router import router as search_router
 from nomadgrid.shared.config import Settings, get_settings
@@ -150,7 +153,7 @@ def create_app(
 
     app = FastAPI(
         title="NomadGrid API",
-        version="0.9.0",
+        version="0.10.0",
         description="Production-oriented API foundation for NomadGrid.",
         lifespan=lifespan,
     )
@@ -205,6 +208,9 @@ def create_app(
     app.include_router(review_admin_router)
     app.include_router(messaging_router)
     app.include_router(notifications_router)
+    app.include_router(route_service_public_router)
+    app.include_router(route_service_me_router)
+    app.include_router(route_service_admin_router)
 
     @app.get("/v1/meta", response_model=MetaResponse, tags=["meta"], operation_id="getMeta")
     async def meta() -> MetaResponse:
