@@ -39,20 +39,20 @@ def validate_production_configuration(settings: Settings) -> None:
     ):
         errors.append("Razorpay configuration is incomplete")
     if settings.pilot_enabled:
-        pilot_values = (
-            settings.pilot_corridor_code,
-            settings.pilot_corridor_name,
-            settings.pilot_min_latitude,
-            settings.pilot_min_longitude,
-            settings.pilot_max_latitude,
-            settings.pilot_max_longitude,
-        )
-        if any(value is None for value in pilot_values):
-            errors.append("enabled production pilot requires complete corridor configuration")
-        elif (
-            settings.pilot_min_latitude >= settings.pilot_max_latitude
-            or settings.pilot_min_longitude >= settings.pilot_max_longitude
+        min_lat = settings.pilot_min_latitude
+        min_lon = settings.pilot_min_longitude
+        max_lat = settings.pilot_max_latitude
+        max_lon = settings.pilot_max_longitude
+        if (
+            not settings.pilot_corridor_code
+            or not settings.pilot_corridor_name
+            or min_lat is None
+            or min_lon is None
+            or max_lat is None
+            or max_lon is None
         ):
+            errors.append("enabled production pilot requires complete corridor configuration")
+        elif min_lat >= max_lat or min_lon >= max_lon:
             errors.append("pilot corridor bounds must define a valid bounding box")
 
     if errors:
