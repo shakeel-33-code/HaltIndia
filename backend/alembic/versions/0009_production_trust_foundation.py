@@ -33,7 +33,9 @@ def upgrade() -> None:
         "(approved_revision >= 1 AND approved_revision <= verification_revision)))"
     )
 
-    op.execute("ALTER TABLE verification_cases ADD COLUMN listing_revision integer NOT NULL DEFAULT 1")
+    op.execute(
+        "ALTER TABLE verification_cases ADD COLUMN listing_revision integer NOT NULL DEFAULT 1"
+    )
     op.execute("ALTER TABLE verification_cases DROP CONSTRAINT ck_verification_cases_state")
     op.execute(
         "ALTER TABLE verification_cases ADD CONSTRAINT ck_verification_cases_state "
