@@ -7,8 +7,7 @@ services:
       POSTGRES_DB: ${POSTGRES_DB:-nomadgrid}
       POSTGRES_USER: ${POSTGRES_USER:-nomadgrid}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-nomadgrid_local_only}
-    ports:
-      - "${POSTGRES_PORT:-5432}:5432"
+    ports: ["${POSTGRES_PORT:-5432}:5432"]
     volumes:
       - postgres_data:/var/lib/postgresql
       - ./infrastructure/docker/postgres/init:/docker-entrypoint-initdb.d:ro
@@ -18,19 +17,41 @@ services:
       timeout: 5s
       retries: 20
       start_period: 10s
-    restart: unless-stopped
 
   valkey:
     image: valkey/valkey:9.1.1-alpine
     command: ["valkey-server", "--appendonly", "no", "--save", ""]
-    ports:
-      - "${VALKEY_PORT:-6379}:6379"
+    ports: ["${VALKEY_PORT:-6379}:6379"]
     healthcheck:
       test: ["CMD", "valkey-cli", "ping"]
       interval: 5s
       timeout: 3s
       retries: 20
-    restart: unless-stopped
+
+  api:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    environment:
+      NOMADGRID_ENV: local
+      DATABASE_URL: postgresql+psycopg://nomadgrid:nomadgrid_local_only@postgres:5432/nomadgrid
+      CORS_ALLOWED_ORIGINS: http://localhost:3000
+    ports: ["${API_PORT:-8000}:8000"]
+    depends_on:
+      postgres: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health/live')"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    ports: ["${WEB_PORT:-3000}:3000"]
+    depends_on:
+      api: {condition: service_healthy}
 
 volumes:
   postgres_data:

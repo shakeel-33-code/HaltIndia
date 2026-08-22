@@ -1,5 +1,3 @@
 packages:
   - "apps/*"
   - "packages/*"
-
-# Applications/packages are added only when their milestone begins.

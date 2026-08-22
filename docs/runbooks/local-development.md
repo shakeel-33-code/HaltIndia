@@ -1,40 +1,20 @@
-# Local development runbook
+# Local development
 
-## Prerequisites
-
-- Python 3.13+
-- Node.js 22.x
-- pnpm 11.x
-- Docker with Compose
-
-## Setup
+Prerequisites: Python 3.13, uv, Node 22, pnpm 11 through Corepack, Docker Compose.
 
 ```bash
 cp .env.example .env
 make doctor
 make infra-up
-make infra-status
-make check
+make backend-sync
+make migrate
+make api-client
+make web-install
 ```
 
-`compose.yaml` starts PostgreSQL/PostGIS and Valkey only. There is no application server in Milestone 0.
+Run API: `cd backend && uv run uvicorn nomadgrid.app:app --reload`.
+Run web: `corepack pnpm --filter @nomadgrid/web dev`.
 
-## Reset local infrastructure
+Checks: `make backend-check`, `make web-check`, `make check`.
 
-To stop without deleting data:
-
-```bash
-make infra-down
-```
-
-To deliberately delete the local database volume:
-
-```bash
-docker compose down -v
-```
-
-Never run the volume-deleting form against infrastructure containing data you intend to preserve.
-
-## Troubleshooting
-
-Use `docker compose ps` and `docker compose logs postgres valkey`. PostgreSQL 18 container storage uses `/var/lib/postgresql`; the compose volume intentionally follows that layout.
+Never use production credentials locally.

@@ -1,14 +1,12 @@
 # Database migrations
 
-No application migration exists in Milestone 0.
+All application schema changes use Alembic from `backend/`.
 
-Beginning in Milestone 1:
+```bash
+cd backend
+uv run alembic upgrade head
+uv run alembic downgrade base
+uv run alembic upgrade head
+```
 
-1. Every schema modification is represented by an Alembic migration.
-2. Migrations are reviewed as code.
-3. CI verifies upgrade from an empty database.
-4. When relevant, CI verifies upgrade from the previously released revision.
-5. Destructive migrations require explicit approval, backup/rollback consideration, and staged rollout where needed.
-6. Normal production workflow never relies on manually editing tables.
-
-Data backfills that can be long-running or irreversible must be separated from simple DDL when operational safety requires it.
+Milestone 1 revision `0001` enables PostGIS. Downgrade removes the Alembic revision state but deliberately does not `DROP EXTENSION postgis`; destructive removal of an infrastructure extension is not a safe normal rollback operation.
