@@ -43,9 +43,7 @@ def upgrade() -> None:
         sa.CheckConstraint("status IN ('active','suspended','deleted')", name="ck_users_status"),
         sa.UniqueConstraint("auth_issuer", "auth_subject", name="uq_users_auth_identity"),
     )
-    op.execute(
-        "CREATE INDEX ix_users_email_lower ON users (lower(email)) WHERE email IS NOT NULL"
-    )
+    op.execute("CREATE INDEX ix_users_email_lower ON users (lower(email)) WHERE email IS NOT NULL")
 
     op.create_table(
         "user_roles",
@@ -78,7 +76,9 @@ def upgrade() -> None:
         sa.Column("bio", sa.String(length=500), nullable=True),
         sa.Column("avatar_url", sa.String(length=500), nullable=True),
         sa.Column("locale", sa.String(length=20), nullable=True),
-        sa.Column("onboarding_state", sa.String(length=32), nullable=False, server_default="started"),
+        sa.Column(
+            "onboarding_state", sa.String(length=32), nullable=False, server_default="started"
+        ),
         sa.Column(
             "created_at",
             sa.DateTime(timezone=True),
@@ -131,10 +131,18 @@ def upgrade() -> None:
         ),
         sa.CheckConstraint(f"kind IN ({VEHICLE_KINDS})", name="ck_vehicles_kind"),
         sa.CheckConstraint("status IN ('active','archived')", name="ck_vehicles_status"),
-        sa.CheckConstraint("height_cm IS NULL OR height_cm BETWEEN 50 AND 600", name="ck_vehicle_height"),
-        sa.CheckConstraint("width_cm IS NULL OR width_cm BETWEEN 50 AND 400", name="ck_vehicle_width"),
-        sa.CheckConstraint("length_cm IS NULL OR length_cm BETWEEN 100 AND 3000", name="ck_vehicle_length"),
-        sa.CheckConstraint("weight_kg IS NULL OR weight_kg BETWEEN 20 AND 50000", name="ck_vehicle_weight"),
+        sa.CheckConstraint(
+            "height_cm IS NULL OR height_cm BETWEEN 50 AND 600", name="ck_vehicle_height"
+        ),
+        sa.CheckConstraint(
+            "width_cm IS NULL OR width_cm BETWEEN 50 AND 400", name="ck_vehicle_width"
+        ),
+        sa.CheckConstraint(
+            "length_cm IS NULL OR length_cm BETWEEN 100 AND 3000", name="ck_vehicle_length"
+        ),
+        sa.CheckConstraint(
+            "weight_kg IS NULL OR weight_kg BETWEEN 20 AND 50000", name="ck_vehicle_weight"
+        ),
     )
     op.create_index("ix_vehicles_user_status", "vehicles", ["user_id", "status"])
 
