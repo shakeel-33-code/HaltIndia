@@ -1,0 +1,1 @@
+"""NomadGrid profile domain."""
