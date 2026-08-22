@@ -319,7 +319,10 @@ async def verify_checkout(
         raise ApiError(
             status_code=409,
             code="PAYMENT_CAPTURED_BOOKING_CONFLICT",
-            message="Payment was captured but the booking could not be confirmed; reconciliation is required.",
+            message=(
+                "Payment was captured but the booking could not be confirmed; "
+                "reconciliation is required."
+            ),
         )
     refreshed = await _load_payment_order(
         session,
