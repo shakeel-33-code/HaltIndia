@@ -7,6 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from nomadgrid.identity.auth import AuthPrincipal
 from nomadgrid.identity.types import CurrentUser, UserRole
+from nomadgrid.shared.audit import append_audit_record
 from nomadgrid.shared.errors import ApiError
 
 
@@ -80,13 +81,10 @@ async def bootstrap_user(session: AsyncSession, principal: AuthPrincipal) -> Cur
         {"user_id": user_id},
     )
     await session.execute(
-        text(
-            "INSERT INTO profiles (user_id, onboarding_state) "
-            "VALUES (:user_id, 'started')"
-        ),
+        text("INSERT INTO profiles (user_id, onboarding_state) VALUES (:user_id, 'started')"),
         {"user_id": user_id},
     )
-    await _audit(
+    await append_audit_record(
         session,
         actor_user_id=user_id,
         subject_user_id=user_id,
@@ -116,7 +114,7 @@ async def activate_role(
         ),
         {"user_id": current_user.id, "role": role.value},
     )
-    await _audit(
+    await append_audit_record(
         session,
         actor_user_id=current_user.id,
         subject_user_id=current_user.id,
@@ -130,33 +128,4 @@ async def activate_role(
         id=current_user.id,
         email=current_user.email,
         roles=await _load_roles(session, current_user.id),
-    )
-
-
-async def _audit(
-    session: AsyncSession,
-    *,
-    actor_user_id: UUID | None,
-    subject_user_id: UUID | None,
-    action: str,
-    target_type: str,
-    target_id: UUID | None,
-    metadata: dict[str, str] | None = None,
-) -> None:
-    await session.execute(
-        text(
-            "INSERT INTO audit_records "
-            "(id, actor_user_id, subject_user_id, action, target_type, target_id, metadata) "
-            "VALUES (:id, :actor_user_id, :subject_user_id, :action, :target_type, "
-            ":target_id, CAST(:metadata AS jsonb))"
-        ),
-        {
-            "id": uuid4(),
-            "actor_user_id": actor_user_id,
-            "subject_user_id": subject_user_id,
-            "action": action,
-            "target_type": target_type,
-            "target_id": target_id,
-            "metadata": __import__("json").dumps(metadata or {}),
-        },
     )
