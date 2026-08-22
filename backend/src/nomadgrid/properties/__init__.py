@@ -1,0 +1,1 @@
+"""Host property domain."""
