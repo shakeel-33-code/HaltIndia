@@ -75,8 +75,9 @@ def test_property_parking_listing_review_publish_and_ownership() -> None:
         listing_id = listing.json()["id"]
         assert listing.json()["state"] == "draft"
         assert listing.json()["verification_state"] == "unverified"
+        assert listing.json()["verification_revision"] == 1
 
-        media = client.post(
+        legacy_media = client.post(
             f"/v1/me/listings/{listing_id}/media",
             headers=host_headers,
             json={
@@ -86,10 +87,8 @@ def test_property_parking_listing_review_publish_and_ownership() -> None:
                 "sort_order": 0,
             },
         )
-        assert media.status_code == 201
-        assert media.json()["state"] == "registered"
-        assert media.json()["storage_key"].startswith(f"listings/{listing_id}/")
-        assert media.json()["storage_key"].endswith(".webp")
+        assert legacy_media.status_code == 409
+        assert legacy_media.json()["error"]["code"] == "MEDIA_UPLOAD_FLOW_REQUIRED"
 
         submitted = client.post(f"/v1/me/listings/{listing_id}/submit", headers=host_headers)
         assert submitted.status_code == 200
@@ -123,6 +122,7 @@ def test_property_parking_listing_review_publish_and_ownership() -> None:
         assert approved.status_code == 200
         assert approved.json()["state"] == "approved"
         assert approved.json()["verification_state"] == "approved"
+        assert approved.json()["approved_revision"] == approved.json()["verification_revision"]
 
         published = client.post(f"/v1/me/listings/{listing_id}/publish", headers=host_headers)
         assert published.status_code == 200
