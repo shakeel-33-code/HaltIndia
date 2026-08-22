@@ -34,6 +34,28 @@ export type AvailabilityRulesReplace = {
   rules: Array<AvailabilityRuleInput>;
 };
 
+export type BookingCreate = {
+  hold_id: string;
+  vehicle_id: string;
+  acknowledge_unknown_compatibility?: boolean;
+};
+
+export type BookingResponse = {
+  id: string;
+  allocation_id: string;
+  hold_id: string;
+  traveller_user_id: string;
+  vehicle_id: string;
+  inventory_unit_id: string;
+  starts_at: string;
+  ends_at: string;
+  status: BookingStatus;
+  expires_at: string;
+  unknown_compatibility_acknowledged: boolean;
+};
+
+export type BookingStatus = "pending_payment" | "cancelled" | "expired";
+
 export type CompatibilityReasonResponse = {
   constraint: string;
   outcome: ConstraintOutcome;
@@ -65,7 +87,7 @@ export type HoldResponse = {
   status: HoldStatus;
 };
 
-export type HoldStatus = "active" | "released" | "expired";
+export type HoldStatus = "active" | "released" | "expired" | "converted";
 
 export type InventoryCreate = {
   label: string;
@@ -407,6 +429,22 @@ export class NomadGridApiClient {
     return this.request<MeResponse>("GET", "/v1/me", undefined, options);
   }
 
+  listMyBookings(options: ApiRequestOptions = {}): Promise<Array<BookingResponse>> {
+    return this.request<Array<BookingResponse>>("GET", "/v1/me/bookings", undefined, options);
+  }
+
+  createMyBooking(body: BookingCreate, options: ApiRequestOptions = {}): Promise<BookingResponse> {
+    return this.request<BookingResponse>("POST", "/v1/me/bookings", body, options);
+  }
+
+  getMyBooking(bookingId: string, options: ApiRequestOptions = {}): Promise<BookingResponse> {
+    return this.request<BookingResponse>("GET", `/v1/me/bookings/${encodeURIComponent(String(bookingId))}`, undefined, options);
+  }
+
+  cancelMyBooking(bookingId: string, options: ApiRequestOptions = {}): Promise<void> {
+    return this.request<void>("POST", `/v1/me/bookings/${encodeURIComponent(String(bookingId))}/cancel`, undefined, options);
+  }
+
   bootstrapMe(options: ApiRequestOptions = {}): Promise<MeResponse> {
     return this.request<MeResponse>("POST", "/v1/me/bootstrap", undefined, options);
   }
@@ -421,6 +459,14 @@ export class NomadGridApiClient {
 
   releaseMyHold(holdId: string, options: ApiRequestOptions = {}): Promise<void> {
     return this.request<void>("DELETE", `/v1/me/holds/${encodeURIComponent(String(holdId))}`, undefined, options);
+  }
+
+  listMyHostBookings(options: ApiRequestOptions = {}): Promise<Array<BookingResponse>> {
+    return this.request<Array<BookingResponse>>("GET", "/v1/me/host/bookings", undefined, options);
+  }
+
+  getMyHostBooking(bookingId: string, options: ApiRequestOptions = {}): Promise<BookingResponse> {
+    return this.request<BookingResponse>("GET", `/v1/me/host/bookings/${encodeURIComponent(String(bookingId))}`, undefined, options);
   }
 
   replaceMyInventoryAvailability(inventoryId: string, body: AvailabilityRulesReplace, options: ApiRequestOptions = {}): Promise<void> {

@@ -88,11 +88,12 @@ jobs:
             tests/test_identity_integration.py \
             tests/test_supply_integration.py \
             tests/test_search_integration.py \
-            tests/test_inventory_integration.py
-      - name: Re-prove milestone 5 migration rollback
+            tests/test_inventory_integration.py \
+            tests/test_booking_integration.py
+      - name: Re-prove milestone 6 migration rollback
         env:
           DATABASE_URL: postgresql+psycopg://nomadgrid:nomadgrid_local_only@localhost:5432/nomadgrid
-        run: cd backend && uv run alembic downgrade 0003 && uv run alembic upgrade head
+        run: cd backend && uv run alembic downgrade 0004 && uv run alembic upgrade head
       - name: Diagnostics
         if: failure()
         run: docker compose logs --no-color postgres valkey

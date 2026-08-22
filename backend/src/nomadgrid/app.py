@@ -8,6 +8,8 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
+from nomadgrid.bookings.router import host_router as booking_host_router
+from nomadgrid.bookings.router import router as bookings_router
 from nomadgrid.identity.auth import (
     Authenticator,
     DevelopmentHeaderAuthenticator,
@@ -68,7 +70,7 @@ def create_app(authenticator: Authenticator | None = None) -> FastAPI:
 
     app = FastAPI(
         title="NomadGrid API",
-        version="0.5.0",
+        version="0.6.0",
         description="Production-oriented API foundation for NomadGrid.",
         lifespan=lifespan,
     )
@@ -104,6 +106,8 @@ def create_app(authenticator: Authenticator | None = None) -> FastAPI:
     app.include_router(host_router)
     app.include_router(public_router)
     app.include_router(hold_router)
+    app.include_router(bookings_router)
+    app.include_router(booking_host_router)
 
     @app.get("/v1/meta", response_model=MetaResponse, tags=["meta"], operation_id="getMeta")
     async def meta() -> MetaResponse:
