@@ -78,14 +78,14 @@ jobs:
         env:
           DATABASE_URL: postgresql+psycopg://nomadgrid:nomadgrid_local_only@localhost:5432/nomadgrid
         run: cd backend && uv run alembic upgrade head
-      - name: Integration test
+      - name: Integration tests
         env:
           DATABASE_URL: postgresql+psycopg://nomadgrid:nomadgrid_local_only@localhost:5432/nomadgrid
-        run: cd backend && uv run pytest tests/test_readiness_integration.py
+        run: cd backend && uv run pytest tests/test_readiness_integration.py tests/test_identity_integration.py
       - name: Downgrade and re-upgrade
         env:
           DATABASE_URL: postgresql+psycopg://nomadgrid:nomadgrid_local_only@localhost:5432/nomadgrid
-        run: cd backend && uv run alembic downgrade base && uv run alembic upgrade head
+        run: cd backend && uv run alembic downgrade 0001 && uv run alembic upgrade head
       - name: Diagnostics
         if: failure()
         run: docker compose logs --no-color postgres valkey
