@@ -166,3 +166,19 @@ Contributor submissions remain non-public until moderator/admin review. Communit
 Initial freshness policy is 14 days for water/sanitation, 30 days for mechanics and 7 days for fuel/emergency resources. PostgreSQL timestamps determine freshness at read time, so correctness does not depend on Celery or Valkey. M10 adds no third-party POI ingestion or runtime dependency; future provider datasets require separate licensing, attribution and provenance review.
 
 Validation covers typed-detail enforcement, contribution/review authorization, pre-review invisibility, public privacy projection, fresh/stale behavior, observation idempotency, moderator refresh, PostGIS search and the 0010 to 0009 to 0010 migration proof alongside the full M0–M9 regression suite.
+
+
+---
+
+## 2026-08-22 — Milestone 11 inclusive stays
+
+Added the inclusive-stay marketplace without creating a second reservation stack. A thin `bookable_resources` registry makes parking and stays share allocation, booking, payment, messaging, review and notification primitives while preserving resource-specific policy. Household, homestay, remote-host, hotel and lodge supply use explicit quality tiers, revision-bound verification, typed room/privacy/bed capacity, server-authoritative nightly pricing, request-to-book or instant booking, secure media processing and confirmed-booking-only residential arrival disclosure. Alembic `0011` carries the resource-neutralization and stay schema.
+
+
+---
+
+## 2026-08-23 — Milestone 12 community and safety intelligence
+
+Implemented task-oriented community around local verification, route alerts, destination advice, meet-ups and safety reporting rather than a generic engagement feed. Added public/private route, destination, interest and trip communities; owner/moderator/member governance; bounded task-specific threads; user blocking; moderation reports; moderator-managed private membership; and verified-profile direct messaging separated from booking chat. Either-direction blocking prevents new messages, sender-scoped idempotency protects retries, and private message text is excluded from outbox, notification and audit payloads.
+
+Added moderated PostGIS safety alerts with typed category/severity, explicit expiry, public nearby search, reporter-idempotent observations and moderator/admin review. User submissions remain non-public evidence until approved; expired alerts disappear from public search at read time. PostgreSQL/PostGIS remains authoritative and Valkey remains ephemeral coordination only. Alembic `0012` and the M12 integration suite enforce authorization, privacy, moderation, expiry and `0012 -> 0011 -> 0012` rollback invariants.

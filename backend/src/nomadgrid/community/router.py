@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Any
 from uuid import UUID, uuid4
 
@@ -226,7 +226,8 @@ async def create_community(
             text(
                 "INSERT INTO communities "
                 "(id,owner_user_id,name,slug,description,scope_type,visibility,location,radius_km) "
-                f"VALUES (:id,:owner,:name,:slug,:description,:scope_type,:visibility,{location_sql},:radius_km)"
+                "VALUES (:id,:owner,:name,:slug,:description,:scope_type,:visibility,"
+                f"{location_sql},:radius_km)"
             ),
             {
                 "id": community_id,
@@ -494,7 +495,8 @@ async def unblock_user(
 ) -> Response:
     await session.execute(
         text(
-            "DELETE FROM community_blocks WHERE blocker_user_id=:blocker AND blocked_user_id=:blocked"
+            "DELETE FROM community_blocks WHERE blocker_user_id=:blocker "
+            "AND blocked_user_id=:blocked"
         ),
         {"blocker": current_user.id, "blocked": user_id},
     )
@@ -570,7 +572,8 @@ async def create_direct_conversation(
     await session.execute(
         text(
             "INSERT INTO direct_conversations (id,participant_low_id,participant_high_id) "
-            "VALUES (:id,:low,:high) ON CONFLICT (participant_low_id,participant_high_id) DO NOTHING"
+            "VALUES (:id,:low,:high) "
+            "ON CONFLICT (participant_low_id,participant_high_id) DO NOTHING"
         ),
         {"id": proposed, "low": low, "high": high},
     )
@@ -606,7 +609,8 @@ async def list_direct_conversations(
         text(
             "SELECT dc.id,CASE WHEN dc.participant_low_id=:user_id THEN dc.participant_high_id "
             "ELSE dc.participant_low_id END AS other_user_id,p.display_name AS other_display_name,"
-            "MAX(dm.created_at) AS last_message_at,COUNT(dm.id) FILTER (WHERE dm.sender_user_id<>:user_id "
+            "MAX(dm.created_at) AS last_message_at,COUNT(dm.id) FILTER "
+            "(WHERE dm.sender_user_id<>:user_id "
             "AND (rr.read_at IS NULL OR dm.created_at>rr.read_at)) AS unread_count "
             "FROM direct_conversations dc "
             "JOIN profiles p ON p.user_id=CASE WHEN dc.participant_low_id=:user_id "
@@ -761,7 +765,8 @@ async def mark_direct_conversation_read(
     last_message_id = result.scalar_one_or_none()
     await session.execute(
         text(
-            "INSERT INTO direct_read_receipts (conversation_id,user_id,last_read_message_id,read_at) "
+            "INSERT INTO direct_read_receipts "
+            "(conversation_id,user_id,last_read_message_id,read_at) "
             "VALUES (:conversation_id,:user_id,:last_message_id,now()) "
             "ON CONFLICT (conversation_id,user_id) DO UPDATE SET "
             "last_read_message_id=EXCLUDED.last_read_message_id,read_at=now()"
@@ -815,13 +820,19 @@ async def create_safety_alert(
 ) -> SafetyAlertResponse:
     now = datetime.now(UTC)
     starts_at = payload.starts_at or now
+    if starts_at.tzinfo is None or payload.expires_at.tzinfo is None:
+        raise ApiError(
+            status_code=422,
+            code="SAFETY_ALERT_TIMEZONE_REQUIRED",
+            message="Safety alert timestamps must include a timezone.",
+        )
     if payload.expires_at <= starts_at:
         raise ApiError(
             status_code=422,
             code="SAFETY_ALERT_EXPIRY_INVALID",
             message="Safety alert expiry must be after its start time.",
         )
-    if payload.expires_at > now.replace(year=now.year + 1):
+    if payload.expires_at > now + timedelta(days=366):
         raise ApiError(
             status_code=422,
             code="SAFETY_ALERT_EXPIRY_INVALID",
@@ -895,7 +906,9 @@ async def search_safety_alerts_nearby(
             _ALERT_SELECT
             + " WHERE moderation_state='approved' AND starts_at<=now() AND expires_at>now() "
             "AND ST_DWithin(location,ST_SetSRID(ST_MakePoint(:lon,:lat),4326)::geography,"
-            ":radius_m) ORDER BY severity DESC,created_at DESC,id DESC LIMIT :limit"
+            ":radius_m) ORDER BY CASE severity WHEN 'critical' THEN 4 "
+            "WHEN 'high' THEN 3 WHEN 'medium' THEN 2 ELSE 1 END DESC,"
+            "created_at DESC,id DESC LIMIT :limit"
         ),
         {"lat": lat, "lon": lon, "radius_m": radius_km * 1000, "limit": limit},
     )
@@ -915,7 +928,10 @@ async def create_safety_alert_observation(
     idempotency_key: str = Header(alias="X-Idempotency-Key", min_length=8, max_length=120),
 ) -> dict[str, object]:
     alert = await session.execute(
-        text("SELECT id FROM safety_alerts WHERE id=:id AND moderation_state='approved'"),
+        text(
+            "SELECT id FROM safety_alerts WHERE id=:id AND moderation_state='approved' "
+            "AND starts_at<=now() AND expires_at>now()"
+        ),
         {"id": alert_id},
     )
     if alert.scalar_one_or_none() is None:
@@ -1086,7 +1102,8 @@ async def review_safety_alert_observation(
             await session.execute(
                 text(
                     "UPDATE safety_alerts SET confidence_level=CASE "
-                    "WHEN confidence_level='low' THEN 'medium' ELSE confidence_level END,updated_at=now() "
+                    "WHEN confidence_level='low' THEN 'medium' ELSE confidence_level END,"
+                    "updated_at=now() "
                     "WHERE id=:alert_id AND moderation_state='approved'"
                 ),
                 {"alert_id": row["alert_id"]},
@@ -1137,7 +1154,8 @@ async def decide_report(
     state = "resolved" if payload.resolve else "dismissed"
     result = await session.execute(
         text(
-            "UPDATE community_reports SET state=:state,resolved_at=now(),resolved_by_user_id=:reviewer "
+            "UPDATE community_reports SET state=:state,resolved_at=now(),"
+            "resolved_by_user_id=:reviewer "
             "WHERE id=:id AND state='pending' RETURNING "
             "id,reporter_user_id,target_type,target_id,reason,details,state,created_at"
         ),

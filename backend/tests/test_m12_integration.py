@@ -60,7 +60,9 @@ def test_task_oriented_communities_and_membership_moderation() -> None:
             json={
                 "name": "Western Ghats Road Intelligence",
                 "slug": "western-ghats-road-intelligence",
-                "description": "Route conditions, verified facilities and practical destination advice.",
+                "description": (
+                    "Route conditions, verified facilities and practical destination advice."
+                ),
                 "scope_type": "route",
                 "visibility": "public",
                 "latitude": 15.2993,
@@ -247,7 +249,9 @@ def test_safety_alerts_require_moderation_and_expire() -> None:
                 "category": "road_closed",
                 "severity": "high",
                 "title": "Pass temporarily closed",
-                "description": "Road closure reported near the pass; awaiting moderator validation.",
+                "description": (
+                    "Road closure reported near the pass; awaiting moderator validation."
+                ),
                 "latitude": 15.32,
                 "longitude": 74.12,
                 "route_context": "NH corridor test",
