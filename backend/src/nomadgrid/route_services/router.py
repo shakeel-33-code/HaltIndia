@@ -18,6 +18,7 @@ from nomadgrid.route_services.service import (
 )
 from nomadgrid.route_services.types import (
     ObservationType,
+    RoadServiceDetails,
     RouteServiceCategory,
     RouteServiceCreate,
     RouteServiceObservationCreate,
@@ -26,8 +27,10 @@ from nomadgrid.route_services.types import (
     RouteServiceReviewDecision,
     RouteServiceSearchItem,
     RouteServiceSearchPage,
+    SanitationDetails,
     SourceType,
     VerificationMethod,
+    WaterDetails,
 )
 from nomadgrid.shared.audit import append_audit_record
 from nomadgrid.shared.errors import ApiError
@@ -128,31 +131,31 @@ def _validate_details(payload: RouteServiceCreate) -> None:
 
 def _response(row: dict[str, Any]) -> RouteServiceResponse:
     category = RouteServiceCategory(str(row["category"]))
-    water: dict[str, object] | None = None
-    sanitation: dict[str, object] | None = None
-    road: dict[str, object] | None = None
+    water: WaterDetails | None = None
+    sanitation: SanitationDetails | None = None
+    road: RoadServiceDetails | None = None
 
     if category is RouteServiceCategory.WATER:
-        water = {
-            "potable": row["potable"],
-            "refill_method": row["refill_method"],
-            "vehicle_accessible": row["vehicle_accessible"],
-        }
+        water = WaterDetails(
+            potable=row["potable"],
+            refill_method=row["refill_method"],
+            vehicle_accessible=row["vehicle_accessible"],
+        )
     elif category is RouteServiceCategory.SANITATION:
-        sanitation = {
-            "toilet_available": row["toilet_available"],
-            "shower_available": row["shower_available"],
-            "waste_disposal_available": row["waste_disposal_available"],
-            "grey_water_disposal": row["grey_water_disposal"],
-            "black_water_disposal": row["black_water_disposal"],
-        }
+        sanitation = SanitationDetails(
+            toilet_available=row["toilet_available"],
+            shower_available=row["shower_available"],
+            waste_disposal_available=row["waste_disposal_available"],
+            grey_water_disposal=row["grey_water_disposal"],
+            black_water_disposal=row["black_water_disposal"],
+        )
     else:
-        road = {
-            "twenty_four_hours": row["twenty_four_hours"],
-            "roadside_assistance": row["roadside_assistance"],
-            "fuel_types": row["fuel_types"],
-            "emergency_type": row["emergency_type"],
-        }
+        road = RoadServiceDetails(
+            twenty_four_hours=row["twenty_four_hours"],
+            roadside_assistance=row["roadside_assistance"],
+            fuel_types=row["fuel_types"],
+            emergency_type=row["emergency_type"],
+        )
 
     return RouteServiceResponse(
         id=row["id"],
