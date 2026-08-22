@@ -35,6 +35,7 @@ class HoldStatus(StrEnum):
     ACTIVE = "active"
     RELEASED = "released"
     EXPIRED = "expired"
+    CONVERTED = "converted"
 
 
 class InventoryCreate(BaseModel):
@@ -205,10 +206,22 @@ async def _is_inventory_available(
         ),
         {"inventory_id": inventory["id"]},
     )
+    await session.execute(
+        text(
+            "UPDATE bookings SET status='expired', updated_at=now() "
+            "WHERE status='pending_payment' AND expires_at <= now()"
+        )
+    )
+    await session.execute(
+        text(
+            "UPDATE inventory_allocations a SET state='released' FROM bookings b "
+            "WHERE b.allocation_id=a.id AND b.status='expired' AND a.state='active'"
+        )
+    )
     conflict = await session.execute(
         text(
-            "SELECT 1 FROM inventory_holds "
-            "WHERE inventory_unit_id=:inventory_id AND status='active' AND expires_at > now() "
+            "SELECT 1 FROM inventory_allocations "
+            "WHERE inventory_unit_id=:inventory_id AND state='active' "
             "AND occupied_period && tstzrange(:starts_at, :ends_at, '[)') LIMIT 1"
         ),
         {
@@ -510,7 +523,7 @@ async def create_hold(
         raise ApiError(
             status_code=409,
             code="INVENTORY_HOLD_CONFLICT",
-            message="Another active hold overlaps the requested period.",
+            message="Another active allocation overlaps the requested period.",
         ) from None
 
     return HoldResponse(
