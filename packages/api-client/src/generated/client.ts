@@ -4,6 +4,36 @@ export type ActivateRoleRequest = {
   role: UserRole;
 };
 
+export type AvailabilityExceptionCreate = {
+  starts_at: string;
+  ends_at: string;
+  is_available: boolean;
+  reason?: string | null;
+};
+
+export type AvailabilityExceptionResponse = {
+  starts_at: string;
+  ends_at: string;
+  is_available: boolean;
+  reason?: string | null;
+  id: string;
+};
+
+export type AvailabilityResponse = {
+  inventory_unit_id: string;
+  available: boolean;
+};
+
+export type AvailabilityRuleInput = {
+  weekday: number;
+  start_local: string;
+  end_local: string;
+};
+
+export type AvailabilityRulesReplace = {
+  rules: Array<AvailabilityRuleInput>;
+};
+
 export type CompatibilityReasonResponse = {
   constraint: string;
   outcome: ConstraintOutcome;
@@ -19,6 +49,36 @@ export type CompatibilityResponse = {
 export type CompatibilityStatus = "compatible" | "incompatible" | "unknown";
 
 export type ConstraintOutcome = "exceeded" | "unknown_vehicle" | "unknown_listing";
+
+export type HoldCreate = {
+  inventory_unit_id: string;
+  starts_at: string;
+  ends_at: string;
+};
+
+export type HoldResponse = {
+  id: string;
+  inventory_unit_id: string;
+  starts_at: string;
+  ends_at: string;
+  expires_at: string;
+  status: HoldStatus;
+};
+
+export type HoldStatus = "active" | "released" | "expired";
+
+export type InventoryCreate = {
+  label: string;
+};
+
+export type InventoryResponse = {
+  id: string;
+  listing_id: string;
+  label: string;
+  status: InventoryStatus;
+};
+
+export type InventoryStatus = "active" | "disabled" | "archived";
 
 export type ListingState = "draft" | "submitted" | "under_review" | "approved" | "rejected" | "published" | "paused" | "archived";
 
@@ -187,6 +247,7 @@ export type PropertyCreate = {
   country_code: string;
   latitude: number;
   longitude: number;
+  timezone?: string;
 };
 
 export type PropertyResponse = {
@@ -202,6 +263,7 @@ export type PropertyResponse = {
   country_code: string;
   latitude: number;
   longitude: number;
+  timezone: string;
   status: string;
 };
 
@@ -218,6 +280,7 @@ export type PropertyUpdate = {
   country_code?: string | null;
   latitude?: number | null;
   longitude?: number | null;
+  timezone?: string | null;
 };
 
 export type ReadinessResponse = {
@@ -348,6 +411,30 @@ export class NomadGridApiClient {
     return this.request<MeResponse>("POST", "/v1/me/bootstrap", undefined, options);
   }
 
+  createMyHold(body: HoldCreate, options: ApiRequestOptions = {}): Promise<HoldResponse> {
+    return this.request<HoldResponse>("POST", "/v1/me/holds", body, options);
+  }
+
+  getMyHold(holdId: string, options: ApiRequestOptions = {}): Promise<HoldResponse> {
+    return this.request<HoldResponse>("GET", `/v1/me/holds/${encodeURIComponent(String(holdId))}`, undefined, options);
+  }
+
+  releaseMyHold(holdId: string, options: ApiRequestOptions = {}): Promise<void> {
+    return this.request<void>("DELETE", `/v1/me/holds/${encodeURIComponent(String(holdId))}`, undefined, options);
+  }
+
+  replaceMyInventoryAvailability(inventoryId: string, body: AvailabilityRulesReplace, options: ApiRequestOptions = {}): Promise<void> {
+    return this.request<void>("PUT", `/v1/me/inventory/${encodeURIComponent(String(inventoryId))}/availability`, body, options);
+  }
+
+  createMyAvailabilityException(inventoryId: string, body: AvailabilityExceptionCreate, options: ApiRequestOptions = {}): Promise<AvailabilityExceptionResponse> {
+    return this.request<AvailabilityExceptionResponse>("POST", `/v1/me/inventory/${encodeURIComponent(String(inventoryId))}/exceptions`, body, options);
+  }
+
+  deleteMyAvailabilityException(inventoryId: string, exceptionId: string, options: ApiRequestOptions = {}): Promise<void> {
+    return this.request<void>("DELETE", `/v1/me/inventory/${encodeURIComponent(String(inventoryId))}/exceptions/${encodeURIComponent(String(exceptionId))}`, undefined, options);
+  }
+
   listMyParkingListings(options: ApiRequestOptions = {}): Promise<Array<ParkingListingResponse>> {
     return this.request<Array<ParkingListingResponse>>("GET", "/v1/me/listings", undefined, options);
   }
@@ -358,6 +445,14 @@ export class NomadGridApiClient {
 
   updateMyParkingListing(listingId: string, body: ParkingListingUpdate, options: ApiRequestOptions = {}): Promise<ParkingListingResponse> {
     return this.request<ParkingListingResponse>("PATCH", `/v1/me/listings/${encodeURIComponent(String(listingId))}`, body, options);
+  }
+
+  listMyInventoryUnits(listingId: string, options: ApiRequestOptions = {}): Promise<Array<InventoryResponse>> {
+    return this.request<Array<InventoryResponse>>("GET", `/v1/me/listings/${encodeURIComponent(String(listingId))}/inventory`, undefined, options);
+  }
+
+  createMyInventoryUnit(listingId: string, body: InventoryCreate, options: ApiRequestOptions = {}): Promise<InventoryResponse> {
+    return this.request<InventoryResponse>("POST", `/v1/me/listings/${encodeURIComponent(String(listingId))}/inventory`, body, options);
   }
 
   registerMyListingMedia(listingId: string, body: MediaCreate, options: ApiRequestOptions = {}): Promise<MediaResponse> {
@@ -465,6 +560,16 @@ export class NomadGridApiClient {
 
   getPublicParkingListing(listingId: string, options: ApiRequestOptions = {}): Promise<ParkingSearchDetail> {
     return this.request<ParkingSearchDetail>("GET", `/v1/search/parking/${encodeURIComponent(String(listingId))}`, undefined, options);
+  }
+
+  getPublicParkingAvailability(listingId: string, startsAt: string, endsAt: string, options: ApiRequestOptions = {}): Promise<Array<AvailabilityResponse>> {
+    const path = `/v1/search/parking/${encodeURIComponent(String(listingId))}/availability`;
+    const query = new URLSearchParams();
+    query.set("starts_at", String(startsAt));
+    query.set("ends_at", String(endsAt));
+    const suffix = query.toString();
+    const requestPath = suffix ? `${path}?${suffix}` : path;
+    return this.request<Array<AvailabilityResponse>>("GET", requestPath, undefined, options);
   }
 
 }

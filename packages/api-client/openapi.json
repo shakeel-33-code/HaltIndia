@@ -13,6 +13,149 @@
         "title": "ActivateRoleRequest",
         "type": "object"
       },
+      "AvailabilityExceptionCreate": {
+        "properties": {
+          "ends_at": {
+            "format": "date-time",
+            "title": "Ends At",
+            "type": "string"
+          },
+          "is_available": {
+            "title": "Is Available",
+            "type": "boolean"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "maxLength": 240,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "starts_at": {
+            "format": "date-time",
+            "title": "Starts At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "starts_at",
+          "ends_at",
+          "is_available"
+        ],
+        "title": "AvailabilityExceptionCreate",
+        "type": "object"
+      },
+      "AvailabilityExceptionResponse": {
+        "properties": {
+          "ends_at": {
+            "format": "date-time",
+            "title": "Ends At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "is_available": {
+            "title": "Is Available",
+            "type": "boolean"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "maxLength": 240,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "starts_at": {
+            "format": "date-time",
+            "title": "Starts At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "starts_at",
+          "ends_at",
+          "is_available",
+          "id"
+        ],
+        "title": "AvailabilityExceptionResponse",
+        "type": "object"
+      },
+      "AvailabilityResponse": {
+        "properties": {
+          "available": {
+            "title": "Available",
+            "type": "boolean"
+          },
+          "inventory_unit_id": {
+            "format": "uuid",
+            "title": "Inventory Unit Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "inventory_unit_id",
+          "available"
+        ],
+        "title": "AvailabilityResponse",
+        "type": "object"
+      },
+      "AvailabilityRuleInput": {
+        "properties": {
+          "end_local": {
+            "format": "time",
+            "title": "End Local",
+            "type": "string"
+          },
+          "start_local": {
+            "format": "time",
+            "title": "Start Local",
+            "type": "string"
+          },
+          "weekday": {
+            "maximum": 6.0,
+            "minimum": 0.0,
+            "title": "Weekday",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "weekday",
+          "start_local",
+          "end_local"
+        ],
+        "title": "AvailabilityRuleInput",
+        "type": "object"
+      },
+      "AvailabilityRulesReplace": {
+        "properties": {
+          "rules": {
+            "items": {
+              "$ref": "#/components/schemas/AvailabilityRuleInput"
+            },
+            "maxItems": 28,
+            "title": "Rules",
+            "type": "array"
+          }
+        },
+        "required": [
+          "rules"
+        ],
+        "title": "AvailabilityRulesReplace",
+        "type": "object"
+      },
       "CompatibilityReasonResponse": {
         "properties": {
           "constraint": {
@@ -104,6 +247,136 @@
         },
         "title": "HTTPValidationError",
         "type": "object"
+      },
+      "HoldCreate": {
+        "properties": {
+          "ends_at": {
+            "format": "date-time",
+            "title": "Ends At",
+            "type": "string"
+          },
+          "inventory_unit_id": {
+            "format": "uuid",
+            "title": "Inventory Unit Id",
+            "type": "string"
+          },
+          "starts_at": {
+            "format": "date-time",
+            "title": "Starts At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "inventory_unit_id",
+          "starts_at",
+          "ends_at"
+        ],
+        "title": "HoldCreate",
+        "type": "object"
+      },
+      "HoldResponse": {
+        "properties": {
+          "ends_at": {
+            "format": "date-time",
+            "title": "Ends At",
+            "type": "string"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "inventory_unit_id": {
+            "format": "uuid",
+            "title": "Inventory Unit Id",
+            "type": "string"
+          },
+          "starts_at": {
+            "format": "date-time",
+            "title": "Starts At",
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/HoldStatus"
+          }
+        },
+        "required": [
+          "id",
+          "inventory_unit_id",
+          "starts_at",
+          "ends_at",
+          "expires_at",
+          "status"
+        ],
+        "title": "HoldResponse",
+        "type": "object"
+      },
+      "HoldStatus": {
+        "enum": [
+          "active",
+          "released",
+          "expired"
+        ],
+        "title": "HoldStatus",
+        "type": "string"
+      },
+      "InventoryCreate": {
+        "properties": {
+          "label": {
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "label"
+        ],
+        "title": "InventoryCreate",
+        "type": "object"
+      },
+      "InventoryResponse": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "listing_id": {
+            "format": "uuid",
+            "title": "Listing Id",
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/InventoryStatus"
+          }
+        },
+        "required": [
+          "id",
+          "listing_id",
+          "label",
+          "status"
+        ],
+        "title": "InventoryResponse",
+        "type": "object"
+      },
+      "InventoryStatus": {
+        "enum": [
+          "active",
+          "disabled",
+          "archived"
+        ],
+        "title": "InventoryStatus",
+        "type": "string"
       },
       "ListingState": {
         "enum": [
@@ -1209,6 +1482,13 @@
             "minLength": 2,
             "title": "Region",
             "type": "string"
+          },
+          "timezone": {
+            "default": "UTC",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Timezone",
+            "type": "string"
           }
         },
         "required": [
@@ -1298,6 +1578,10 @@
           "status": {
             "title": "Status",
             "type": "string"
+          },
+          "timezone": {
+            "title": "Timezone",
+            "type": "string"
           }
         },
         "required": [
@@ -1313,6 +1597,7 @@
           "country_code",
           "latitude",
           "longitude",
+          "timezone",
           "status"
         ],
         "title": "PropertyResponse",
@@ -1457,6 +1742,19 @@
               }
             ],
             "title": "Region"
+          },
+          "timezone": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Timezone"
           }
         },
         "title": "PropertyUpdate",
@@ -1951,7 +2249,7 @@
   "info": {
     "description": "Production-oriented API foundation for NomadGrid.",
     "title": "NomadGrid API",
-    "version": "0.4.0"
+    "version": "0.5.0"
   },
   "openapi": "3.1.0",
   "paths": {
@@ -2170,6 +2468,282 @@
         ]
       }
     },
+    "/v1/me/holds": {
+      "post": {
+        "operationId": "createMyHold",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Idempotency-Key",
+            "required": true,
+            "schema": {
+              "maxLength": 120,
+              "minLength": 8,
+              "title": "X-Idempotency-Key",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HoldCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HoldResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Hold",
+        "tags": [
+          "holds"
+        ]
+      }
+    },
+    "/v1/me/holds/{hold_id}": {
+      "delete": {
+        "operationId": "releaseMyHold",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "hold_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Hold Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Release Hold",
+        "tags": [
+          "holds"
+        ]
+      },
+      "get": {
+        "operationId": "getMyHold",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "hold_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Hold Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HoldResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Hold",
+        "tags": [
+          "holds"
+        ]
+      }
+    },
+    "/v1/me/inventory/{inventory_id}/availability": {
+      "put": {
+        "operationId": "replaceMyInventoryAvailability",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "inventory_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Inventory Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AvailabilityRulesReplace"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Replace Availability",
+        "tags": [
+          "inventory"
+        ]
+      }
+    },
+    "/v1/me/inventory/{inventory_id}/exceptions": {
+      "post": {
+        "operationId": "createMyAvailabilityException",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "inventory_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Inventory Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AvailabilityExceptionCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AvailabilityExceptionResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Exception",
+        "tags": [
+          "inventory"
+        ]
+      }
+    },
+    "/v1/me/inventory/{inventory_id}/exceptions/{exception_id}": {
+      "delete": {
+        "operationId": "deleteMyAvailabilityException",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "inventory_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Inventory Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "exception_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Exception Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Exception",
+        "tags": [
+          "inventory"
+        ]
+      }
+    },
     "/v1/me/listings": {
       "get": {
         "operationId": "listMyParkingListings",
@@ -2286,6 +2860,104 @@
         "summary": "Update Listing",
         "tags": [
           "listings"
+        ]
+      }
+    },
+    "/v1/me/listings/{listing_id}/inventory": {
+      "get": {
+        "operationId": "listMyInventoryUnits",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "listing_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Listing Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/InventoryResponse"
+                  },
+                  "title": "Response Listmyinventoryunits",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Inventory",
+        "tags": [
+          "inventory"
+        ]
+      },
+      "post": {
+        "operationId": "createMyInventoryUnit",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "listing_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Listing Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InventoryCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InventoryResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Inventory",
+        "tags": [
+          "inventory"
         ]
       }
     },
@@ -3291,6 +3963,73 @@
         "summary": "Get Public Listing",
         "tags": [
           "parking-search"
+        ]
+      }
+    },
+    "/v1/search/parking/{listing_id}/availability": {
+      "get": {
+        "operationId": "getPublicParkingAvailability",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "listing_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Listing Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "starts_at",
+            "required": true,
+            "schema": {
+              "format": "date-time",
+              "title": "Starts At",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "ends_at",
+            "required": true,
+            "schema": {
+              "format": "date-time",
+              "title": "Ends At",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AvailabilityResponse"
+                  },
+                  "title": "Response Getpublicparkingavailability",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Public Availability",
+        "tags": [
+          "parking-availability"
         ]
       }
     }

@@ -14,6 +14,7 @@ from nomadgrid.identity.auth import (
     UnconfiguredManagedAuthenticator,
 )
 from nomadgrid.identity.router import router as identity_router
+from nomadgrid.inventory.router import hold_router, host_router, public_router
 from nomadgrid.listings.router import admin_router as listing_admin_router
 from nomadgrid.listings.router import router as listings_router
 from nomadgrid.profiles.router import router as profiles_router
@@ -67,7 +68,7 @@ def create_app(authenticator: Authenticator | None = None) -> FastAPI:
 
     app = FastAPI(
         title="NomadGrid API",
-        version="0.4.0",
+        version="0.5.0",
         description="Production-oriented API foundation for NomadGrid.",
         lifespan=lifespan,
     )
@@ -76,7 +77,7 @@ def create_app(authenticator: Authenticator | None = None) -> FastAPI:
         CORSMiddleware,
         allow_origins=settings.cors_origins,
         allow_credentials=False,
-        allow_methods=["GET", "POST", "PATCH", "DELETE", "HEAD", "OPTIONS"],
+        allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"],
         allow_headers=[
             "Accept",
             "Authorization",
@@ -100,6 +101,9 @@ def create_app(authenticator: Authenticator | None = None) -> FastAPI:
     app.include_router(listing_admin_router)
     app.include_router(search_router)
     app.include_router(compatibility_router)
+    app.include_router(host_router)
+    app.include_router(public_router)
+    app.include_router(hold_router)
 
     @app.get("/v1/meta", response_model=MetaResponse, tags=["meta"], operation_id="getMeta")
     async def meta() -> MetaResponse:

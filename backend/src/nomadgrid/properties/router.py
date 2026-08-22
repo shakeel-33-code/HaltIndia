@@ -2,9 +2,10 @@ from __future__ import annotations
 
 from enum import StrEnum
 from uuid import UUID, uuid4
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from fastapi import APIRouter
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import text
 
 from nomadgrid.identity.dependencies import CurrentUserDep, SessionDep
@@ -23,6 +24,14 @@ class PropertyType(StrEnum):
     OTHER = "other"
 
 
+def _validate_timezone(value: str) -> str:
+    try:
+        ZoneInfo(value)
+    except ZoneInfoNotFoundError:
+        raise ValueError("timezone must be a valid IANA timezone name") from None
+    return value
+
+
 class PropertyCreate(BaseModel):
     name: str = Field(min_length=2, max_length=120)
     property_type: PropertyType
@@ -35,6 +44,9 @@ class PropertyCreate(BaseModel):
     country_code: str = Field(min_length=2, max_length=2)
     latitude: float = Field(ge=-90, le=90)
     longitude: float = Field(ge=-180, le=180)
+    timezone: str = Field(default="UTC", min_length=1, max_length=64)
+
+    _timezone_validator = field_validator("timezone")(_validate_timezone)
 
 
 class PropertyUpdate(BaseModel):
@@ -48,6 +60,11 @@ class PropertyUpdate(BaseModel):
     country_code: str | None = Field(default=None, min_length=2, max_length=2)
     latitude: float | None = Field(default=None, ge=-90, le=90)
     longitude: float | None = Field(default=None, ge=-180, le=180)
+    timezone: str | None = Field(default=None, min_length=1, max_length=64)
+
+    _timezone_validator = field_validator("timezone")(
+        lambda value: _validate_timezone(value) if value is not None else value
+    )
 
 
 class PropertyResponse(BaseModel):
@@ -63,6 +80,7 @@ class PropertyResponse(BaseModel):
     country_code: str
     latitude: float
     longitude: float
+    timezone: str
     status: str
 
 
@@ -76,7 +94,7 @@ async def _load_property(session: SessionDep, user_id: UUID, property_id: UUID) 
         text(
             "SELECT id, name, property_type, address_line1, address_line2, locality, city, region, "
             "postal_code, country_code, ST_Y(location::geometry) AS latitude, "
-            "ST_X(location::geometry) AS longitude, status FROM properties "
+            "ST_X(location::geometry) AS longitude, timezone, status FROM properties "
             "WHERE id = :id AND owner_user_id = :user_id AND status <> 'archived'"
         ),
         {"id": property_id, "user_id": user_id},
@@ -96,7 +114,7 @@ async def list_properties(
         text(
             "SELECT id, name, property_type, address_line1, address_line2, locality, city, region, "
             "postal_code, country_code, ST_Y(location::geometry) AS latitude, "
-            "ST_X(location::geometry) AS longitude, status FROM properties "
+            "ST_X(location::geometry) AS longitude, timezone, status FROM properties "
             "WHERE owner_user_id = :user_id AND status <> 'archived' ORDER BY created_at, id"
         ),
         {"user_id": current_user.id},
@@ -116,10 +134,11 @@ async def create_property(
     await session.execute(
         text(
             "INSERT INTO properties (id, owner_user_id, name, property_type, address_line1, "
-            "address_line2, locality, city, region, postal_code, country_code, location, status) "
+            "address_line2, locality, city, region, postal_code, country_code, "
+            "location, timezone, status) "
             "VALUES (:id, :owner_user_id, :name, :property_type, :address_line1, :address_line2, "
             ":locality, :city, :region, :postal_code, :country_code, "
-            "ST_SetSRID(ST_MakePoint(:longitude, :latitude), 4326)::geography, 'active')"
+            "ST_SetSRID(ST_MakePoint(:longitude, :latitude), 4326)::geography, :timezone, 'active')"
         ),
         {
             "id": property_id,
