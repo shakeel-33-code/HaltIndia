@@ -3,7 +3,7 @@ from __future__ import annotations
 from enum import StrEnum
 from uuid import UUID, uuid4
 
-from fastapi import APIRouter, Response, status
+from fastapi import APIRouter
 from pydantic import BaseModel, Field
 from sqlalchemy import text
 
@@ -14,6 +14,13 @@ from nomadgrid.shared.errors import ApiError
 
 router = APIRouter(prefix="/v1/me", tags=["listings"])
 admin_router = APIRouter(prefix="/v1/admin/listings", tags=["admin-listings"])
+
+_LISTING_SELECT = (
+    "SELECT l.id, l.property_id, l.title, l.description, l.parking_type, l.state, "
+    "l.verification_state, l.max_height_cm, l.max_width_cm, l.max_length_cm, "
+    "l.max_weight_kg, l.gate_width_cm, l.covered, l.paved, l.lighting, l.cctv, "
+    "l.ev_charging, l.access_24h, l.access_instructions FROM parking_listings l "
+)
 
 
 class ParkingType(StrEnum):
@@ -93,7 +100,6 @@ class ParkingListingResponse(BaseModel):
 
 
 class MediaCreate(BaseModel):
-    storage_key: str = Field(min_length=3, max_length=500)
     mime_type: str = Field(pattern=r"^image/(jpeg|png|webp)$", max_length=80)
     size_bytes: int = Field(gt=0, le=15_000_000)
     purpose: str = Field(default="listing_photo", max_length=40)
@@ -120,9 +126,12 @@ def _require_host(current_user: CurrentUserDep) -> None:
 
 
 def _require_reviewer(current_user: CurrentUserDep) -> None:
-    if not current_user.roles.intersection({UserRole.MODERATOR, UserRole.ADMIN}):
+    allowed = {UserRole.MODERATOR, UserRole.ADMIN}
+    if not current_user.roles.intersection(allowed):
         raise ApiError(
-            status_code=403, code="ADMIN_REVIEW_REQUIRED", message="Reviewer role required."
+            status_code=403,
+            code="ADMIN_REVIEW_REQUIRED",
+            message="Reviewer role required.",
         )
 
 
@@ -138,17 +147,11 @@ async def _owned_property(session: SessionDep, user_id: UUID, property_id: UUID)
 async def _load_listing(
     session: SessionDep, user_id: UUID, listing_id: UUID
 ) -> ParkingListingResponse:
-    result = await session.execute(
-        text(
-            "SELECT l.id, l.property_id, l.title, l.description, l.parking_type, l.state, "
-            "l.verification_state, l.max_height_cm, l.max_width_cm, l.max_length_cm, "
-            "l.max_weight_kg, l.gate_width_cm, l.covered, l.paved, l.lighting, l.cctv, "
-            "l.ev_charging, l.access_24h, l.access_instructions FROM parking_listings l "
-            "JOIN properties p ON p.id=l.property_id WHERE l.id=:id AND p.owner_user_id=:uid "
-            "AND l.state <> 'archived'"
-        ),
-        {"id": listing_id, "uid": user_id},
+    query = _LISTING_SELECT + (
+        "JOIN properties p ON p.id=l.property_id "
+        "WHERE l.id=:id AND p.owner_user_id=:uid AND l.state <> 'archived'"
     )
+    result = await session.execute(text(query), {"id": listing_id, "uid": user_id})
     row = result.mappings().one_or_none()
     if row is None:
         raise ApiError(status_code=404, code="LISTING_NOT_FOUND", message="Listing not found.")
@@ -170,15 +173,18 @@ async def create_listing(
     _require_host(current_user)
     await _owned_property(session, current_user.id, property_id)
     listing_id = uuid4()
+    insert_sql = (
+        "INSERT INTO parking_listings ("
+        "id, property_id, title, description, parking_type, state, verification_state, "
+        "max_height_cm, max_width_cm, max_length_cm, max_weight_kg, gate_width_cm, "
+        "covered, paved, lighting, cctv, ev_charging, access_24h, access_instructions"
+        ") VALUES ("
+        ":id, :property_id, :title, :description, :parking_type, 'draft', 'unverified', "
+        ":max_height_cm, :max_width_cm, :max_length_cm, :max_weight_kg, :gate_width_cm, "
+        ":covered, :paved, :lighting, :cctv, :ev_charging, :access_24h, :access_instructions)"
+    )
     await session.execute(
-        text(
-            "INSERT INTO parking_listings (id, property_id, title, description, parking_type, state, "
-            "verification_state, max_height_cm, max_width_cm, max_length_cm, max_weight_kg, gate_width_cm, "
-            "covered, paved, lighting, cctv, ev_charging, access_24h, access_instructions) VALUES "
-            "(:id, :property_id, :title, :description, :parking_type, 'draft', 'unverified', :max_height_cm, "
-            ":max_width_cm, :max_length_cm, :max_weight_kg, :gate_width_cm, :covered, :paved, :lighting, "
-            ":cctv, :ev_charging, :access_24h, :access_instructions)"
-        ),
+        text(insert_sql),
         {"id": listing_id, "property_id": property_id, **payload.model_dump()},
     )
     await append_audit_record(
@@ -194,22 +200,20 @@ async def create_listing(
 
 
 @router.get(
-    "/listings", response_model=list[ParkingListingResponse], operation_id="listMyParkingListings"
+    "/listings",
+    response_model=list[ParkingListingResponse],
+    operation_id="listMyParkingListings",
 )
 async def list_listings(
     session: SessionDep, current_user: CurrentUserDep
 ) -> list[ParkingListingResponse]:
     _require_host(current_user)
-    result = await session.execute(
-        text(
-            "SELECT l.id, l.property_id, l.title, l.description, l.parking_type, l.state, l.verification_state, "
-            "l.max_height_cm, l.max_width_cm, l.max_length_cm, l.max_weight_kg, l.gate_width_cm, l.covered, "
-            "l.paved, l.lighting, l.cctv, l.ev_charging, l.access_24h, l.access_instructions "
-            "FROM parking_listings l JOIN properties p ON p.id=l.property_id "
-            "WHERE p.owner_user_id=:uid AND l.state <> 'archived' ORDER BY l.created_at, l.id"
-        ),
-        {"uid": current_user.id},
+    query = _LISTING_SELECT + (
+        "JOIN properties p ON p.id=l.property_id "
+        "WHERE p.owner_user_id=:uid AND l.state <> 'archived' "
+        "ORDER BY l.created_at, l.id"
     )
+    result = await session.execute(text(query), {"uid": current_user.id})
     return [ParkingListingResponse(**dict(row)) for row in result.mappings().all()]
 
 
@@ -238,7 +242,8 @@ async def update_listing(
 ) -> ParkingListingResponse:
     _require_host(current_user)
     listing = await _load_listing(session, current_user.id, listing_id)
-    if listing.state not in {ListingState.DRAFT, ListingState.REJECTED, ListingState.PAUSED}:
+    editable_states = {ListingState.DRAFT, ListingState.REJECTED, ListingState.PAUSED}
+    if listing.state not in editable_states:
         raise ApiError(
             status_code=409,
             code="LISTING_NOT_EDITABLE",
@@ -303,13 +308,38 @@ async def submit_listing(
     listing_id: UUID, session: SessionDep, current_user: CurrentUserDep
 ) -> ParkingListingResponse:
     _require_host(current_user)
-    return await _transition(
-        session,
-        current_user,
-        listing_id,
-        {ListingState.DRAFT, ListingState.REJECTED},
-        ListingState.SUBMITTED,
+    listing = await _load_listing(session, current_user.id, listing_id)
+    if listing.state not in {ListingState.DRAFT, ListingState.REJECTED}:
+        raise ApiError(
+            status_code=409,
+            code="LISTING_STATE_CONFLICT",
+            message="Invalid listing state transition.",
+        )
+    await session.execute(
+        text(
+            "UPDATE parking_listings SET state='submitted', verification_state='pending', "
+            "updated_at=now() WHERE id=:id"
+        ),
+        {"id": listing_id},
     )
+    await session.execute(
+        text(
+            "INSERT INTO verification_cases "
+            "(id, listing_id, reviewer_user_id, state, reason) "
+            "VALUES (:id, :listing_id, NULL, 'pending', NULL)"
+        ),
+        {"id": uuid4(), "listing_id": listing_id},
+    )
+    await append_audit_record(
+        session,
+        actor_user_id=current_user.id,
+        subject_user_id=current_user.id,
+        action="listing.submitted",
+        target_type="parking_listing",
+        target_id=listing_id,
+    )
+    await session.commit()
+    return await _load_listing(session, current_user.id, listing_id)
 
 
 @router.post(
@@ -340,7 +370,11 @@ async def pause_listing(
 ) -> ParkingListingResponse:
     _require_host(current_user)
     return await _transition(
-        session, current_user, listing_id, {ListingState.PUBLISHED}, ListingState.PAUSED
+        session,
+        current_user,
+        listing_id,
+        {ListingState.PUBLISHED},
+        ListingState.PAUSED,
     )
 
 
@@ -351,19 +385,32 @@ async def pause_listing(
     operation_id="registerMyListingMedia",
 )
 async def register_media(
-    listing_id: UUID, payload: MediaCreate, session: SessionDep, current_user: CurrentUserDep
+    listing_id: UUID,
+    payload: MediaCreate,
+    session: SessionDep,
+    current_user: CurrentUserDep,
 ) -> MediaResponse:
     _require_host(current_user)
     await _load_listing(session, current_user.id, listing_id)
     media_id = uuid4()
+    extension = {"image/jpeg": "jpg", "image/png": "png", "image/webp": "webp"}[
+        payload.mime_type
+    ]
+    storage_key = f"listings/{listing_id}/{media_id}.{extension}"
+    insert_sql = (
+        "INSERT INTO listing_media "
+        "(id, listing_id, owner_user_id, storage_key, mime_type, size_bytes, purpose, "
+        "sort_order, state) VALUES "
+        "(:id, :listing_id, :owner_user_id, :storage_key, :mime_type, :size_bytes, "
+        ":purpose, :sort_order, 'registered')"
+    )
     await session.execute(
-        text(
-            "INSERT INTO listing_media (id, listing_id, owner_user_id, storage_key, mime_type, size_bytes, purpose, sort_order, state) VALUES (:id,:listing_id,:owner_user_id,:storage_key,:mime_type,:size_bytes,:purpose,:sort_order,'registered')"
-        ),
+        text(insert_sql),
         {
             "id": media_id,
             "listing_id": listing_id,
             "owner_user_id": current_user.id,
+            "storage_key": storage_key,
             **payload.model_dump(),
         },
     )
@@ -376,7 +423,12 @@ async def register_media(
         target_id=media_id,
     )
     await session.commit()
-    return MediaResponse(id=media_id, state="registered", **payload.model_dump())
+    return MediaResponse(
+        id=media_id,
+        storage_key=storage_key,
+        state="registered",
+        **payload.model_dump(),
+    )
 
 
 @admin_router.get(
@@ -388,11 +440,10 @@ async def review_queue(
     session: SessionDep, current_user: CurrentUserDep
 ) -> list[ParkingListingResponse]:
     _require_reviewer(current_user)
-    result = await session.execute(
-        text(
-            "SELECT l.id, l.property_id, l.title, l.description, l.parking_type, l.state, l.verification_state, l.max_height_cm, l.max_width_cm, l.max_length_cm, l.max_weight_kg, l.gate_width_cm, l.covered, l.paved, l.lighting, l.cctv, l.ev_charging, l.access_24h, l.access_instructions FROM parking_listings l WHERE l.state IN ('submitted','under_review') ORDER BY l.created_at, l.id"
-        )
+    query = _LISTING_SELECT + (
+        "WHERE l.state IN ('submitted','under_review') ORDER BY l.created_at, l.id"
     )
+    result = await session.execute(text(query))
     return [ParkingListingResponse(**dict(row)) for row in result.mappings().all()]
 
 
@@ -406,7 +457,9 @@ async def _review(
     _require_reviewer(current_user)
     result = await session.execute(
         text(
-            "SELECT p.owner_user_id FROM parking_listings l JOIN properties p ON p.id=l.property_id WHERE l.id=:id AND l.state IN ('submitted','under_review')"
+            "SELECT p.owner_user_id FROM parking_listings l "
+            "JOIN properties p ON p.id=l.property_id "
+            "WHERE l.id=:id AND l.state IN ('submitted','under_review')"
         ),
         {"id": listing_id},
     )
@@ -418,22 +471,24 @@ async def _review(
             message="Reviewable listing not found.",
         )
     state = "approved" if approved else "rejected"
-    verification = "approved" if approved else "rejected"
     await session.execute(
         text(
-            "UPDATE parking_listings SET state=:state, verification_state=:verification, updated_at=now() WHERE id=:id"
+            "UPDATE parking_listings SET state=:state, verification_state=:state, "
+            "updated_at=now() WHERE id=:id"
         ),
-        {"state": state, "verification": verification, "id": listing_id},
+        {"state": state, "id": listing_id},
     )
     await session.execute(
         text(
-            "INSERT INTO verification_cases (id, listing_id, reviewer_user_id, state, reason) VALUES (:id,:listing_id,:reviewer,:state,:reason)"
+            "INSERT INTO verification_cases "
+            "(id, listing_id, reviewer_user_id, state, reason) "
+            "VALUES (:id, :listing_id, :reviewer, :state, :reason)"
         ),
         {
             "id": uuid4(),
             "listing_id": listing_id,
             "reviewer": current_user.id,
-            "state": verification,
+            "state": state,
             "reason": reason,
         },
     )
@@ -455,7 +510,10 @@ async def _review(
     operation_id="approveParkingListing",
 )
 async def approve_listing(
-    listing_id: UUID, payload: ReviewDecision, session: SessionDep, current_user: CurrentUserDep
+    listing_id: UUID,
+    payload: ReviewDecision,
+    session: SessionDep,
+    current_user: CurrentUserDep,
 ) -> ParkingListingResponse:
     return await _review(session, current_user, listing_id, True, payload.reason)
 
@@ -466,6 +524,9 @@ async def approve_listing(
     operation_id="rejectParkingListing",
 )
 async def reject_listing(
-    listing_id: UUID, payload: ReviewDecision, session: SessionDep, current_user: CurrentUserDep
+    listing_id: UUID,
+    payload: ReviewDecision,
+    session: SessionDep,
+    current_user: CurrentUserDep,
 ) -> ParkingListingResponse:
     return await _review(session, current_user, listing_id, False, payload.reason)
