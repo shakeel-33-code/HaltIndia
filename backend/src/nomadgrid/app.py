@@ -39,7 +39,9 @@ def _default_authenticator() -> Authenticator:
     settings = get_settings()
     if settings.auth_mode.lower() == "development":
         if not settings.is_nonproduction:
-            raise RuntimeError("Development authentication cannot run outside non-production environments")
+            raise RuntimeError(
+                "Development authentication cannot run outside non-production environments"
+            )
         return DevelopmentHeaderAuthenticator()
     return UnconfiguredManagedAuthenticator()
 
