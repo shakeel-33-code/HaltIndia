@@ -1,8 +1,10 @@
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import datetime
 from enum import StrEnum
+from typing import cast
 from uuid import UUID
 from zoneinfo import ZoneInfo
 
@@ -60,21 +62,24 @@ def calculate_stay_nights(*, starts_at: datetime, ends_at: datetime, timezone_na
     return max(1, nights)
 
 
-def _snapshot(row: object) -> BookingPriceSnapshotData:
-    values = dict(row)  # type: ignore[arg-type]
-    resource_id = values.get("resource_id") or values.get("listing_id")
-    resource_type = values.get("resource_type") or "parking"
+def _snapshot(row: Mapping[str, object]) -> BookingPriceSnapshotData:
+    resource_id = row.get("resource_id") or row.get("listing_id")
+    if not isinstance(resource_id, UUID):
+        raise ValueError("Booking price snapshot is missing a resource identifier")
+    listing_value = row.get("listing_id")
+    listing_id = cast(UUID, listing_value) if listing_value is not None else None
+    resource_type = row.get("resource_type") or "parking"
     return BookingPriceSnapshotData(
-        booking_id=values["booking_id"],
+        booking_id=cast(UUID, row["booking_id"]),
         resource_id=resource_id,
         resource_type=str(resource_type),
-        listing_id=values.get("listing_id"),
-        currency=str(values["currency"]),
-        billing_unit=BillingUnit(values["billing_unit"]),
-        unit_price_minor=int(values["unit_price_minor"]),
-        billable_units=int(values["billable_units"]),
-        subtotal_minor=int(values["subtotal_minor"]),
-        total_minor=int(values["total_minor"]),
+        listing_id=listing_id,
+        currency=str(row["currency"]),
+        billing_unit=BillingUnit(str(row["billing_unit"])),
+        unit_price_minor=int(cast(int, row["unit_price_minor"])),
+        billable_units=int(cast(int, row["billable_units"])),
+        subtotal_minor=int(cast(int, row["subtotal_minor"])),
+        total_minor=int(cast(int, row["total_minor"])),
     )
 
 
