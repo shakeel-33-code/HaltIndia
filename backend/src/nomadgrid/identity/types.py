@@ -3,7 +3,7 @@ from __future__ import annotations
 from enum import StrEnum
 from uuid import UUID
 
-from pydantic import BaseModel, EmailStr
+from pydantic import BaseModel
 
 
 class UserRole(StrEnum):
@@ -17,5 +17,5 @@ class UserRole(StrEnum):
 
 class CurrentUser(BaseModel):
     id: UUID
-    email: EmailStr | None
+    email: str | None
     roles: frozenset[UserRole]
