@@ -45,53 +45,63 @@ async def resolve_current_user(session: AsyncSession, principal: AuthPrincipal) 
 
 
 async def bootstrap_user(session: AsyncSession, principal: AuthPrincipal) -> CurrentUser:
-    result = await session.execute(
-        text(
-            "SELECT id, email, status FROM users "
-            "WHERE auth_issuer = :issuer AND auth_subject = :subject FOR UPDATE"
-        ),
-        {"issuer": principal.issuer, "subject": principal.subject},
-    )
-    row = result.mappings().one_or_none()
-    if row is not None:
-        user_id = UUID(str(row["id"]))
-        if principal.email is not None and principal.email != row["email"]:
-            await session.execute(
-                text("UPDATE users SET email = :email, updated_at = now() WHERE id = :id"),
-                {"email": principal.email, "id": user_id},
-            )
-        await session.commit()
-        return await resolve_current_user(session, principal)
-
-    user_id = uuid4()
-    await session.execute(
+    proposed_id = uuid4()
+    inserted = await session.execute(
         text(
             "INSERT INTO users (id, auth_issuer, auth_subject, email, status) "
-            "VALUES (:id, :issuer, :subject, :email, 'active')"
+            "VALUES (:id, :issuer, :subject, :email, 'active') "
+            "ON CONFLICT (auth_issuer, auth_subject) DO NOTHING RETURNING id"
         ),
         {
-            "id": user_id,
+            "id": proposed_id,
             "issuer": principal.issuer,
             "subject": principal.subject,
             "email": principal.email,
         },
     )
+    created_id = inserted.scalar_one_or_none()
+    created = created_id is not None
+
+    if created:
+        user_id = UUID(str(created_id))
+    else:
+        existing = await session.execute(
+            text(
+                "SELECT id FROM users "
+                "WHERE auth_issuer = :issuer AND auth_subject = :subject"
+            ),
+            {"issuer": principal.issuer, "subject": principal.subject},
+        )
+        user_id = UUID(str(existing.scalar_one()))
+        if principal.email is not None:
+            await session.execute(
+                text("UPDATE users SET email = :email, updated_at = now() WHERE id = :id"),
+                {"email": principal.email, "id": user_id},
+            )
+
     await session.execute(
-        text("INSERT INTO user_roles (user_id, role) VALUES (:user_id, 'traveller')"),
+        text(
+            "INSERT INTO user_roles (user_id, role) VALUES (:user_id, 'traveller') "
+            "ON CONFLICT (user_id, role) DO NOTHING"
+        ),
         {"user_id": user_id},
     )
     await session.execute(
-        text("INSERT INTO profiles (user_id, onboarding_state) VALUES (:user_id, 'started')"),
+        text(
+            "INSERT INTO profiles (user_id, onboarding_state) VALUES (:user_id, 'started') "
+            "ON CONFLICT (user_id) DO NOTHING"
+        ),
         {"user_id": user_id},
     )
-    await append_audit_record(
-        session,
-        actor_user_id=user_id,
-        subject_user_id=user_id,
-        action="identity.user_bootstrapped",
-        target_type="user",
-        target_id=user_id,
-    )
+    if created:
+        await append_audit_record(
+            session,
+            actor_user_id=user_id,
+            subject_user_id=user_id,
+            action="identity.user_bootstrapped",
+            target_type="user",
+            target_id=user_id,
+        )
     await session.commit()
     return await resolve_current_user(session, principal)
 
@@ -107,22 +117,23 @@ async def activate_role(
             code="ROLE_ACTIVATION_NOT_ALLOWED",
             message="This role cannot be self-activated.",
         )
-    await session.execute(
+    inserted = await session.execute(
         text(
             "INSERT INTO user_roles (user_id, role) VALUES (:user_id, :role) "
-            "ON CONFLICT (user_id, role) DO NOTHING"
+            "ON CONFLICT (user_id, role) DO NOTHING RETURNING role"
         ),
         {"user_id": current_user.id, "role": role.value},
     )
-    await append_audit_record(
-        session,
-        actor_user_id=current_user.id,
-        subject_user_id=current_user.id,
-        action="identity.role_activated",
-        target_type="user",
-        target_id=current_user.id,
-        metadata={"role": role.value},
-    )
+    if inserted.scalar_one_or_none() is not None:
+        await append_audit_record(
+            session,
+            actor_user_id=current_user.id,
+            subject_user_id=current_user.id,
+            action="identity.role_activated",
+            target_type="user",
+            target_id=current_user.id,
+            metadata={"role": role.value},
+        )
     await session.commit()
     return CurrentUser(
         id=current_user.id,
