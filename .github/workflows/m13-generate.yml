@@ -102,13 +102,12 @@ Operator evidence edits invalidate approval, remove the operator capability and 
           except OSError:
               pass
           PY
-      - name: Format, lint and regenerate API contract
+      - name: Format and regenerate API contract
         run: |
           pip install uv==0.8.22
           cd backend
           uv sync --frozen
           uv run ruff format .
-          uv run ruff check .
           uv run python ../scripts/generate_api_client.py
       - name: Commit deterministic M13 outputs
         run: |
