@@ -27,6 +27,14 @@ class Settings(BaseSettings):
     database_pool_timeout: int = Field(default=10, alias="DATABASE_POOL_TIMEOUT", ge=1, le=120)
     log_level: str = Field(default="INFO", alias="LOG_LEVEL")
     auth_mode: str = Field(default="managed", alias="AUTH_MODE")
+    payment_provider: str = Field(default="fake", alias="PAYMENT_PROVIDER")
+    fake_payment_secret: str = Field(
+        default="local-fake-payment-secret",
+        alias="FAKE_PAYMENT_SECRET",
+    )
+    razorpay_key_id: str | None = Field(default=None, alias="RAZORPAY_KEY_ID")
+    razorpay_key_secret: str | None = Field(default=None, alias="RAZORPAY_KEY_SECRET")
+    razorpay_webhook_secret: str | None = Field(default=None, alias="RAZORPAY_WEBHOOK_SECRET")
 
     @property
     def cors_origins(self) -> list[str]:
