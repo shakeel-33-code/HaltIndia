@@ -1,3 +1,4 @@
+# One-shot workflow: removes itself after committing deterministic outputs.
 name: M12 one-shot artifact generation
 
 on:
