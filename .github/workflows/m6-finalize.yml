@@ -1,8 +1,7 @@
 name: Milestone 6 finalizer
 
 on:
-  push:
-    branches: [milestone/6-booking-engine]
+  pull_request:
 
 permissions:
   contents: write
