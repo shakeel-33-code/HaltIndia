@@ -4,17 +4,28 @@
 
 Prefer MIT, BSD-2-Clause, BSD-3-Clause, and Apache-2.0. Unknown-license code is not copied. AGPL/GPL/FSL/source-available/restrictive code requires explicit approval before entering the proprietary core.
 
-## Milestone 0 runtime/tool dependencies
+## Runtime and build dependencies in the repository
+
+The entries below are dependencies or external runtimes, not copied third-party source. Exact transitive package versions are captured by `backend/uv.lock` and `pnpm-lock.yaml`.
 
 | Project | Version/reference | License posture | NomadGrid use | Code copied? |
 | --- | --- | --- | --- | --- |
-| PostgreSQL | 18 image line | PostgreSQL License | local authoritative DB runtime | No |
-| PostGIS | 3.6 image line | GPL-2.0-or-later project components; used as external database extension/runtime, not copied into proprietary source | geospatial database extension | No |
-| Valkey | 9.1.1 | BSD-3-Clause | local ephemeral cache/coordination/broker | No |
+| PostgreSQL | 18 image line | PostgreSQL License | authoritative DB runtime | No |
+| PostGIS | 3.6 image line | GPL-2.0-or-later project components; external database extension/runtime, not copied into proprietary source | geospatial database extension | No |
+| Valkey | 9.1.1 | BSD-3-Clause | ephemeral cache/coordination/broker | No |
+| FastAPI | locked in `backend/uv.lock` | MIT | API framework | No |
+| SQLAlchemy | locked in `backend/uv.lock` | MIT | persistence toolkit | No |
+| Alembic | locked in `backend/uv.lock` | MIT | schema migration tooling | No |
+| Pydantic / pydantic-settings | locked in `backend/uv.lock` | MIT | validation/configuration | No |
+| Next.js | 16.3.0 | MIT | web framework | No |
+| React | 19.2.3 | MIT | web UI runtime | No |
+| Tailwind CSS | locked in `pnpm-lock.yaml` | MIT | styling framework | No |
+| Playwright | 1.62.1 | Apache-2.0 | browser smoke/accessibility tests | No |
+| Vitest | locked in `pnpm-lock.yaml` | MIT | component/unit tests | No |
 | Docker PostGIS image | `postgis/postgis:18-3.6-alpine` | upstream image/project notices apply | local DB container | No |
-| GitHub Actions checkout/setup-python | workflow action major tags | upstream licenses apply | CI bootstrap | No |
+| GitHub Actions checkout/setup-python/setup-node | workflow action major tags | upstream licenses apply | CI bootstrap | No |
 
-## Engineering references — no copied code in Milestone 0
+## Engineering references — no copied code through Milestone 1
 
 | Repository | Role | License / restriction note |
 | --- | --- | --- |
@@ -29,4 +40,4 @@ Prefer MIT, BSD-2-Clause, BSD-3-Clause, and Apache-2.0. Unknown-license code is 
 | pretix | operational concept reference only | AGPL + additional terms; do not copy by default |
 | Saleor Storefront | concept reference only | FSL terms; license review required |
 
-For every future copied component, record exact commit/tag, paths/patterns copied, modifications, and notice obligations before merge.
+No shadcn/ui source component has been copied yet. When source-owned components are introduced, this inventory must record exact upstream version/commit, file paths, modifications and notice obligations before merge.
