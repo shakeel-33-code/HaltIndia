@@ -104,3 +104,92 @@ Python 3.13.5, Node 22.16.0 and uv 0.10.0 were available. pnpm and Docker were n
 - Production OpenTelemetry exporters and Sentry-equivalent error tracking are not wired yet; structured logs and correlation primitives exist.
 - GitHub Actions currently use upstream major-version action tags; immutable SHA pinning remains a hardening item before production launch.
 - No external maps, payment, KYC, email, SMS or push provider is integrated in this milestone.
+
+## 2026-08-22 — Milestone 2 identity, profiles and vehicles
+
+### Approved scope
+
+Managed-auth architecture without a custom authentication protocol, one canonical user with multiple roles, traveller/host profile foundations, vehicle profiles, audit records, migration `0002`, ownership authorization primitives, versioned REST APIs, generated TypeScript client coverage, and integration tests. Properties/listings, KYC, maps, bookings and payments remain outside this milestone.
+
+### Implementation
+
+- Added a provider-neutral `Authenticator` port resolving requests to `AuthPrincipal(issuer, subject, email)` while keeping identity-provider SDK/payload details outside domain code.
+- Added a fail-closed production default: requests requiring identity return `AUTH_PROVIDER_NOT_CONFIGURED` until a managed provider adapter is supplied.
+- Added a header-based development authenticator only for local/test/development environments; application startup refuses this mode outside non-production.
+- Added canonical `users` identity mapping keyed uniquely by `(auth_issuer, auth_subject)` and concurrency-safe first-login bootstrap using PostgreSQL `ON CONFLICT`.
+- Added separate `user_roles` storage so one account can simultaneously be traveller and host; only traveller/host are self-activatable in this milestone.
+- Added one-to-one profile storage and profile onboarding state.
+- Added user-owned vehicle profiles with compatibility-critical dimensions and database constraints.
+- Minimized registration data to country plus a short suffix; full vehicle registration numbers/documents are intentionally not retained.
+- Added append-oriented audit records for user bootstrap, role activation, profile updates and vehicle lifecycle events without logging sensitive payloads.
+- Added request-scoped async SQLAlchemy sessions and stable `ApiError` handling for expected domain/auth failures.
+- Added `/v1/me/bootstrap`, `/v1/me`, `/v1/me/roles`, `/v1/me/profile`, and owned vehicle CRUD/archive APIs.
+- Added cross-user ownership isolation: another user's vehicle is returned as `VEHICLE_NOT_FOUND`, avoiding resource-existence disclosure.
+- Added Alembic revision `0002` for users, roles, profiles, vehicles and audit records, with FK ownership, checks and indexes.
+- Expanded the in-repository OpenAPI generator from GET-only operations to GET/POST/PATCH/DELETE, JSON bodies, path parameters, typed enum unions, 204 responses, caller-provided headers/signals and structured `NomadGridApiError` responses.
+- Regenerated and committed OpenAPI + TypeScript client output. The final CI workflow is read-only again and rejects contract drift.
+- Added ADR-0015 through ADR-0017 plus database, threat-model, domain-boundary, local-development, API-client, API app and OSS documentation updates.
+
+### Integration behavior covered
+
+`backend/tests/test_identity_integration.py` exercises:
+
+- first bootstrap creates one traveller identity;
+- repeated bootstrap is idempotent and preserves the same NomadGrid user ID;
+- the same account can activate host without creating a duplicate user;
+- profile updates persist and advance onboarding state;
+- vehicle creation stores physical compatibility data;
+- a different authenticated user cannot read another user's vehicle;
+- the owner can read/archive a vehicle and archived vehicles disappear from active APIs;
+- managed authentication fails closed when no production provider adapter is configured.
+
+Database CI also executes the existing PostGIS readiness integration test, migrates an empty database to `head`, downgrades from `0002` to `0001`, and upgrades again.
+
+### Failures discovered and corrected during implementation
+
+- Ruff exposed formatting/import-order violations in newly added modules. Source formatting/import boundaries were corrected; Ruff rules were not weakened.
+- The original generated client supported only GET endpoints and therefore could not satisfy Milestone 2 profile/vehicle mutations. The generator was intentionally extended rather than manually maintaining duplicate TypeScript models/methods.
+- The first path-parameter implementation incorrectly treated TypeScript template-literal braces as unresolved OpenAPI placeholders. The validation was narrowed to actual `{parameter_name}` placeholders and generation then succeeded for vehicle resource routes.
+- Generated OpenAPI/client drift correctly failed CI while the new API contract was not committed. A one-time branch synchronization job produced the deterministic generated output, after which write permissions and auto-commit behavior were removed and the normal read-only drift gate restored.
+- No test, type rule, migration gate, validation rule or authorization check was disabled to resolve these failures.
+
+### Commands/checks represented by the Milestone 2 CI contract
+
+Backend:
+
+- `uv sync --frozen`
+- `ruff format --check .`
+- `ruff check .`
+- `mypy src`
+- `pytest tests/test_app.py`
+
+Database/domain integration:
+
+- `docker compose up -d --wait postgres valkey`
+- `alembic upgrade head`
+- `pytest tests/test_readiness_integration.py tests/test_identity_integration.py`
+- `alembic downgrade 0001`
+- `alembic upgrade head`
+
+Generated contract:
+
+- regenerate FastAPI OpenAPI and TypeScript API client;
+- `pnpm install --frozen-lockfile`;
+- `git diff --exit-code` on backend lock, pnpm lock, OpenAPI and generated client.
+
+Web/system regression gates remain unchanged from Milestone 1: ESLint, TypeScript, Vitest, Next.js production build, Playwright Chromium accessibility smoke, Docker Compose validation/build/start, migration and API/web HTTP smoke.
+
+### Acceptance status
+
+Before merge, PR #3 must receive a fresh run of the complete read-only CI contract after this build-log record. The exact final run ID and job outcomes are recorded in the PR description once all six jobs are green. A prior Milestone 2 integration run already demonstrated successful `0002` migration, identity/profile/vehicle tests and downgrade/re-upgrade; final acceptance still requires every repository/backend/database/generated/web/Docker job on the final head revision.
+
+### Known limitations / intentionally deferred work
+
+- A concrete managed OIDC vendor is intentionally not selected or integrated yet. Production identity-required endpoints fail closed until that adapter exists.
+- The local development authenticator is not a production authentication mechanism.
+- Identity verification/KYC remains a separate future trust domain; there is no generic `is_verified` flag.
+- Properties/listings/inventory, geospatial search, booking concurrency and payments are not implemented yet.
+- Vehicle verification evidence is not implemented; physical profile data is distinct from future verification state.
+- Audit records are append-oriented application records but immutable-storage/retention controls will be strengthened with production infrastructure.
+- GitHub Actions still use upstream major-version action tags; immutable SHA pinning remains required production hardening.
+- No new third-party runtime dependency or copied OSS source was introduced in Milestone 2.
