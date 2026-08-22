@@ -1,0 +1,56 @@
+name: M7 Mypy Fix
+
+on:
+  push:
+    branches: [milestone/7-payments-foundation]
+
+permissions:
+  contents: write
+
+jobs:
+  fix:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: milestone/7-payments-foundation
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.13"}
+      - name: Apply strict typing fixes
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          service = Path('backend/src/nomadgrid/payments/service.py')
+          s = service.read_text()
+          s = s.replace('from uuid import UUID, uuid4\n', 'from typing import cast\nfrom uuid import UUID, uuid4\n')
+          s = s.replace('target_id=payment_order["booking_id"],', 'target_id=cast(UUID, payment_order["booking_id"]),')
+          s = s.replace('subject_user_id=payment_order["traveller_user_id"],', 'subject_user_id=cast(UUID, payment_order["traveller_user_id"]),')
+          s = s.replace('        confirmed = booking["status"] == "confirmed"\n', '        confirmed: bool = str(booking["status"]) == "confirmed"\n')
+          s = s.replace('if total_refunded >= int(refund_row["captured_amount_minor"]):', 'if total_refunded >= cast(int, refund_row["captured_amount_minor"]):')
+          s = s.replace('subject_user_id=refund_row["traveller_user_id"],', 'subject_user_id=cast(UUID, refund_row["traveller_user_id"]),')
+          s = s.replace('target_id=refund_row["id"],', 'target_id=cast(UUID, refund_row["id"]),')
+          service.write_text(s)
+
+          router = Path('backend/src/nomadgrid/payments/router.py')
+          r = router.read_text()
+          old = '''    return PaymentOrderResponse(\n        id=row["id"],\n        booking_id=row["booking_id"],\n        provider=str(row["provider"]),\n        provider_order_id=provider_order_id,\n        amount_minor=int(row["amount_minor"]),\n        currency=str(row["currency"]),\n        status=PaymentOrderStatus(str(row["status"])),\n        checkout_key_id=provider.checkout_key_id,\n    )\n'''
+          new = '''    return PaymentOrderResponse.model_validate(\n        {\n            "id": row["id"],\n            "booking_id": row["booking_id"],\n            "provider": str(row["provider"]),\n            "provider_order_id": provider_order_id,\n            "amount_minor": row["amount_minor"],\n            "currency": str(row["currency"]),\n            "status": str(row["status"]),\n            "checkout_key_id": provider.checkout_key_id,\n        }\n    )\n'''
+          if old not in r:
+              raise SystemExit('payment order response block not found')
+          router.write_text(r.replace(old, new))
+          PY
+          pip install uv
+          cd backend
+          uv sync --frozen
+          uv run ruff format .
+          uv run ruff check .
+          uv run mypy src
+          uv run python ../scripts/generate_api_client.py
+      - name: Commit fixes
+        run: |
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add backend packages/api-client
+          git commit -m "fix: satisfy strict payment typing" || exit 0
+          git push origin HEAD:milestone/7-payments-foundation
