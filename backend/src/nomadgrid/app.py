@@ -8,6 +8,8 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
+from nomadgrid.activation.router import admin_router as activation_admin_router
+from nomadgrid.activation.router import public_router as activation_public_router
 from nomadgrid.community.membership import router as community_membership_router
 from nomadgrid.community.router import admin_router as community_admin_router
 from nomadgrid.community.router import me_router as community_me_router
@@ -21,6 +23,7 @@ from nomadgrid.identity.oidc import OIDCAuthenticator
 from nomadgrid.identity.router import router as identity_router
 from nomadgrid.inventory.router import hold_router, host_router, public_router
 from nomadgrid.journeys.fake import FakeRoutingProvider
+from nomadgrid.journeys.osrm import OSRMRoutingProvider
 from nomadgrid.journeys.provider import RoutingProvider, UnconfiguredRoutingProvider
 from nomadgrid.journeys.router import admin_router as journey_admin_router
 from nomadgrid.journeys.router import me_router as journey_me_router
@@ -138,6 +141,12 @@ def _default_routing_provider(settings: Settings) -> RoutingProvider:
         if not settings.is_nonproduction:
             raise RuntimeError("Fake routing cannot run in production")
         return FakeRoutingProvider()
+    if mode == "osrm" and settings.routing_osrm_base_url:
+        return OSRMRoutingProvider(
+            base_url=settings.routing_osrm_base_url,
+            profile=settings.routing_osrm_profile,
+            timeout_seconds=settings.routing_timeout_seconds,
+        )
     return UnconfiguredRoutingProvider()
 
 
@@ -184,7 +193,7 @@ def create_app(
 
     app = FastAPI(
         title="NomadGrid API",
-        version="0.15.0",
+        version="0.16.0",
         description="Production-oriented API foundation for NomadGrid.",
         lifespan=lifespan,
     )
@@ -260,6 +269,8 @@ def create_app(
     app.include_router(pilot_public_router)
     app.include_router(pilot_me_router)
     app.include_router(pilot_admin_router)
+    app.include_router(activation_public_router)
+    app.include_router(activation_admin_router)
 
     @app.get("/v1/meta", response_model=MetaResponse, tags=["meta"], operation_id="getMeta")
     async def meta() -> MetaResponse:

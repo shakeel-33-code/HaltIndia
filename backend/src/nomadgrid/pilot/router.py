@@ -89,17 +89,22 @@ async def get_pilot_config() -> PilotConfigResponse:
 async def record_pilot_event(payload: PilotEventCreate, session: SessionDep) -> PilotEventResponse:
     event_id = uuid4()
     now = datetime.now(UTC)
+    active_corridor = await session.execute(
+        text("SELECT id FROM pilot_corridors WHERE state='active' LIMIT 1")
+    )
+    corridor_id = active_corridor.scalar_one_or_none()
     await session.execute(
         text(
             "INSERT INTO pilot_events "
-            "(id,anonymous_session_id,event_type,screen,resource_type,resource_id,outcome,"
-            "latency_ms,created_at) VALUES "
-            "(:id,:session_id,:event_type,:screen,:resource_type,:resource_id,:outcome,"
-            ":latency_ms,:created_at)"
+            "(id,anonymous_session_id,corridor_id,event_type,screen,resource_type,"
+            "resource_id,outcome,latency_ms,created_at) VALUES "
+            "(:id,:session_id,:corridor_id,:event_type,:screen,:resource_type,"
+            ":resource_id,:outcome,:latency_ms,:created_at)"
         ),
         {
             "id": event_id,
             "session_id": payload.anonymous_session_id,
+            "corridor_id": corridor_id,
             "event_type": payload.event_type,
             "screen": payload.screen,
             "resource_type": payload.resource_type,

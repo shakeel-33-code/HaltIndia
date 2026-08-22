@@ -135,3 +135,12 @@ Platform rate limiting and telemetry are cross-cutting infrastructure. They may 
 - Pilot cases are authenticated operational evidence. Moderator/admin access is required for case queues and aggregate metrics. Critical issues must be resolved in the authoritative owning domain.
 - Anchor supply uses existing host/property/listing APIs and verification states. Pilot tooling never auto-approves or auto-publishes resources.
 - Launch geography is runtime configuration and remains disabled until field validation. Browser development identity headers are opt-in non-production tooling, never a production authentication path.
+
+
+## Live corridor activation
+
+- The `activation` module owns corridor lifecycle, non-secret readiness attestations and derived expansion stage gates. It does not own identity, routing, listings, bookings, payments, storage or trust truth.
+- At most one corridor can be active. Activation requires current attestations for identity, routing, payments, storage, anchor supply and operations; the database stores only evidence references, never provider credentials.
+- Public pilot events are attributed server-side to the active corridor. Clients cannot choose corridor IDs for telemetry.
+- Stage-gate metrics are decision evidence only. Their thresholds cannot auto-publish supply, confirm bookings, approve trust or change payment state.
+- OSRM is a replaceable routing adapter. Provider responses remain derived route snapshots; PostgreSQL/PostGIS remains authoritative for NomadGrid-owned journey and corridor state.

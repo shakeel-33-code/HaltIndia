@@ -22,8 +22,16 @@ def validate_production_configuration(settings: Settings) -> None:
             errors.append("OIDC_JWKS_URL must be HTTPS in production")
     if settings.payment_provider.lower() == "fake":
         errors.append("fake payments are forbidden in production")
-    if settings.routing_provider.lower() == "fake":
-        errors.append("fake routing is forbidden in production")
+    routing_mode = settings.routing_provider.lower()
+    if routing_mode != "osrm":
+        errors.append("ROUTING_PROVIDER must be osrm in production")
+    if routing_mode == "osrm":
+        if not settings.routing_osrm_base_url:
+            errors.append("ROUTING_OSRM_BASE_URL is required in production")
+        else:
+            parsed = urlparse(settings.routing_osrm_base_url)
+            if parsed.scheme != "https" or not parsed.netloc:
+                errors.append("ROUTING_OSRM_BASE_URL must be HTTPS in production")
     if settings.object_storage_provider.lower() != "s3":
         errors.append("OBJECT_STORAGE_PROVIDER must be s3 in production")
     if not settings.object_storage_bucket:

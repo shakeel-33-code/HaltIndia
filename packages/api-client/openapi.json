@@ -13,6 +13,58 @@
         "title": "ActivateRoleRequest",
         "type": "object"
       },
+      "ActivationKind": {
+        "enum": [
+          "identity",
+          "routing",
+          "payments",
+          "storage",
+          "anchor_supply",
+          "operations"
+        ],
+        "title": "ActivationKind",
+        "type": "string"
+      },
+      "ActivationStatusResponse": {
+        "properties": {
+          "active": {
+            "title": "Active",
+            "type": "boolean"
+          },
+          "approved_attestations": {
+            "items": {
+              "$ref": "#/components/schemas/ActivationKind"
+            },
+            "title": "Approved Attestations",
+            "type": "array"
+          },
+          "corridor": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CorridorResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "missing_attestations": {
+            "items": {
+              "$ref": "#/components/schemas/ActivationKind"
+            },
+            "title": "Missing Attestations",
+            "type": "array"
+          }
+        },
+        "required": [
+          "active",
+          "corridor",
+          "approved_attestations",
+          "missing_attestations"
+        ],
+        "title": "ActivationStatusResponse",
+        "type": "object"
+      },
       "ArrivalResponse": {
         "properties": {
           "address_line1": {
@@ -103,6 +155,129 @@
           "arrival_instructions"
         ],
         "title": "ArrivalResponse",
+        "type": "object"
+      },
+      "AttestationResponse": {
+        "properties": {
+          "corridor_id": {
+            "format": "uuid",
+            "title": "Corridor Id",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "evidence_ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Evidence Ref"
+          },
+          "expires_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires At"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/ActivationKind"
+          },
+          "reviewer_user_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviewer User Id"
+          },
+          "state": {
+            "$ref": "#/components/schemas/AttestationState"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "corridor_id",
+          "kind",
+          "state",
+          "evidence_ref",
+          "reviewer_user_id",
+          "expires_at",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "AttestationResponse",
+        "type": "object"
+      },
+      "AttestationState": {
+        "enum": [
+          "pending",
+          "approved",
+          "failed"
+        ],
+        "title": "AttestationState",
+        "type": "string"
+      },
+      "AttestationUpdate": {
+        "properties": {
+          "evidence_ref": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Evidence Ref"
+          },
+          "expires_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires At"
+          },
+          "state": {
+            "$ref": "#/components/schemas/AttestationState"
+          }
+        },
+        "required": [
+          "state"
+        ],
+        "title": "AttestationUpdate",
         "type": "object"
       },
       "AvailabilityExceptionCreate": {
@@ -1164,6 +1339,71 @@
         "title": "ConversationSummary",
         "type": "object"
       },
+      "CorridorCreate": {
+        "properties": {
+          "acquisition_cohort": {
+            "maxLength": 120,
+            "minLength": 2,
+            "title": "Acquisition Cohort",
+            "type": "string"
+          },
+          "code": {
+            "maxLength": 40,
+            "minLength": 2,
+            "pattern": "^[a-z0-9][a-z0-9-]*$",
+            "title": "Code",
+            "type": "string"
+          },
+          "max_latitude": {
+            "maximum": 90.0,
+            "minimum": -90.0,
+            "title": "Max Latitude",
+            "type": "number"
+          },
+          "max_longitude": {
+            "maximum": 180.0,
+            "minimum": -180.0,
+            "title": "Max Longitude",
+            "type": "number"
+          },
+          "min_latitude": {
+            "maximum": 90.0,
+            "minimum": -90.0,
+            "title": "Min Latitude",
+            "type": "number"
+          },
+          "min_longitude": {
+            "maximum": 180.0,
+            "minimum": -180.0,
+            "title": "Min Longitude",
+            "type": "number"
+          },
+          "name": {
+            "maxLength": 160,
+            "minLength": 3,
+            "title": "Name",
+            "type": "string"
+          },
+          "version": {
+            "default": 1,
+            "maximum": 10000.0,
+            "minimum": 1.0,
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "code",
+          "name",
+          "acquisition_cohort",
+          "min_latitude",
+          "min_longitude",
+          "max_latitude",
+          "max_longitude"
+        ],
+        "title": "CorridorCreate",
+        "type": "object"
+      },
       "CorridorItem": {
         "properties": {
           "category": {
@@ -1254,6 +1494,121 @@
         "title": "CorridorItem",
         "type": "object"
       },
+      "CorridorResponse": {
+        "properties": {
+          "acquisition_cohort": {
+            "title": "Acquisition Cohort",
+            "type": "string"
+          },
+          "activated_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Activated At"
+          },
+          "activated_by_user_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Activated By User Id"
+          },
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "created_by_user_id": {
+            "format": "uuid",
+            "title": "Created By User Id",
+            "type": "string"
+          },
+          "deactivated_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deactivated At"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "max_latitude": {
+            "title": "Max Latitude",
+            "type": "number"
+          },
+          "max_longitude": {
+            "title": "Max Longitude",
+            "type": "number"
+          },
+          "min_latitude": {
+            "title": "Min Latitude",
+            "type": "number"
+          },
+          "min_longitude": {
+            "title": "Min Longitude",
+            "type": "number"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "state": {
+            "$ref": "#/components/schemas/CorridorState"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "version",
+          "name",
+          "acquisition_cohort",
+          "state",
+          "min_latitude",
+          "min_longitude",
+          "max_latitude",
+          "max_longitude",
+          "created_by_user_id",
+          "activated_by_user_id",
+          "activated_at",
+          "deactivated_at",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "CorridorResponse",
+        "type": "object"
+      },
       "CorridorSearchResponse": {
         "properties": {
           "items": {
@@ -1285,6 +1640,16 @@
         ],
         "title": "CorridorSearchResponse",
         "type": "object"
+      },
+      "CorridorState": {
+        "enum": [
+          "draft",
+          "active",
+          "paused",
+          "retired"
+        ],
+        "title": "CorridorState",
+        "type": "string"
       },
       "DepartureCreate": {
         "properties": {
@@ -6955,6 +7320,85 @@
         "title": "SourceType",
         "type": "string"
       },
+      "StageGateResponse": {
+        "properties": {
+          "blockers": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Blockers",
+            "type": "array"
+          },
+          "cancelled_bookings": {
+            "title": "Cancelled Bookings",
+            "type": "integer"
+          },
+          "confirmed_bookings": {
+            "title": "Confirmed Bookings",
+            "type": "integer"
+          },
+          "corridor_id": {
+            "format": "uuid",
+            "title": "Corridor Id",
+            "type": "string"
+          },
+          "corridor_searches": {
+            "title": "Corridor Searches",
+            "type": "integer"
+          },
+          "corridor_zero_results": {
+            "title": "Corridor Zero Results",
+            "type": "integer"
+          },
+          "critical_open_cases": {
+            "title": "Critical Open Cases",
+            "type": "integer"
+          },
+          "expansion_ready": {
+            "title": "Expansion Ready",
+            "type": "boolean"
+          },
+          "published_parking": {
+            "title": "Published Parking",
+            "type": "integer"
+          },
+          "published_stays": {
+            "title": "Published Stays",
+            "type": "integer"
+          },
+          "search_success_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Search Success Rate"
+          },
+          "window_days": {
+            "title": "Window Days",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "corridor_id",
+          "window_days",
+          "published_parking",
+          "published_stays",
+          "corridor_searches",
+          "corridor_zero_results",
+          "search_success_rate",
+          "confirmed_bookings",
+          "cancelled_bookings",
+          "critical_open_cases",
+          "expansion_ready",
+          "blockers"
+        ],
+        "title": "StageGateResponse",
+        "type": "object"
+      },
       "StayAvailabilityItem": {
         "properties": {
           "available": {
@@ -8510,7 +8954,7 @@
   "info": {
     "description": "Production-oriented API foundation for NomadGrid.",
     "title": "NomadGrid API",
-    "version": "0.15.0"
+    "version": "0.16.0"
   },
   "openapi": "3.1.0",
   "paths": {
@@ -8553,6 +8997,340 @@
         "summary": "Readiness",
         "tags": [
           "health"
+        ]
+      }
+    },
+    "/v1/activation/status": {
+      "get": {
+        "operationId": "getActivationStatus",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActivationStatusResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Activation Status",
+        "tags": [
+          "activation"
+        ]
+      }
+    },
+    "/v1/admin/activation/corridors": {
+      "get": {
+        "operationId": "listPilotCorridors",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CorridorResponse"
+                  },
+                  "title": "Response Listpilotcorridors",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Corridors",
+        "tags": [
+          "admin-activation"
+        ]
+      },
+      "post": {
+        "operationId": "createPilotCorridor",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CorridorCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CorridorResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Corridor",
+        "tags": [
+          "admin-activation"
+        ]
+      }
+    },
+    "/v1/admin/activation/corridors/{corridor_id}/activate": {
+      "post": {
+        "operationId": "activatePilotCorridor",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "corridor_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Corridor Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CorridorResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Activate Corridor",
+        "tags": [
+          "admin-activation"
+        ]
+      }
+    },
+    "/v1/admin/activation/corridors/{corridor_id}/attestations": {
+      "get": {
+        "operationId": "listPilotCorridorAttestations",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "corridor_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Corridor Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AttestationResponse"
+                  },
+                  "title": "Response Listpilotcorridorattestations",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Attestations",
+        "tags": [
+          "admin-activation"
+        ]
+      }
+    },
+    "/v1/admin/activation/corridors/{corridor_id}/attestations/{kind}": {
+      "put": {
+        "operationId": "updatePilotCorridorAttestation",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "corridor_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Corridor Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "kind",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ActivationKind"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AttestationUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttestationResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Attestation",
+        "tags": [
+          "admin-activation"
+        ]
+      }
+    },
+    "/v1/admin/activation/corridors/{corridor_id}/pause": {
+      "post": {
+        "operationId": "pausePilotCorridor",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "corridor_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Corridor Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CorridorResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Pause Corridor",
+        "tags": [
+          "admin-activation"
+        ]
+      }
+    },
+    "/v1/admin/activation/corridors/{corridor_id}/stage-gates": {
+      "get": {
+        "operationId": "getPilotCorridorStageGates",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "corridor_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Corridor Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "window_days",
+            "required": false,
+            "schema": {
+              "default": 14,
+              "maximum": 90,
+              "minimum": 1,
+              "title": "Window Days",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StageGateResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Stage Gates",
+        "tags": [
+          "admin-activation"
         ]
       }
     },
