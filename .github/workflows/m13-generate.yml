@@ -17,69 +17,21 @@ jobs:
         with:
           ref: milestone/13-programs-partners
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
-        with:
-          python-version: "3.13"
-      - name: Materialize M13 source
-        run: |
-          python - <<'PY'
-          from __future__ import annotations
-          import base64
-          import zlib
-          from pathlib import Path
-
-          def unpack(source: str, target: str) -> None:
-              encoded = Path(source).read_text().strip()
-              content = zlib.decompress(base64.b64decode(encoded)).decode()
-              path = Path(target)
-              path.parent.mkdir(parents=True, exist_ok=True)
-              path.write_text(content)
-
-          unpack('.m13/router.zlib.b64', 'backend/src/nomadgrid/programs/router.py')
-          unpack('.m13/test.zlib.b64', 'backend/tests/test_m13_integration.py')
-
-          app = Path('backend/src/nomadgrid/app.py')
-          text = app.read_text()
-          marker = 'from nomadgrid.pricing.router import router as pricing_router\n'
-          imports = (
-              'from nomadgrid.programs.router import admin_router as program_admin_router\n'
-              'from nomadgrid.programs.router import me_router as program_me_router\n'
-              'from nomadgrid.programs.router import public_router as program_public_router\n'
-          )
-          if imports not in text:
-              assert marker in text
-              text = text.replace(marker, marker + imports)
-          text = text.replace('version="0.12.0"', 'version="0.13.0"')
-          include_marker = '    app.include_router(community_admin_router)\n'
-          includes = (
-              '    app.include_router(program_public_router)\n'
-              '    app.include_router(program_me_router)\n'
-              '    app.include_router(program_admin_router)\n'
-          )
-          if includes not in text:
-              assert include_marker in text
-              text = text.replace(include_marker, include_marker + includes)
-          app.write_text(text)
-
-          for payload in Path('.m13').glob('*.zlib.b64'):
-              payload.unlink()
-          try:
-              Path('.m13').rmdir()
-          except OSError:
-              pass
-          PY
-      - name: Format and regenerate API contract
+        with: {python-version: "3.13"}
+      - name: Normalize M13 backend and generated API contract
         run: |
           pip install uv==0.8.22
           cd backend
           uv sync --frozen
+          uv run ruff check --fix .
           uv run ruff format .
           uv run python ../scripts/generate_api_client.py
-      - name: Commit deterministic M13 outputs
+      - name: Commit normalized outputs
         run: |
           git config user.name github-actions[bot]
           git config user.email 41898282+github-actions[bot]@users.noreply.github.com
-          git add -A backend packages/api-client .m13
+          git add backend packages/api-client
           if ! git diff --cached --quiet; then
-            git commit -m "feat: materialize M13 programs and partner implementation"
+            git commit -m "fix: satisfy M13 backend quality gates"
             git push origin HEAD:milestone/13-programs-partners
           fi
