@@ -25,8 +25,12 @@ jobs:
   generated-artifacts:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.ref || github.ref_name }}
       - uses: actions/setup-python@v5
         with: {python-version: "3.13"}
       - uses: actions/setup-node@v4
@@ -43,15 +47,16 @@ jobs:
           corepack enable
           corepack prepare pnpm@11.9.0 --activate
           pnpm install --lockfile-only
-      - uses: actions/upload-artifact@v4
-        with:
-          name: milestone-1-generated
-          path: |
-            backend/uv.lock
-            pnpm-lock.yaml
-            packages/api-client/openapi.json
-            packages/api-client/src/generated/client.ts
-          if-no-files-found: error
+      - name: Commit reproducibility artifacts when missing or stale
+        if: github.event_name == 'pull_request'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add backend/uv.lock pnpm-lock.yaml packages/api-client/openapi.json packages/api-client/src/generated/client.ts
+          if ! git diff --cached --quiet; then
+            git commit -m "build: lock milestone 1 dependencies"
+            git push origin HEAD:${{ github.event.pull_request.head.ref }}
+          fi
 
   backend-quality:
     runs-on: ubuntu-latest
