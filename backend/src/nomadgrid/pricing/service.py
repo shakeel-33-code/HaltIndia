@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from enum import StrEnum
 from uuid import UUID
+from zoneinfo import ZoneInfo
 
 from sqlalchemy import text
 
@@ -15,12 +16,15 @@ class BillingUnit(StrEnum):
     FLAT = "flat"
     HOUR = "hour"
     DAY = "day"
+    NIGHT = "night"
 
 
 @dataclass(frozen=True)
 class BookingPriceSnapshotData:
     booking_id: UUID
-    listing_id: UUID
+    resource_id: UUID
+    resource_type: str
+    listing_id: UUID | None
     currency: str
     billing_unit: BillingUnit
     unit_price_minor: int
@@ -39,9 +43,39 @@ def calculate_billable_units(
         calculated = 1
     elif billing_unit is BillingUnit.HOUR:
         calculated = (seconds + 3599) // 3600
-    else:
+    elif billing_unit is BillingUnit.DAY:
         calculated = (seconds + 86_399) // 86_400
+    else:
+        raise ValueError("Night billing requires a property-local timezone")
     return max(calculated, minimum_units)
+
+
+def calculate_stay_nights(*, starts_at: datetime, ends_at: datetime, timezone_name: str) -> int:
+    if ends_at <= starts_at:
+        raise ValueError("Booking duration must be positive")
+    timezone = ZoneInfo(timezone_name)
+    local_start = starts_at.astimezone(timezone)
+    local_end = ends_at.astimezone(timezone)
+    nights = (local_end.date() - local_start.date()).days
+    return max(1, nights)
+
+
+def _snapshot(row: object) -> BookingPriceSnapshotData:
+    values = dict(row)  # type: ignore[arg-type]
+    resource_id = values.get("resource_id") or values.get("listing_id")
+    resource_type = values.get("resource_type") or "parking"
+    return BookingPriceSnapshotData(
+        booking_id=values["booking_id"],
+        resource_id=resource_id,
+        resource_type=str(resource_type),
+        listing_id=values.get("listing_id"),
+        currency=str(values["currency"]),
+        billing_unit=BillingUnit(values["billing_unit"]),
+        unit_price_minor=int(values["unit_price_minor"]),
+        billable_units=int(values["billable_units"]),
+        subtotal_minor=int(values["subtotal_minor"]),
+        total_minor=int(values["total_minor"]),
+    )
 
 
 async def get_or_create_booking_price_snapshot(
@@ -49,74 +83,117 @@ async def get_or_create_booking_price_snapshot(
 ) -> BookingPriceSnapshotData:
     existing = await session.execute(
         text(
-            "SELECT booking_id, listing_id, currency, billing_unit, unit_price_minor, "
-            "billable_units, subtotal_minor, total_minor FROM booking_price_snapshots "
+            "SELECT booking_id,listing_id,resource_id,resource_type,currency,billing_unit,"
+            "unit_price_minor,billable_units,subtotal_minor,total_minor FROM booking_price_snapshots "
             "WHERE booking_id=:booking_id"
         ),
         {"booking_id": booking_id},
     )
-    row = existing.mappings().one_or_none()
-    if row is not None:
-        return BookingPriceSnapshotData(
-            booking_id=row["booking_id"],
-            listing_id=row["listing_id"],
-            currency=row["currency"],
-            billing_unit=BillingUnit(row["billing_unit"]),
-            unit_price_minor=row["unit_price_minor"],
-            billable_units=row["billable_units"],
-            subtotal_minor=row["subtotal_minor"],
-            total_minor=row["total_minor"],
-        )
+    existing_row = existing.mappings().one_or_none()
+    if existing_row is not None:
+        return _snapshot(existing_row)
 
-    result = await session.execute(
+    resource_result = await session.execute(
         text(
-            "SELECT b.id AS booking_id, b.status, a.starts_at, a.ends_at, "
-            "l.id AS listing_id, p.currency, p.billing_unit, p.unit_price_minor, "
-            "p.minimum_units FROM bookings b "
+            "SELECT b.id AS booking_id,b.status,a.starts_at,a.ends_at,i.resource_id,"
+            "br.resource_type,p.timezone FROM bookings b "
             "JOIN inventory_allocations a ON a.id=b.allocation_id "
             "JOIN inventory_units i ON i.id=a.inventory_unit_id "
-            "JOIN parking_listings l ON l.id=i.listing_id "
-            "JOIN parking_listing_pricing p ON p.listing_id=l.id AND p.status='active' "
+            "JOIN bookable_resources br ON br.id=i.resource_id "
+            "JOIN properties p ON p.id=br.property_id "
             "WHERE b.id=:booking_id AND b.traveller_user_id=:user_id"
         ),
         {"booking_id": booking_id, "user_id": traveller_user_id},
     )
-    row = result.mappings().one_or_none()
-    if row is None:
+    resource = resource_result.mappings().one_or_none()
+    if resource is None:
         raise ApiError(
             status_code=409,
             code="BOOKING_PRICING_UNAVAILABLE",
-            message="Booking has no active server-side listing price.",
+            message="Booking has no bookable resource.",
         )
-    if row["status"] != "pending_payment":
+    if resource["status"] != "pending_payment":
         raise ApiError(
             status_code=409,
             code="BOOKING_NOT_PAYABLE",
             message="Booking is not payable in its current state.",
         )
 
-    billing_unit = BillingUnit(row["billing_unit"])
-    units = calculate_billable_units(
-        starts_at=row["starts_at"],
-        ends_at=row["ends_at"],
-        billing_unit=billing_unit,
-        minimum_units=row["minimum_units"],
-    )
-    subtotal = row["unit_price_minor"] * units
+    resource_id = resource["resource_id"]
+    resource_type = str(resource["resource_type"])
+    listing_id: UUID | None = None
+    if resource_type == "parking":
+        price_result = await session.execute(
+            text(
+                "SELECT currency,billing_unit,unit_price_minor,minimum_units "
+                "FROM parking_listing_pricing WHERE listing_id=:resource_id AND status='active'"
+            ),
+            {"resource_id": resource_id},
+        )
+        price = price_result.mappings().one_or_none()
+        if price is None:
+            raise ApiError(
+                status_code=409,
+                code="BOOKING_PRICING_UNAVAILABLE",
+                message="Booking has no active server-side listing price.",
+            )
+        billing_unit = BillingUnit(str(price["billing_unit"]))
+        units = calculate_billable_units(
+            starts_at=resource["starts_at"],
+            ends_at=resource["ends_at"],
+            billing_unit=billing_unit,
+            minimum_units=int(price["minimum_units"]),
+        )
+        unit_price = int(price["unit_price_minor"])
+        currency = str(price["currency"])
+        listing_id = resource_id
+    elif resource_type == "stay":
+        price_result = await session.execute(
+            text(
+                "SELECT currency,nightly_rate_minor FROM stay_listing_pricing "
+                "WHERE stay_id=:resource_id AND status='active'"
+            ),
+            {"resource_id": resource_id},
+        )
+        price = price_result.mappings().one_or_none()
+        if price is None:
+            raise ApiError(
+                status_code=409,
+                code="BOOKING_PRICING_UNAVAILABLE",
+                message="Stay has no active server-side price.",
+            )
+        billing_unit = BillingUnit.NIGHT
+        units = calculate_stay_nights(
+            starts_at=resource["starts_at"],
+            ends_at=resource["ends_at"],
+            timezone_name=str(resource["timezone"]),
+        )
+        unit_price = int(price["nightly_rate_minor"])
+        currency = str(price["currency"])
+    else:
+        raise ApiError(
+            status_code=409,
+            code="BOOKING_PRICING_UNAVAILABLE",
+            message="Resource type has no pricing policy.",
+        )
+
+    subtotal = unit_price * units
     await session.execute(
         text(
             "INSERT INTO booking_price_snapshots "
-            "(booking_id, listing_id, currency, billing_unit, unit_price_minor, billable_units, "
-            "subtotal_minor, total_minor) VALUES "
-            "(:booking_id, :listing_id, :currency, :billing_unit, :unit_price_minor, "
-            ":billable_units, :subtotal_minor, :total_minor)"
+            "(booking_id,listing_id,resource_id,resource_type,currency,billing_unit,unit_price_minor,"
+            "billable_units,subtotal_minor,total_minor) VALUES "
+            "(:booking_id,:listing_id,:resource_id,:resource_type,:currency,:billing_unit,"
+            ":unit_price_minor,:billable_units,:subtotal_minor,:total_minor)"
         ),
         {
             "booking_id": booking_id,
-            "listing_id": row["listing_id"],
-            "currency": row["currency"],
+            "listing_id": listing_id,
+            "resource_id": resource_id,
+            "resource_type": resource_type,
+            "currency": currency,
             "billing_unit": billing_unit.value,
-            "unit_price_minor": row["unit_price_minor"],
+            "unit_price_minor": unit_price,
             "billable_units": units,
             "subtotal_minor": subtotal,
             "total_minor": subtotal,
@@ -124,10 +201,12 @@ async def get_or_create_booking_price_snapshot(
     )
     return BookingPriceSnapshotData(
         booking_id=booking_id,
-        listing_id=row["listing_id"],
-        currency=row["currency"],
+        resource_id=resource_id,
+        resource_type=resource_type,
+        listing_id=listing_id,
+        currency=currency,
         billing_unit=billing_unit,
-        unit_price_minor=row["unit_price_minor"],
+        unit_price_minor=unit_price,
         billable_units=units,
         subtotal_minor=subtotal,
         total_minor=subtotal,
