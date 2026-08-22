@@ -10,7 +10,6 @@ from nomadgrid.identity.service import resolve_current_user
 from nomadgrid.identity.types import CurrentUser
 from nomadgrid.shared.database import get_session
 
-
 SessionDep = Annotated[AsyncSession, Depends(get_session)]
 PrincipalDep = Annotated[AuthPrincipal, Depends(authenticate_request)]
 
