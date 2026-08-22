@@ -3,9 +3,9 @@ from __future__ import annotations
 import re
 from uuid import uuid4
 
+import structlog
 from fastapi import Request, Response
 from starlette.middleware.base import BaseHTTPMiddleware, RequestResponseEndpoint
-import structlog
 from structlog.contextvars import bind_contextvars, clear_contextvars
 
 _SAFE_ID = re.compile(r"^[A-Za-z0-9._:-]{8,128}$")
@@ -34,6 +34,11 @@ class RequestContextMiddleware(BaseHTTPMiddleware):
         response.headers["X-Content-Type-Options"] = "nosniff"
         response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
         response.headers["X-Frame-Options"] = "DENY"
-        logger.info("request_completed", method=request.method, path=request.url.path, status=response.status_code)
+        logger.info(
+            "request_completed",
+            method=request.method,
+            path=request.url.path,
+            status=response.status_code,
+        )
         clear_contextvars()
         return response
