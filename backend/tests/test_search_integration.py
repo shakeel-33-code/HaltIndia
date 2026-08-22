@@ -71,7 +71,8 @@ def _create_published_listing(
     )
     assert listing.status_code == 201
     listing_id = listing.json()["id"]
-    assert client.post(f"/v1/me/listings/{listing_id}/submit", headers=host_headers).status_code == 200
+    submitted = client.post(f"/v1/me/listings/{listing_id}/submit", headers=host_headers)
+    assert submitted.status_code == 200
     approved = client.post(
         f"/v1/admin/listings/{listing_id}/approve",
         headers=admin_headers,
@@ -175,14 +176,12 @@ def test_nearby_bounds_cursor_privacy_and_vehicle_compatibility() -> None:
         assert compatibility.status_code == 200
         assert compatibility.json() == {"status": "compatible", "reasons": []}
 
-        other = client.post(
-            "/v1/me/bootstrap",
-            headers=_headers("geo-other", "geo-other@example.test"),
-        )
+        other_headers = _headers("geo-other", "geo-other@example.test")
+        other = client.post("/v1/me/bootstrap", headers=other_headers)
         assert other.status_code == 200
         hidden_vehicle = client.get(
             f"/v1/me/vehicles/{vehicle.json()['id']}/compatibility/{first_id}",
-            headers=_headers("geo-other", "geo-other@example.test"),
+            headers=other_headers,
         )
         assert hidden_vehicle.status_code == 404
         assert hidden_vehicle.json()["error"]["code"] == "VEHICLE_NOT_FOUND"
@@ -194,7 +193,7 @@ def test_nearby_bounds_cursor_privacy_and_vehicle_compatibility() -> None:
         )
         indexdef = cursor.fetchone()
         assert indexdef is not None
-        assert "USING gist (location)" in indexdef[0].lower()
+        assert "using gist (location)" in indexdef[0].lower()
 
 
 def test_search_rejects_invalid_bounds_and_cursor() -> None:
