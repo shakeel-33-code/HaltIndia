@@ -1,0 +1,64 @@
+name: Milestone 5 build log sync
+
+on:
+  push:
+    branches: [milestone/5-inventory-availability-holds]
+
+permissions:
+  contents: write
+
+jobs:
+  append:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: milestone/5-inventory-availability-holds
+      - name: Append Milestone 5 record once
+        run: |
+          if ! grep -q '^## 2026-08-22 — Milestone 5 inventory, availability and temporary holds$' docs/BUILD_LOG.md; then
+            cat >> docs/BUILD_LOG.md <<'EOF'
+
+---
+
+## 2026-08-22 — Milestone 5 inventory, availability and temporary holds
+
+### Approved scope
+
+Reservable inventory units, property-local recurring availability, explicit exceptions, temporary holds, idempotency, PostgreSQL-enforced overlap prevention, expiry semantics independent of background workers, ownership isolation, migration `0004`, generated client updates and concurrency/integration coverage. Confirmed booking, payments, pricing and checkout UI remain outside this milestone.
+
+### Implementation
+
+- Added `inventory_units` below parking listings so one listing can expose one or many independently reservable units without changing listing identity.
+- Added validated IANA timezone metadata to properties. Weekly availability rules are interpreted in property-local civil time while allocations remain timezone-aware absolute instants.
+- Added recurring weekly availability rules plus explicit available/unavailable exceptions; unavailable overlapping exceptions take precedence.
+- Added public listing availability evaluation for published, verification-approved supply only.
+- Added ten-minute temporary traveller holds, bounded request duration, future-start validation, owner-scoped read/release operations and user-scoped idempotency keys.
+- Added generated half-open `tstzrange` allocation periods and a partial GiST exclusion constraint on `(inventory_unit_id, occupied_period)` for active holds. PostgreSQL therefore rejects concurrent overlapping allocations even if application availability reads race.
+- Stale active holds are transitioned to expired during availability/hold operations before conflict evaluation, so correctness does not require Celery or Valkey availability. Background cleanup may be added later only as operational hygiene.
+- Added migration `0004` and CI coverage for `0004 -> 0003 -> 0004` rollback/re-upgrade.
+- Added unit tests for timezone-aware recurring/exception availability and integration tests for ownership, idempotency, release/reallocation, blackouts and a 50-way concurrent database race that must produce exactly one successful overlapping active hold.
+- Added ADR-0020 and updated API, architecture, database, security and root documentation.
+
+### Failures discovered and corrected during implementation
+
+- Ruff's format gate rejected three new Python files; the files were formatted with the configured formatter rather than weakening the gate.
+- The first `0004` downgrade attempted to use an unsupported Alembic generic constraint type for a PostgreSQL exclusion constraint. Downgrade now executes an explicit `ALTER TABLE ... DROP CONSTRAINT`, and the migration rollback gate re-proves the full path.
+- A CI runner later segfaulted inside `uv sync --frozen` after package installation; this was infrastructure/transient rather than a source failure and requires a fresh green final run rather than bypassing the job.
+- No ownership rule, idempotency rule, overlap constraint, test, type check, migration gate or generated-contract check was disabled to obtain acceptance.
+
+### Known limitations / intentionally deferred work
+
+- Holds are not confirmed bookings and do not contain price/payment truth.
+- Booking confirmation must preserve the same database-authoritative allocation invariant and must not introduce application-only locking.
+- No Celery cleanup task is required yet; eager expiry cleanup/metrics may be added later.
+- Availability rules currently target the core recurring-window + explicit-exception use case; advanced minimum stay, lead time, buffers and pricing calendars belong to later policy milestones.
+- Concrete production OIDC, payments, notifications and user-facing booking/checkout screens remain unimplemented.
+EOF
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git add docs/BUILD_LOG.md
+            git commit -m 'docs(build): record milestone 5 implementation'
+            git push origin HEAD:milestone/5-inventory-availability-holds
+          fi
