@@ -323,9 +323,7 @@ async def create_booking(
 
 
 @router.get("", response_model=list[BookingResponse], operation_id="listMyBookings")
-async def list_bookings(
-    session: SessionDep, current_user: CurrentUserDep
-) -> list[BookingResponse]:
+async def list_bookings(session: SessionDep, current_user: CurrentUserDep) -> list[BookingResponse]:
     await _expire_due_bookings(session)
     await session.commit()
     result = await session.execute(
@@ -425,6 +423,4 @@ async def get_host_booking(
     _require_host(current_user)
     await _expire_due_bookings(session)
     await session.commit()
-    return BookingResponse(
-        **await _load_booking_for_host(session, current_user.id, booking_id)
-    )
+    return BookingResponse(**await _load_booking_for_host(session, current_user.id, booking_id))

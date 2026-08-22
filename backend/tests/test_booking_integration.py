@@ -42,8 +42,7 @@ def _setup_bookable_inventory(
     host = client.post("/v1/me/bootstrap", headers=host_headers)
     assert host.status_code == 200
     assert (
-        client.post("/v1/me/roles", headers=host_headers, json={"role": "host"}).status_code
-        == 200
+        client.post("/v1/me/roles", headers=host_headers, json={"role": "host"}).status_code == 200
     )
     admin = client.post("/v1/me/bootstrap", headers=admin_headers)
     assert admin.status_code == 200
@@ -82,8 +81,7 @@ def _setup_bookable_inventory(
     assert listing.status_code == 201
     listing_id = listing.json()["id"]
     assert (
-        client.post(f"/v1/me/listings/{listing_id}/submit", headers=host_headers).status_code
-        == 200
+        client.post(f"/v1/me/listings/{listing_id}/submit", headers=host_headers).status_code == 200
     )
     assert (
         client.post(
@@ -188,21 +186,20 @@ def test_hold_converts_atomically_to_booking_and_cancel_releases_inventory() -> 
         assert replay.status_code == 201
         assert replay.json()["id"] == booking.json()["id"]
 
-        converted_hold = client.get(
-            f"/v1/me/holds/{hold.json()['id']}", headers=traveller_headers
-        )
+        converted_hold = client.get(f"/v1/me/holds/{hold.json()['id']}", headers=traveller_headers)
         assert converted_hold.status_code == 200
         assert converted_hold.json()["status"] == "converted"
         assert (
-            client.delete(f"/v1/me/holds/{hold.json()['id']}", headers=traveller_headers).status_code
+            client.delete(
+                f"/v1/me/holds/{hold.json()['id']}", headers=traveller_headers
+            ).status_code
             == 404
         )
 
         other = _headers("booking-other")
         assert client.post("/v1/me/bootstrap", headers=other).status_code == 200
         assert (
-            client.get(f"/v1/me/bookings/{booking.json()['id']}", headers=other).status_code
-            == 404
+            client.get(f"/v1/me/bookings/{booking.json()['id']}", headers=other).status_code == 404
         )
         conflicting = client.post(
             "/v1/me/holds",
