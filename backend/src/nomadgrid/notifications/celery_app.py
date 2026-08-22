@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import os
 
-from celery import Celery
+from celery import Celery  # type: ignore[import-untyped]
 
 from nomadgrid.notifications.worker import run_notification_cycle
 
@@ -21,6 +21,6 @@ celery_app.conf.update(
 )
 
 
-@celery_app.task(name="nomadgrid.notifications.cycle")
+@celery_app.task(name="nomadgrid.notifications.cycle")  # type: ignore[untyped-decorator]
 def notification_cycle() -> tuple[int, int]:
     return run_notification_cycle()
