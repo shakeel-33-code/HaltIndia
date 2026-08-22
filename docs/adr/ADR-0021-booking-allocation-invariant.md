@@ -11,7 +11,7 @@ Use `inventory_allocations` as the single database-authoritative occupancy layer
 
 Existing Milestone 5 holds are backfilled one-to-one into allocations in revision `0005`. New hold inserts are synchronized into the allocation layer by a database trigger so the existing hold API cannot bypass the invariant. Hold-to-booking conversion keeps the same allocation active and changes its semantic kind rather than releasing and recreating occupancy.
 
-Bookings begin in `pending_payment`; Milestone 6 deliberately does not represent them as payment-confirmed. Cancellation or pending-payment expiry releases the shared allocation. Expiry correctness is evaluated from PostgreSQL timestamps and does not depend on Valkey or a worker.
+Bookings begin in `pending_payment`; Milestone 6 deliberately does not represent them as payment-confirmed. Cancellation or pending-payment expiry releases the shared allocation. Expiry correctness is evaluated from PostgreSQL timestamps and does not depend on Valkey or a worker. Payment-provider behavior and the eventual paid/confirmed transition remain a later milestone.
 
 Vehicle compatibility is re-evaluated at booking creation. `incompatible` blocks conversion. `unknown` requires explicit traveller acknowledgement; it is never silently treated as compatible.
 
