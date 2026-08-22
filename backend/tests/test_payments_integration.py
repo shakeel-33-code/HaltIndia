@@ -21,6 +21,8 @@ def _database_url() -> str:
 
 def _create_payable_booking(
     client: TestClient,
+    *,
+    scenario: str,
 ) -> tuple[dict[str, str], str]:
     (
         host_headers,
@@ -45,7 +47,7 @@ def _create_payable_booking(
     assert pricing.status_code == 200
     hold = client.post(
         "/v1/me/holds",
-        headers={**traveller_headers, "X-Idempotency-Key": "payments-hold-0001"},
+        headers={**traveller_headers, "X-Idempotency-Key": f"payments-hold-{scenario}"},
         json={
             "inventory_unit_id": inventory_id,
             "starts_at": starts_at.isoformat(),
@@ -55,7 +57,7 @@ def _create_payable_booking(
     assert hold.status_code == 201
     booking = client.post(
         "/v1/me/bookings",
-        headers={**traveller_headers, "X-Idempotency-Key": "payments-booking-0001"},
+        headers={**traveller_headers, "X-Idempotency-Key": f"payments-booking-{scenario}"},
         json={"hold_id": hold.json()["id"], "vehicle_id": vehicle_id},
     )
     assert booking.status_code == 201
@@ -66,7 +68,7 @@ def test_capture_confirms_booking_and_full_refund_releases_allocation() -> None:
     provider = FakePaymentProvider("payments-test-secret")
     app = create_app(DevelopmentHeaderAuthenticator(), payment_provider=provider)
     with TestClient(app) as client:
-        traveller_headers, booking_id = _create_payable_booking(client)
+        traveller_headers, booking_id = _create_payable_booking(client, scenario="capture-refund")
         order = client.post(
             f"/v1/me/bookings/{booking_id}/payment-order",
             headers={**traveller_headers, "X-Idempotency-Key": "payment-order-0001"},
@@ -139,7 +141,7 @@ def test_signed_webhook_is_deduplicated_and_wrong_money_cannot_confirm() -> None
     provider = FakePaymentProvider("payments-webhook-secret")
     app = create_app(DevelopmentHeaderAuthenticator(), payment_provider=provider)
     with TestClient(app) as client:
-        traveller_headers, booking_id = _create_payable_booking(client)
+        traveller_headers, booking_id = _create_payable_booking(client, scenario="webhook")
         order = client.post(
             f"/v1/me/bookings/{booking_id}/payment-order",
             headers={**traveller_headers, "X-Idempotency-Key": "payment-order-0002"},
