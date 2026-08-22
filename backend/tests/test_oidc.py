@@ -31,7 +31,9 @@ def _request(token: str) -> Request:
     )
 
 
-def _token_and_jwks(*, email_verified: bool = True, audience: str = AUDIENCE) -> tuple[str, dict[str, Any]]:
+def _token_and_jwks(
+    *, email_verified: bool = True, audience: str = AUDIENCE
+) -> tuple[str, dict[str, Any]]:
     private_key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
     public_jwk = RSAAlgorithm.to_jwk(private_key.public_key(), as_dict=True)
     public_jwk.update({"kid": "key-1", "alg": "RS256", "use": "sig"})

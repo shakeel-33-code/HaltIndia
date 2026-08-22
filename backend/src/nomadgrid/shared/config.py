@@ -64,7 +64,9 @@ class Settings(BaseSettings):
     object_storage_provider: str = Field(default="local", alias="OBJECT_STORAGE_PROVIDER")
     object_storage_bucket: str | None = Field(default=None, alias="OBJECT_STORAGE_BUCKET")
     object_storage_region: str | None = Field(default=None, alias="OBJECT_STORAGE_REGION")
-    object_storage_endpoint_url: str | None = Field(default=None, alias="OBJECT_STORAGE_ENDPOINT_URL")
+    object_storage_endpoint_url: str | None = Field(
+        default=None, alias="OBJECT_STORAGE_ENDPOINT_URL"
+    )
     object_storage_public_base_url: str | None = Field(
         default=None, alias="OBJECT_STORAGE_PUBLIC_BASE_URL"
     )

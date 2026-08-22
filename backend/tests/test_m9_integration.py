@@ -42,7 +42,9 @@ def _approved_listing(client: TestClient, *, suffix: str) -> tuple[dict[str, str
     admin_headers = _headers(f"m9-admin-{suffix}", f"m9-admin-{suffix}@example.test")
     host = client.post("/v1/me/bootstrap", headers=host_headers)
     assert host.status_code == 200
-    assert client.post("/v1/me/roles", headers=host_headers, json={"role": "host"}).status_code == 200
+    assert (
+        client.post("/v1/me/roles", headers=host_headers, json={"role": "host"}).status_code == 200
+    )
     admin = client.post("/v1/me/bootstrap", headers=admin_headers)
     assert admin.status_code == 200
     _grant_role(admin.json()["id"], "admin")
@@ -81,14 +83,19 @@ def _approved_listing(client: TestClient, *, suffix: str) -> tuple[dict[str, str
     )
     assert listing.status_code == 201
     listing_id = listing.json()["id"]
-    assert client.post(f"/v1/me/listings/{listing_id}/submit", headers=host_headers).status_code == 200
+    assert (
+        client.post(f"/v1/me/listings/{listing_id}/submit", headers=host_headers).status_code == 200
+    )
     approved = client.post(
         f"/v1/admin/listings/{listing_id}/approve",
         headers=admin_headers,
         json={"reason": "approved for M9 test"},
     )
     assert approved.status_code == 200
-    assert client.post(f"/v1/me/listings/{listing_id}/publish", headers=host_headers).status_code == 200
+    assert (
+        client.post(f"/v1/me/listings/{listing_id}/publish", headers=host_headers).status_code
+        == 200
+    )
     return host_headers, property_id, listing_id
 
 

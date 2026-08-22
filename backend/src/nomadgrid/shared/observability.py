@@ -30,7 +30,10 @@ def _server_request_hook(span: object, scope: dict[str, object]) -> None:
     # Explicitly avoid copying request header values into spans. This hook exists so
     # future instrumentation changes have a reviewed privacy boundary in one place.
     for raw_name, _raw_value in headers:
-        if isinstance(raw_name, bytes) and raw_name.decode(errors="ignore").lower() in _SENSITIVE_HEADERS:
+        if (
+            isinstance(raw_name, bytes)
+            and raw_name.decode(errors="ignore").lower() in _SENSITIVE_HEADERS
+        ):
             continue
 
 

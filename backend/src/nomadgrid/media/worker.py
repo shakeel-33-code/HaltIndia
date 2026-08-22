@@ -53,8 +53,7 @@ def _fail_job(
         (attempts, next_attempt, error_code, job_id),
     )
     cursor.execute(
-        "UPDATE listing_media SET processing_attempts=%s, processing_error_code=%s "
-        "WHERE id=%s",
+        "UPDATE listing_media SET processing_attempts=%s, processing_error_code=%s WHERE id=%s",
         (attempts, error_code, media_id),
     )
 
@@ -91,7 +90,9 @@ def process_media_jobs(provider: ObjectStorageProvider, batch_size: int = 20) ->
                 sanitized = sanitize_image(source, max_pixels=max_pixels)
                 primary_key = f"sanitized/listings/{listing_id}/{media_id}.webp"
                 thumbnail_key = f"sanitized/listings/{listing_id}/{media_id}-thumb.webp"
-                provider.put_object(key=primary_key, body=sanitized.primary, content_type="image/webp")
+                provider.put_object(
+                    key=primary_key, body=sanitized.primary, content_type="image/webp"
+                )
                 provider.put_object(
                     key=thumbnail_key,
                     body=sanitized.thumbnail,

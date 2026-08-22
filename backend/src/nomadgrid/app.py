@@ -140,8 +140,8 @@ def create_app(
         app.state.session_factory = create_session_factory(app.state.db_engine)
         app.state.authenticator = authenticator or _default_authenticator(settings)
         app.state.payment_provider = payment_provider or _default_payment_provider(settings)
-        app.state.object_storage_provider = object_storage_provider or _default_object_storage_provider(
-            settings
+        app.state.object_storage_provider = (
+            object_storage_provider or _default_object_storage_provider(settings)
         )
         try:
             yield
