@@ -113,15 +113,17 @@ def _order_response(row: dict[str, object], provider: PaymentProvider) -> Paymen
             code="PAYMENT_ORDER_INCOMPLETE",
             message="Payment order has no provider identifier.",
         )
-    return PaymentOrderResponse(
-        id=row["id"],
-        booking_id=row["booking_id"],
-        provider=str(row["provider"]),
-        provider_order_id=provider_order_id,
-        amount_minor=int(row["amount_minor"]),
-        currency=str(row["currency"]),
-        status=PaymentOrderStatus(str(row["status"])),
-        checkout_key_id=provider.checkout_key_id,
+    return PaymentOrderResponse.model_validate(
+        {
+            "id": row["id"],
+            "booking_id": row["booking_id"],
+            "provider": str(row["provider"]),
+            "provider_order_id": provider_order_id,
+            "amount_minor": row["amount_minor"],
+            "currency": str(row["currency"]),
+            "status": str(row["status"]),
+            "checkout_key_id": provider.checkout_key_id,
+        }
     )
 
 

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from datetime import UTC, datetime
+from typing import cast
 from uuid import UUID, uuid4
 
 from sqlalchemy import text
@@ -162,7 +163,7 @@ async def apply_payment_event(
             {"booking_id": payment_order["booking_id"]},
         )
         booking = booking_result.mappings().one()
-        confirmed = booking["status"] == "confirmed"
+        confirmed: bool = str(booking["status"]) == "confirmed"
         if booking["status"] == "pending_payment":
             await session.execute(
                 text(
@@ -177,7 +178,7 @@ async def apply_payment_event(
                 subject_user_id=booking["traveller_user_id"],
                 action="booking.confirmed",
                 target_type="booking",
-                target_id=payment_order["booking_id"],
+                target_id=cast(UUID, payment_order["booking_id"]),
             )
             confirmed = True
         elif booking["status"] != "confirmed":
@@ -193,7 +194,7 @@ async def apply_payment_event(
         await append_audit_record(
             session,
             actor_user_id=None,
-            subject_user_id=payment_order["traveller_user_id"],
+            subject_user_id=cast(UUID, payment_order["traveller_user_id"]),
             action="payment.captured",
             target_type="payment_transaction",
             target_id=transaction_id,
@@ -292,7 +293,7 @@ async def apply_refund_result(
         {"transaction_id": refund_row["payment_transaction_id"]},
     )
     total_refunded = int(total_result.scalar_one())
-    if total_refunded >= int(refund_row["captured_amount_minor"]):
+    if total_refunded >= cast(int, refund_row["captured_amount_minor"]):
         booking_result = await session.execute(
             text("SELECT allocation_id, status FROM bookings WHERE id=:id FOR UPDATE"),
             {"id": refund_row["booking_id"]},
@@ -313,10 +314,10 @@ async def apply_refund_result(
     await append_audit_record(
         session,
         actor_user_id=None,
-        subject_user_id=refund_row["traveller_user_id"],
+        subject_user_id=cast(UUID, refund_row["traveller_user_id"]),
         action="refund.processed",
         target_type="refund",
-        target_id=refund_row["id"],
+        target_id=cast(UUID, refund_row["id"]),
         metadata={"currency": str(refund_row["currency"])},
     )
     return True
