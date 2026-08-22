@@ -7,8 +7,8 @@ const domains = [
   ["STAY", "Verified household, remote-host and managed stays with transparent quality."],
   ["REFILL", "Freshness-labelled water, sanitation and essential traveller utilities."],
   ["REPAIR", "Reviewed roadside mechanics, fuel and emergency-service information."],
-  ["CONNECT", "Booking-scoped messaging, notifications and transaction-backed reviews."],
-  ["EXPLORE", "Route-aware discovery across the journey, expanding in later milestones."],
+  ["CONNECT", "Booking messaging, community, notifications and transaction-backed reviews."],
+  ["EXPLORE", "Route-corridor discovery across parking, stays, services, safety and programs."],
 ] as const;
 
 export default function HomePage() {
@@ -20,11 +20,11 @@ export default function HomePage() {
             NOMAD<span className="text-[var(--ng-accent-strong)]">GRID</span>
           </a>
           <div className="flex items-center gap-4">
-            <Link href="/stays" className="text-sm font-semibold underline-offset-4 hover:underline">
-              Explore stays
+            <Link href="/pilot" className="text-sm font-semibold underline-offset-4 hover:underline">
+              Corridor pilot
             </Link>
             <span className="rounded-full border border-[var(--ng-border)] px-3 py-1 text-xs text-[var(--ng-muted)]">
-              Milestone 11
+              Milestone 15
             </span>
           </div>
         </div>
@@ -35,20 +35,22 @@ export default function HomePage() {
           PARK · STAY · REFILL · REPAIR · CONNECT · EXPLORE
         </p>
         <h1 className="max-w-4xl text-5xl font-black leading-[1.04] tracking-tight sm:text-7xl">
-          Trusted road travel, on one marketplace foundation.
+          Trusted road travel, now connected by the journey.
         </h1>
         <p className="mt-7 max-w-3xl text-lg leading-8 text-[var(--ng-muted)]">
-          NomadGrid now combines verified parking, inclusive stays, traveller utilities, roadside
-          services, bookings, payments, private booking communication and transaction-backed trust.
-          Household stays deliberately disclose quality while keeping exact residential arrival
-          details private until a booking is confirmed.
+          NomadGrid combines verified parking, inclusive stays, traveller utilities, roadside
+          services, safety intelligence, travel programs and route-aware discovery on one trust,
+          booking and payment foundation. Milestone 15 turns those capabilities into a supervised
+          corridor-pilot workflow before geographic expansion.
         </p>
-        <Link
-          href="/stays"
-          className="mt-8 inline-flex rounded-lg bg-black px-5 py-3 text-sm font-bold text-white"
-        >
-          Browse inclusive stays
-        </Link>
+        <div className="mt-8 flex flex-wrap gap-3">
+          <Link href="/pilot" className="inline-flex rounded-lg bg-black px-5 py-3 text-sm font-bold text-white">
+            Open corridor pilot
+          </Link>
+          <Link href="/stays" className="inline-flex rounded-lg border border-[var(--ng-border)] bg-white px-5 py-3 text-sm font-bold">
+            Browse inclusive stays
+          </Link>
+        </div>
       </section>
 
       <section
