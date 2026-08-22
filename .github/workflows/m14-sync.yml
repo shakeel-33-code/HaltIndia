@@ -99,3 +99,4 @@ jobs:
             git commit -m "chore: normalize M14 source contracts and docs"
             git push origin HEAD:milestone/14-route-journey
           fi
+      # Temporary workflow: remove after M14 acceptance.
