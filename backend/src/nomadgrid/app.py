@@ -15,10 +15,17 @@ from nomadgrid.identity.auth import (
     DevelopmentHeaderAuthenticator,
     UnconfiguredManagedAuthenticator,
 )
+from nomadgrid.identity.oidc import OIDCAuthenticator
 from nomadgrid.identity.router import router as identity_router
 from nomadgrid.inventory.router import hold_router, host_router, public_router
 from nomadgrid.listings.router import admin_router as listing_admin_router
 from nomadgrid.listings.router import router as listings_router
+from nomadgrid.media.local import LocalObjectStorageProvider
+from nomadgrid.media.provider import ObjectStorageProvider
+from nomadgrid.media.router import local_router as media_local_router
+from nomadgrid.media.router import public_router as media_public_router
+from nomadgrid.media.router import router as media_router
+from nomadgrid.media.s3 import S3ObjectStorageProvider
 from nomadgrid.messaging.router import router as messaging_router
 from nomadgrid.notifications.router import router as notifications_router
 from nomadgrid.payments.fake import FakePaymentProvider
@@ -48,6 +55,9 @@ from nomadgrid.shared.errors import (
 from nomadgrid.shared.health import router as health_router
 from nomadgrid.shared.logging import configure_logging
 from nomadgrid.shared.middleware import RequestContextMiddleware
+from nomadgrid.shared.observability import configure_observability
+from nomadgrid.shared.production_config import validate_production_configuration
+from nomadgrid.shared.rate_limit import RateLimitMiddleware
 from nomadgrid.vehicles.router import router as vehicles_router
 
 
@@ -57,14 +67,24 @@ class MetaResponse(BaseModel):
     environment: str
 
 
-def _default_authenticator() -> Authenticator:
-    settings = get_settings()
-    if settings.auth_mode.lower() == "development":
+def _default_authenticator(settings: Settings) -> Authenticator:
+    mode = settings.auth_mode.lower()
+    if mode == "development":
         if not settings.is_nonproduction:
             raise RuntimeError(
                 "Development authentication cannot run outside non-production environments"
             )
         return DevelopmentHeaderAuthenticator()
+    if mode == "oidc":
+        if not settings.oidc_issuer or not settings.oidc_audience or not settings.oidc_jwks_url:
+            return UnconfiguredManagedAuthenticator()
+        return OIDCAuthenticator(
+            issuer=settings.oidc_issuer,
+            audience=settings.oidc_audience,
+            jwks_url=settings.oidc_jwks_url,
+            allowed_algorithms=settings.oidc_algorithms,
+            jwks_cache_seconds=settings.oidc_jwks_cache_seconds,
+        )
     return UnconfiguredManagedAuthenticator()
 
 
@@ -89,19 +109,40 @@ def _default_payment_provider(settings: Settings) -> PaymentProvider:
     return UnconfiguredPaymentProvider()
 
 
+def _default_object_storage_provider(settings: Settings) -> ObjectStorageProvider:
+    mode = settings.object_storage_provider.lower()
+    if mode == "local":
+        if not settings.is_nonproduction:
+            raise RuntimeError("Local object storage cannot run in production")
+        return LocalObjectStorageProvider()
+    if mode == "s3" and settings.object_storage_bucket:
+        return S3ObjectStorageProvider(
+            bucket=settings.object_storage_bucket,
+            region=settings.object_storage_region,
+            endpoint_url=settings.object_storage_endpoint_url,
+            public_base_url=settings.object_storage_public_base_url,
+        )
+    raise RuntimeError("Object storage provider is not configured")
+
+
 def create_app(
     authenticator: Authenticator | None = None,
     payment_provider: PaymentProvider | None = None,
+    object_storage_provider: ObjectStorageProvider | None = None,
 ) -> FastAPI:
     settings = get_settings()
+    validate_production_configuration(settings)
     configure_logging(settings.log_level)
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         app.state.db_engine = create_database_engine(settings)
         app.state.session_factory = create_session_factory(app.state.db_engine)
-        app.state.authenticator = authenticator or _default_authenticator()
+        app.state.authenticator = authenticator or _default_authenticator(settings)
         app.state.payment_provider = payment_provider or _default_payment_provider(settings)
+        app.state.object_storage_provider = object_storage_provider or _default_object_storage_provider(
+            settings
+        )
         try:
             yield
         finally:
@@ -109,11 +150,12 @@ def create_app(
 
     app = FastAPI(
         title="NomadGrid API",
-        version="0.8.0",
+        version="0.9.0",
         description="Production-oriented API foundation for NomadGrid.",
         lifespan=lifespan,
     )
     app.add_middleware(RequestContextMiddleware)
+    app.add_middleware(RateLimitMiddleware, settings=settings)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origins,
@@ -128,6 +170,8 @@ def create_app(
             "X-Dev-Auth-Subject",
             "X-Idempotency-Key",
             "X-Request-ID",
+            "X-Razorpay-Signature",
+            "X-Razorpay-Event-Id",
         ],
     )
     app.add_exception_handler(ApiError, api_exception_handler)
@@ -140,6 +184,9 @@ def create_app(
     app.include_router(properties_router)
     app.include_router(listings_router)
     app.include_router(listing_admin_router)
+    app.include_router(media_router)
+    app.include_router(media_public_router)
+    app.include_router(media_local_router)
     app.include_router(pricing_router)
     app.include_router(search_router)
     app.include_router(compatibility_router)
@@ -167,6 +214,7 @@ def create_app(
             environment=settings.environment,
         )
 
+    configure_observability(app, settings)
     return app
 
 
