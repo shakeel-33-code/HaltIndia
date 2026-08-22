@@ -61,7 +61,7 @@ jobs:
         run: cd backend && uv run ruff check .
       - name: Mypy
         run: cd backend && uv run mypy src
-      - name: Unit API, compatibility, auth, media, pricing, payment, notification and route-service tests
+      - name: Unit API, compatibility, auth, media, pricing, payment, notification, route-service and stay tests
         run: |
           cd backend
           uv run pytest \
@@ -75,11 +75,12 @@ jobs:
             tests/test_media.py \
             tests/test_production_config.py \
             tests/test_rate_limit.py \
-            tests/test_route_services.py
+            tests/test_route_services.py \
+            tests/test_stays.py
 
   database-integration:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
@@ -92,6 +93,10 @@ jobs:
         env:
           DATABASE_URL: postgresql+psycopg://nomadgrid:nomadgrid_local_only@localhost:5432/nomadgrid
         run: cd backend && uv run alembic upgrade head
+      - name: Re-prove milestone 11 migration rollback
+        env:
+          DATABASE_URL: postgresql+psycopg://nomadgrid:nomadgrid_local_only@localhost:5432/nomadgrid
+        run: cd backend && uv run alembic downgrade 0010 && uv run alembic upgrade head
       - name: Integration tests
         env:
           DATABASE_URL: postgresql+psycopg://nomadgrid:nomadgrid_local_only@localhost:5432/nomadgrid
@@ -108,11 +113,8 @@ jobs:
             tests/test_payments_integration.py \
             tests/test_m8_integration.py \
             tests/test_m9_integration.py \
-            tests/test_m10_integration.py
-      - name: Re-prove milestone 10 migration rollback
-        env:
-          DATABASE_URL: postgresql+psycopg://nomadgrid:nomadgrid_local_only@localhost:5432/nomadgrid
-        run: cd backend && uv run alembic downgrade 0009 && uv run alembic upgrade head
+            tests/test_m10_integration.py \
+            tests/test_m11_integration.py
       - name: Diagnostics
         if: failure()
         run: docker compose logs --no-color postgres valkey

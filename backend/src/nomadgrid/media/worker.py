@@ -66,8 +66,10 @@ def process_media_jobs(provider: ObjectStorageProvider, batch_size: int = 20) ->
         connection.cursor() as cursor,
     ):
         cursor.execute(
-            "SELECT j.id AS job_id,j.media_id,j.attempts,m.listing_id,m.quarantine_key "
-            "FROM media_processing_jobs j JOIN listing_media m ON m.id=j.media_id "
+            "SELECT j.id AS job_id,j.media_id,j.attempts,m.resource_id,br.resource_type,"
+            "m.quarantine_key FROM media_processing_jobs j "
+            "JOIN listing_media m ON m.id=j.media_id "
+            "JOIN bookable_resources br ON br.id=m.resource_id "
             "WHERE j.status IN ('pending','failed') AND j.available_at<=now() "
             "AND j.attempts<%s AND m.state='processing' "
             "ORDER BY j.created_at,j.id FOR UPDATE OF j SKIP LOCKED LIMIT %s",
@@ -77,7 +79,8 @@ def process_media_jobs(provider: ObjectStorageProvider, batch_size: int = 20) ->
         for row in rows:
             job_id = UUID(str(row["job_id"]))
             media_id = UUID(str(row["media_id"]))
-            listing_id = UUID(str(row["listing_id"]))
+            resource_id = UUID(str(row["resource_id"]))
+            resource_type = str(row["resource_type"])
             attempts = int(row["attempts"]) + 1
             quarantine_key = str(row["quarantine_key"])
             cursor.execute(
@@ -88,8 +91,9 @@ def process_media_jobs(provider: ObjectStorageProvider, batch_size: int = 20) ->
             try:
                 source = provider.get_object(quarantine_key)
                 sanitized = sanitize_image(source, max_pixels=max_pixels)
-                primary_key = f"sanitized/listings/{listing_id}/{media_id}.webp"
-                thumbnail_key = f"sanitized/listings/{listing_id}/{media_id}-thumb.webp"
+                prefix = "listings" if resource_type == "parking" else "stays"
+                primary_key = f"sanitized/{prefix}/{resource_id}/{media_id}.webp"
+                thumbnail_key = f"sanitized/{prefix}/{resource_id}/{media_id}-thumb.webp"
                 provider.put_object(
                     key=primary_key, body=sanitized.primary, content_type="image/webp"
                 )
@@ -139,10 +143,16 @@ def process_media_jobs(provider: ObjectStorageProvider, batch_size: int = 20) ->
                 "locked_at=NULL,last_error_code=NULL WHERE id=%s",
                 (job_id,),
             )
-            cursor.execute(
-                "SELECT nomadgrid_invalidate_listing_verification(%s)",
-                (listing_id,),
-            )
+            if resource_type == "parking":
+                cursor.execute(
+                    "SELECT nomadgrid_invalidate_listing_verification(%s)",
+                    (resource_id,),
+                )
+            else:
+                cursor.execute(
+                    "SELECT nomadgrid_invalidate_stay_verification(%s)",
+                    (resource_id,),
+                )
             with suppress(ObjectStorageError):
                 provider.delete_object(quarantine_key)
             processed += 1

@@ -24,6 +24,7 @@ class ConversationSummary(BaseModel):
     booking_status: str
     starts_at: datetime
     ends_at: datetime
+    resource_type: str
     unread_count: int
     last_message_at: datetime | None = None
 
@@ -54,12 +55,12 @@ async def _booking_participants(
 ) -> dict[str, Any]:
     result = await session.execute(
         text(
-            "SELECT b.id, b.traveller_user_id, b.status, a.starts_at, a.ends_at, "
+            "SELECT b.id,b.traveller_user_id,b.status,a.starts_at,a.ends_at,br.resource_type,"
             "p.owner_user_id AS host_user_id FROM bookings b "
             "JOIN inventory_allocations a ON a.id=b.allocation_id "
             "JOIN inventory_units i ON i.id=a.inventory_unit_id "
-            "JOIN parking_listings l ON l.id=i.listing_id "
-            "JOIN properties p ON p.id=l.property_id WHERE b.id=:booking_id "
+            "JOIN bookable_resources br ON br.id=i.resource_id "
+            "JOIN properties p ON p.id=br.property_id WHERE b.id=:booking_id "
             "AND (:user_id=b.traveller_user_id OR :user_id=p.owner_user_id)"
         ),
         {"booking_id": booking_id, "user_id": current_user_id},
@@ -80,21 +81,21 @@ def _other_participant(booking: dict[str, Any], current_user_id: UUID) -> UUID:
 async def list_conversations(session: SessionDep, current_user: CurrentUserDep) -> ConversationPage:
     result = await session.execute(
         text(
-            "SELECT b.id AS booking_id, c.id AS conversation_id, b.status AS booking_status, "
-            "a.starts_at, a.ends_at, MAX(m.created_at) AS last_message_at, "
+            "SELECT b.id AS booking_id,c.id AS conversation_id,b.status AS booking_status,"
+            "a.starts_at,a.ends_at,br.resource_type,MAX(m.created_at) AS last_message_at,"
             "COUNT(m.id) FILTER (WHERE m.sender_user_id<>:user_id AND "
             "(rr.read_at IS NULL OR m.created_at>rr.read_at)) AS unread_count "
             "FROM bookings b JOIN inventory_allocations a ON a.id=b.allocation_id "
             "JOIN inventory_units i ON i.id=a.inventory_unit_id "
-            "JOIN parking_listings l ON l.id=i.listing_id "
-            "JOIN properties p ON p.id=l.property_id "
+            "JOIN bookable_resources br ON br.id=i.resource_id "
+            "JOIN properties p ON p.id=br.property_id "
             "LEFT JOIN booking_conversations c ON c.booking_id=b.id "
             "LEFT JOIN booking_messages m ON m.conversation_id=c.id "
             "LEFT JOIN conversation_read_receipts rr ON rr.conversation_id=c.id "
             "AND rr.user_id=:user_id "
             "WHERE (:user_id=b.traveller_user_id OR :user_id=p.owner_user_id) "
-            "GROUP BY b.id, c.id, a.starts_at, a.ends_at "
-            "ORDER BY COALESCE(MAX(m.created_at), b.created_at) DESC"
+            "GROUP BY b.id,c.id,a.starts_at,a.ends_at,br.resource_type "
+            "ORDER BY COALESCE(MAX(m.created_at),b.created_at) DESC"
         ),
         {"user_id": current_user.id},
     )
@@ -118,15 +119,15 @@ async def list_messages(
     predicate = ""
     params: dict[str, object] = {"booking_id": booking_id, "limit": limit + 1}
     if decoded is not None:
-        predicate = " AND (m.created_at, m.id)<(:created_at, :cursor_id)"
+        predicate = " AND (m.created_at,m.id)<(:created_at,:cursor_id)"
         params.update({"created_at": decoded[0], "cursor_id": decoded[1]})
     result = await session.execute(
         text(
-            "SELECT m.id, m.conversation_id, m.sender_user_id, m.body, m.created_at "
+            "SELECT m.id,m.conversation_id,m.sender_user_id,m.body,m.created_at "
             "FROM booking_messages m JOIN booking_conversations c ON c.id=m.conversation_id "
             "WHERE c.booking_id=:booking_id"
             + predicate
-            + " ORDER BY m.created_at DESC, m.id DESC LIMIT :limit"
+            + " ORDER BY m.created_at DESC,m.id DESC LIMIT :limit"
         ),
         params,
     )
@@ -164,7 +165,7 @@ async def create_message(
     conversation_id = uuid4()
     await session.execute(
         text(
-            "INSERT INTO booking_conversations (id, booking_id) VALUES (:id, :booking_id) "
+            "INSERT INTO booking_conversations (id,booking_id) VALUES (:id,:booking_id) "
             "ON CONFLICT (booking_id) DO NOTHING"
         ),
         {"id": conversation_id, "booking_id": booking_id},
@@ -177,9 +178,9 @@ async def create_message(
 
     existing = await session.execute(
         text(
-            "SELECT id, conversation_id, sender_user_id, body, created_at "
-            "FROM booking_messages WHERE conversation_id=:conversation_id "
-            "AND sender_user_id=:sender AND idempotency_key=:key"
+            "SELECT id,conversation_id,sender_user_id,body,created_at FROM booking_messages "
+            "WHERE conversation_id=:conversation_id AND sender_user_id=:sender "
+            "AND idempotency_key=:key"
         ),
         {"conversation_id": conversation_id, "sender": current_user.id, "key": idempotency_key},
     )
@@ -197,7 +198,7 @@ async def create_message(
     rate = await session.execute(
         text(
             "SELECT COUNT(*) FROM booking_messages WHERE conversation_id=:conversation_id "
-            "AND sender_user_id=:sender AND created_at >= now() - interval '1 minute'"
+            "AND sender_user_id=:sender AND created_at>=now()-interval '1 minute'"
         ),
         {"conversation_id": conversation_id, "sender": current_user.id},
     )
@@ -213,9 +214,9 @@ async def create_message(
         result = await session.execute(
             text(
                 "INSERT INTO booking_messages "
-                "(id, conversation_id, sender_user_id, idempotency_key, body) "
-                "VALUES (:id, :conversation_id, :sender, :key, :body) "
-                "RETURNING id, conversation_id, sender_user_id, body, created_at"
+                "(id,conversation_id,sender_user_id,idempotency_key,body) "
+                "VALUES (:id,:conversation_id,:sender,:key,:body) "
+                "RETURNING id,conversation_id,sender_user_id,body,created_at"
             ),
             {
                 "id": message_id,
@@ -232,15 +233,13 @@ async def create_message(
             aggregate_type="booking_message",
             aggregate_id=message_id,
             recipient_user_id=_other_participant(booking, current_user.id),
-            payload={"booking_id": str(booking_id)},
+            payload={"booking_id": str(booking_id), "resource_type": str(booking["resource_type"])},
         )
         await session.commit()
     except IntegrityError:
         await session.rollback()
         raise ApiError(
-            status_code=409,
-            code="MESSAGE_CONFLICT",
-            message="Message could not be created.",
+            status_code=409, code="MESSAGE_CONFLICT", message="Message could not be created."
         ) from None
     return MessageResponse.model_validate(dict(row))
 
@@ -252,10 +251,9 @@ async def mark_read(
     await _booking_participants(session, booking_id, current_user.id)
     result = await session.execute(
         text(
-            "SELECT c.id AS conversation_id, m.id AS message_id FROM booking_conversations c "
+            "SELECT c.id AS conversation_id,m.id AS message_id FROM booking_conversations c "
             "LEFT JOIN LATERAL (SELECT id FROM booking_messages WHERE conversation_id=c.id "
-            "ORDER BY created_at DESC, id DESC LIMIT 1) m ON true "
-            "WHERE c.booking_id=:booking_id"
+            "ORDER BY created_at DESC,id DESC LIMIT 1) m ON true WHERE c.booking_id=:booking_id"
         ),
         {"booking_id": booking_id},
     )
@@ -265,10 +263,10 @@ async def mark_read(
     await session.execute(
         text(
             "INSERT INTO conversation_read_receipts "
-            "(conversation_id, user_id, last_read_message_id, read_at) "
-            "VALUES (:conversation_id, :user_id, :message_id, now()) "
-            "ON CONFLICT (conversation_id, user_id) DO UPDATE SET "
-            "last_read_message_id=EXCLUDED.last_read_message_id, read_at=now()"
+            "(conversation_id,user_id,last_read_message_id,read_at) "
+            "VALUES (:conversation_id,:user_id,:message_id,now()) "
+            "ON CONFLICT (conversation_id,user_id) DO UPDATE SET "
+            "last_read_message_id=EXCLUDED.last_read_message_id,read_at=now()"
         ),
         {
             "conversation_id": row["conversation_id"],

@@ -104,7 +104,9 @@ def _setup_bookable_inventory(
     inventory_id = inventory.json()["id"]
 
     future = datetime.now(UTC) + timedelta(days=2)
-    weekday = future.astimezone(ZoneInfo("Asia/Kolkata")).weekday()
+    starts_at = future.replace(hour=15, minute=0, second=0, microsecond=0)
+    ends_at = starts_at + timedelta(hours=3)
+    weekday = starts_at.astimezone(ZoneInfo("Asia/Kolkata")).weekday()
     assert (
         client.put(
             f"/v1/me/inventory/{inventory_id}/availability",
@@ -121,8 +123,6 @@ def _setup_bookable_inventory(
         ).status_code
         == 204
     )
-    starts_at = future.replace(hour=15, minute=0, second=0, microsecond=0)
-    ends_at = starts_at + timedelta(hours=3)
 
     vehicle = client.post(
         "/v1/me/vehicles",

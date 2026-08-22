@@ -4,9 +4,9 @@ NomadGrid is a location- and route-aware marketplace operating system for road t
 
 ## Current milestone
 
-**Milestone 10 — utilities, road services and freshness.** M0–M9 established the FastAPI/Next.js/PostgreSQL/PostGIS/Valkey platform, managed identity, host parking supply, geo discovery and vehicle fit, availability/holds/bookings, pricing/payments/refunds, booking-backed reviews/chat/notifications, secure media, verification freshness, request throttling and observability.
+**Milestone 11 — inclusive stays.** M0–M10 established the FastAPI/Next.js/PostgreSQL/PostGIS/Valkey platform, managed identity, verified parking supply, geo discovery, availability/allocations/bookings, pricing/payments/refunds, booking-backed communication/reviews/notifications, secure media, production trust controls and freshness-labelled traveller utilities/road services.
 
-M10 adds typed traveller-service resources for water, sanitation, mechanics, fuel and emergency services. These resources use PostGIS location search, reviewed provenance, independent moderation/operational/seasonal state, deterministic category-specific freshness windows, explainable confidence and append-only moderated community observations.
+M11 adds typed household, remote-host, hotel and lodge accommodation while making the existing reservation substrate resource-neutral. Parking and stays retain separate typed domain rules but share one PostgreSQL-authoritative inventory/allocation, booking, payment, messaging and review foundation.
 
 ## Architecture
 
@@ -19,54 +19,80 @@ FastAPI modular monolith
     |
     +-- managed OIDC -> canonical identity -> roles/profiles/vehicles
     +-- properties -> exact PostGIS geography + IANA timezone
-    +-- parking listings -> lifecycle + verification revision
-    |      +-- private media quarantine -> sanitize worker -> ready WebP
-    +-- public parking search -> nearby + bounds + current verification only
-    +-- compatibility -> compatible / incompatible / unknown
-    +-- inventory -> availability -> shared PostgreSQL allocation
-    |      +-- holds
-    |      +-- bookings
-    +-- pricing -> immutable booking price snapshot
+    |      |
+    |      +-- parking listings -> typed constraints + revision verification
+    |      +-- stay listings -> typed quality/policy + revision verification
+    |                |
+    |                +-- essential / comfort / managed / remote_host
+    |
+    +-- bookable resource registry (identity/context only)
+    |      |
+    |      +-- shared inventory -> availability/calendar -> allocation
+    |                                      +-- holds
+    |                                      +-- instant bookings
+    |                                      +-- request bookings (tentative -> active)
+    |
+    +-- pricing -> immutable booking price snapshots
     +-- payments -> provider order/capture/ledger/refunds/webhooks
     +-- reviews -> completed booking relationships
-    +-- messaging -> private booking conversation/read state
+    +-- messaging -> private booking conversations/read state
+    +-- secure media -> private quarantine -> sanitize -> public/verification-only
     +-- route services -> water / sanitation / mechanic / fuel / emergency
-    |      +-- PostGIS nearby discovery
-    |      +-- provenance + freshness + confidence
-    |      +-- moderated observations
-    +-- PostgreSQL outbox -> notifications
-    |      +-- Celery worker/beat -> Valkey coordination
-    +-- platform rate limiting -> Valkey, fail-open on cache outage
+    +-- PostgreSQL outbox -> notifications -> Celery/Valkey coordination
+    +-- platform rate limiting -> Valkey
     +-- OpenTelemetry -> optional private OTLP collector
     |
 PostgreSQL + PostGIS <-- authoritative marketplace/trust/financial state
-
-Valkey remains ephemeral coordination only.
 ```
 
-### Authentication
+`bookable_resources` is deliberately thin. Parking attributes stay in `parking_listings`; accommodation attributes stay in `stay_listings`. It exists only to let shared inventory and booking infrastructure resolve resource type, property, host and timezone without hard-coding parking joins.
 
-NomadGrid does not implement passwords or custom access tokens. Local/test development may use the fake header authenticator; it is blocked outside non-production environments. Production uses `AUTH_MODE=oidc` with configured issuer, audience and HTTPS JWKS URL. JWT signature/issuer/audience/expiry and an RS256 algorithm allowlist are verified server-side. Email is persisted as verified contact data only when the provider explicitly asserts `email_verified=true`; email equality never links accounts.
+## Inclusive-stay trust model
 
-### Supply verification freshness
+Supported stay types include private rooms, entire homes, homestays, remote households, hotel rooms and lodge rooms. Quality tiers are `essential`, `comfort`, `managed` and `remote_host`.
 
-A parking listing has `verification_revision` and `approved_revision`. Public discovery and publication require an approval for the current revision. Material listing edits, property address/location/timezone changes and ready-media additions/deletions invalidate prior approval, pause supply that could otherwise be public and supersede pending stale review cases. Existing confirmed bookings are not rewritten by later supply edits.
+Every publishable stay must disclose and satisfy minimum access, sleeping-area, sanitation and privacy requirements. Higher/specialized tiers add explicit climate, professional-operation or remote-support requirements. Approval is revision-specific: material quality, property-location or ready-media changes invalidate historical approval and require review again.
 
-### Route-service freshness
+Managed business verification stores decision state/audit references only; raw identity or registration documents are not required in core application tables.
 
-Route-service moderation approval, operating state, seasonality, freshness and confidence are separate concepts. Approval records that the contribution passed review; it does not make the information perpetually current.
+## Household privacy
 
-Approved services receive a server-calculated `freshness_expires_at`. Initial policy windows are 14 days for water/sanitation, 30 days for mechanics and 7 days for fuel/emergency services. Public nearby search defaults to fresh resources. Callers may explicitly request stale fallback resources, which remain labelled `stale` with the previous verification timestamp rather than being misrepresented as current.
+Residential and remote-host public discovery intentionally returns neighbourhood-scale approximate coordinates. Exact property address, exact coordinates and private arrival instructions are withheld before booking and are available only to the authenticated traveller on a confirmed stay booking.
 
-Community confirmations and problem reports are append-only observations. They cannot directly overwrite authoritative public state; a moderator/admin must accept them. Confidence remains a small explainable `low/medium/high` value with a reason code derived from reviewed provenance rather than an opaque score.
+Stay images use the hardened private-quarantine pipeline. Public APIs expose only sanitized `ready` media explicitly marked `public`; `verification_only` evidence remains private.
 
-### Media safety
+## Stay booking modes
 
-Listing image bytes upload only to private quarantine storage. Upload completion creates durable PostgreSQL processing intent. Workers decode JPEG/PNG/WebP, enforce size/pixel limits, reject corrupt/unsupported images, strip metadata by re-encoding and create canonical WebP primary/thumbnail objects. Only sanitized `ready` media on currently approved/published supply is exposed publicly. Production uses a private S3-compatible bucket; the process-local adapter is non-production only.
+`instant` stays use the existing active allocation -> pending payment -> confirmed path.
 
-### Transactions and async work
+`request` stays start as `pending_host` with a **tentative** allocation. Tentative requests may coexist. Host acceptance attempts to promote one allocation to `active`; PostgreSQL's existing exclusion constraint remains the final arbiter of conflicting active occupancy. Declined or expired requests release their tentative allocation.
 
-PostgreSQL remains authoritative for availability/allocation, booking, payment/ledger, reviews/messages, verification, route-service freshness/provenance and outbox/media-processing intent. Celery/Valkey schedules retryable notification/media work but a broker outage cannot invalidate committed marketplace state.
+Parking continues to require an owned vehicle and compatibility evaluation. Stay bookings require guest count/capacity validation instead.
+
+Stay prices are server-authoritative integer minor units billed by property-local calendar night. Cancellation terms are explicit numeric policy and are copied into the booking snapshot so later host policy changes cannot rewrite an existing traveller's terms.
+
+## Selected M11 endpoints
+
+- `POST /v1/me/properties/{property_id}/stays`
+- `PUT /v1/me/stays/{stay_id}/quality`
+- `PUT /v1/me/stays/{stay_id}/policies`
+- `PUT /v1/me/stays/{stay_id}/pricing`
+- `POST /v1/me/stays/{stay_id}/inventory`
+- `PUT /v1/me/stay-inventory/{inventory_id}/calendar`
+- `POST /v1/me/stays/{stay_id}/submit`
+- `POST /v1/me/stays/{stay_id}/publish`
+- `GET /v1/search/stays/nearby`
+- `GET /v1/search/stays/{stay_id}`
+- `GET /v1/search/stays/{stay_id}/availability`
+- `GET /v1/search/stays/{stay_id}/media`
+- `GET /v1/search/stays/{stay_id}/reviews`
+- `POST /v1/me/host/bookings/{booking_id}/accept`
+- `POST /v1/me/host/bookings/{booking_id}/decline`
+- `GET /v1/me/bookings/{booking_id}/arrival`
+- `GET /v1/me/bookings/{booking_id}/cancellation-quote`
+- `POST /v1/me/bookings/{booking_id}/cancel-with-refund`
+
+Existing parking, route-service, payment, review, messaging and notification APIs remain available.
 
 ## Quick start
 
@@ -85,30 +111,15 @@ Web: `corepack pnpm --filter @nomadgrid/web dev`
 
 Operational endpoints: `/health/live`, `/health/ready`. Versioned APIs begin at `/v1`.
 
-Selected M10 route-service endpoints:
-
-- `POST /v1/me/route-services`
-- `POST /v1/me/route-services/{service_id}/observations`
-- `GET /v1/search/services/nearby`
-- `GET /v1/search/services/{service_id}`
-- `GET /v1/admin/route-services/review-queue`
-- `POST /v1/admin/route-services/{service_id}/review`
-- `GET /v1/admin/route-services/observation-review-queue`
-- `POST /v1/admin/route-services/observations/{observation_id}/review`
-
-Parking search, vehicle compatibility, inventory/availability, bookings, pricing/payments/refunds, reviews/chat/notifications and the secure M9 media APIs remain available.
-
-## Production configuration
+## Production configuration and privacy
 
 Production startup rejects development authentication, fake payments, local object storage, missing/insecure OIDC configuration, wildcard CORS and incomplete reviewed provider configuration. Secrets belong in deployment secret storage and must never be committed.
 
-OpenTelemetry is opt-in through `OTEL_ENABLED` and a private OTLP endpoint. Telemetry must not capture bearer tokens, payment/webhook signatures, private booking messages, exact host addresses or provider/storage credentials.
-
-Platform rate limiting uses Valkey and fails open with a structured warning if Valkey is unavailable; PostgreSQL domain constraints and booking-message-specific abuse controls remain independent.
+Telemetry must not capture bearer tokens, payment/webhook signatures, private booking messages, exact sensitive host addresses, arrival instructions or provider/storage credentials. Valkey remains ephemeral; PostgreSQL owns bookings, money, trust, route-service freshness, communication state and async intent.
 
 ## Quality
 
-`make backend-check` runs Ruff, strict mypy and pytest. `make web-check` runs ESLint, TypeScript, component tests and the production Next.js build. CI additionally proves PostgreSQL/PostGIS behavior, M0–M10 integration regressions, route-service freshness/moderation rules, allocation/payment/communication invariants, secure media processing, `0010 -> 0009 -> 0010` migration compatibility, generated-client drift, Playwright and Docker worker/full-stack smoke.
+`make backend-check` runs Ruff, strict mypy and pytest. `make web-check` runs ESLint, TypeScript, component tests and the production Next.js build. CI additionally proves PostgreSQL/PostGIS behavior, M0–M11 integration regressions, allocation/payment/communication invariants, stay trust/privacy rules, `0011 -> 0010 -> 0011` migration compatibility, generated-client drift, Playwright and Docker worker/full-stack smoke.
 
 GitHub workflow actions are pinned to immutable commit SHAs and the repository contract rejects future mutable remote Action references.
 
@@ -116,8 +127,8 @@ GitHub workflow actions are pinned to immutable commit SHAs and the repository c
 
 Architecture decisions: `docs/adr/`; system/domain docs: `docs/architecture/`; database: `docs/database/`; security: `docs/security/`; operations: `docs/runbooks/`; OSS provenance: `docs/oss-inventory.md`; durable AI-assisted build history: `docs/BUILD_LOG.md`.
 
-M10 decisions are recorded in ADR-0028 through ADR-0030.
+M11 decisions are recorded in ADR-0031 through ADR-0034.
 
-## Deferred beyond M10
+## Deferred beyond M11
 
-The complete traveller/host/admin frontend, interactive maps and route-corridor discovery, offline trip packs, inclusive-stay resources, cloud/IaC deployment, live-payment commercial policies, payouts/tax/disputes, production email/SMS/push, KYC/incident tooling, reputation-weighted community signals and third-party POI/provider ingestion remain separate milestones.
+Route-corridor planning and provider integration, offline trip packs, SOS/safety workflows, complete authenticated traveller/host/admin frontend applications, cloud/IaC deployment, production payouts/tax/dispute policy, production email/SMS/push, deeper KYC/incident tooling, channel-manager integrations and third-party accommodation/POI ingestion remain separate milestones.

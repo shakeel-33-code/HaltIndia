@@ -105,10 +105,10 @@ def _require_host(current_user: CurrentUserDep) -> None:
 async def _load_property(session: SessionDep, user_id: UUID, property_id: UUID) -> PropertyResponse:
     result = await session.execute(
         text(
-            "SELECT id, name, property_type, address_line1, address_line2, locality, city, region, "
-            "postal_code, country_code, ST_Y(location::geometry) AS latitude, "
-            "ST_X(location::geometry) AS longitude, timezone, status FROM properties "
-            "WHERE id = :id AND owner_user_id = :user_id AND status <> 'archived'"
+            "SELECT id,name,property_type,address_line1,address_line2,locality,city,region,"
+            "postal_code,country_code,ST_Y(location::geometry) AS latitude,"
+            "ST_X(location::geometry) AS longitude,timezone,status FROM properties "
+            "WHERE id=:id AND owner_user_id=:user_id AND status<>'archived'"
         ),
         {"id": property_id, "user_id": user_id},
     )
@@ -125,10 +125,10 @@ async def list_properties(
     _require_host(current_user)
     result = await session.execute(
         text(
-            "SELECT id, name, property_type, address_line1, address_line2, locality, city, region, "
-            "postal_code, country_code, ST_Y(location::geometry) AS latitude, "
-            "ST_X(location::geometry) AS longitude, timezone, status FROM properties "
-            "WHERE owner_user_id = :user_id AND status <> 'archived' ORDER BY created_at, id"
+            "SELECT id,name,property_type,address_line1,address_line2,locality,city,region,"
+            "postal_code,country_code,ST_Y(location::geometry) AS latitude,"
+            "ST_X(location::geometry) AS longitude,timezone,status FROM properties "
+            "WHERE owner_user_id=:user_id AND status<>'archived' ORDER BY created_at,id"
         ),
         {"user_id": current_user.id},
     )
@@ -146,12 +146,11 @@ async def create_property(
     longitude = values.pop("longitude")
     await session.execute(
         text(
-            "INSERT INTO properties (id, owner_user_id, name, property_type, address_line1, "
-            "address_line2, locality, city, region, postal_code, country_code, "
-            "location, timezone, status) "
-            "VALUES (:id, :owner_user_id, :name, :property_type, :address_line1, :address_line2, "
-            ":locality, :city, :region, :postal_code, :country_code, "
-            "ST_SetSRID(ST_MakePoint(:longitude, :latitude), 4326)::geography, :timezone, 'active')"
+            "INSERT INTO properties (id,owner_user_id,name,property_type,address_line1,address_line2,"
+            "locality,city,region,postal_code,country_code,location,timezone,status) VALUES "
+            "(:id,:owner_user_id,:name,:property_type,:address_line1,:address_line2,:locality,:city,"
+            ":region,:postal_code,:country_code,"
+            "ST_SetSRID(ST_MakePoint(:longitude,:latitude),4326)::geography,:timezone,'active')"
         ),
         {
             "id": property_id,
@@ -199,26 +198,33 @@ async def update_property(
             code="PROPERTY_LOCATION_INCOMPLETE",
             message="Latitude and longitude must be updated together.",
         )
-    assignments = [f"{field} = :{field}" for field in values]
+    assignments = [f"{field}=:{field}" for field in values]
     params: dict[str, object] = {**values, "id": property_id, "user_id": current_user.id}
     if latitude is not None and longitude is not None:
         assignments.append(
-            "location = ST_SetSRID(ST_MakePoint(:longitude, :latitude), 4326)::geography"
+            "location=ST_SetSRID(ST_MakePoint(:longitude,:latitude),4326)::geography"
         )
         params.update({"latitude": latitude, "longitude": longitude})
     if assignments:
         await session.execute(
             text(
-                f"UPDATE properties SET {', '.join(assignments)}, updated_at = now() "
-                "WHERE id = :id AND owner_user_id = :user_id AND status <> 'archived'"
+                f"UPDATE properties SET {', '.join(assignments)},updated_at=now() "
+                "WHERE id=:id AND owner_user_id=:user_id AND status<>'archived'"
             ),
             params,
         )
         if payload.model_fields_set.intersection(_MATERIAL_VERIFICATION_FIELDS):
             await session.execute(
                 text(
-                    "SELECT nomadgrid_invalidate_listing_verification(id) "
-                    "FROM parking_listings WHERE property_id=:property_id AND state<>'archived'"
+                    "SELECT nomadgrid_invalidate_listing_verification(id) FROM parking_listings "
+                    "WHERE property_id=:property_id AND state<>'archived'"
+                ),
+                {"property_id": property_id},
+            )
+            await session.execute(
+                text(
+                    "SELECT nomadgrid_invalidate_stay_verification(id) FROM stay_listings "
+                    "WHERE property_id=:property_id AND state<>'archived'"
                 ),
                 {"property_id": property_id},
             )

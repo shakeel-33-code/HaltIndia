@@ -109,7 +109,9 @@ def test_availability_hold_idempotency_release_and_ownership() -> None:
         inventory_id = inventory.json()["id"]
 
         future = datetime.now(UTC) + timedelta(days=2)
-        local_weekday = future.astimezone(ZoneInfo("Asia/Kolkata")).weekday()
+        starts_at = future.replace(hour=15, minute=0, second=0, microsecond=0)
+        ends_at = starts_at + timedelta(hours=3)
+        local_weekday = starts_at.astimezone(ZoneInfo("Asia/Kolkata")).weekday()
         rules = client.put(
             f"/v1/me/inventory/{inventory_id}/availability",
             headers=host_headers,
@@ -121,8 +123,6 @@ def test_availability_hold_idempotency_release_and_ownership() -> None:
         )
         assert rules.status_code == 204
 
-        starts_at = future.replace(hour=15, minute=0, second=0, microsecond=0)
-        ends_at = starts_at + timedelta(hours=3)
         availability = client.get(
             f"/v1/search/parking/{listing_id}/availability",
             params={"starts_at": starts_at.isoformat(), "ends_at": ends_at.isoformat()},

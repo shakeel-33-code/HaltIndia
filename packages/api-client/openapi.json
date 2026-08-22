@@ -13,6 +13,98 @@
         "title": "ActivateRoleRequest",
         "type": "object"
       },
+      "ArrivalResponse": {
+        "properties": {
+          "address_line1": {
+            "title": "Address Line1",
+            "type": "string"
+          },
+          "address_line2": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Address Line2"
+          },
+          "arrival_instructions": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Arrival Instructions"
+          },
+          "booking_id": {
+            "format": "uuid",
+            "title": "Booking Id",
+            "type": "string"
+          },
+          "city": {
+            "title": "City",
+            "type": "string"
+          },
+          "country_code": {
+            "title": "Country Code",
+            "type": "string"
+          },
+          "latitude": {
+            "title": "Latitude",
+            "type": "number"
+          },
+          "locality": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Locality"
+          },
+          "longitude": {
+            "title": "Longitude",
+            "type": "number"
+          },
+          "postal_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Postal Code"
+          },
+          "region": {
+            "title": "Region",
+            "type": "string"
+          }
+        },
+        "required": [
+          "booking_id",
+          "address_line1",
+          "address_line2",
+          "locality",
+          "city",
+          "region",
+          "postal_code",
+          "country_code",
+          "latitude",
+          "longitude",
+          "arrival_instructions"
+        ],
+        "title": "ArrivalResponse",
+        "type": "object"
+      },
       "AvailabilityExceptionCreate": {
         "properties": {
           "ends_at": {
@@ -156,11 +248,33 @@
         "title": "AvailabilityRulesReplace",
         "type": "object"
       },
+      "BedInput": {
+        "properties": {
+          "bed_type": {
+            "pattern": "^(single|double|queen|king|bunk|sofa_bed|floor_mattress)$",
+            "title": "Bed Type",
+            "type": "string"
+          },
+          "quantity": {
+            "maximum": 50.0,
+            "minimum": 1.0,
+            "title": "Quantity",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "bed_type",
+          "quantity"
+        ],
+        "title": "BedInput",
+        "type": "object"
+      },
       "BillingUnit": {
         "enum": [
           "flat",
           "hour",
-          "day"
+          "day",
+          "night"
         ],
         "title": "BillingUnit",
         "type": "string"
@@ -172,23 +286,50 @@
             "title": "Acknowledge Unknown Compatibility",
             "type": "boolean"
           },
+          "guest_count": {
+            "anyOf": [
+              {
+                "maximum": 100.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Guest Count"
+          },
           "hold_id": {
             "format": "uuid",
             "title": "Hold Id",
             "type": "string"
           },
           "vehicle_id": {
-            "format": "uuid",
-            "title": "Vehicle Id",
-            "type": "string"
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vehicle Id"
           }
         },
         "required": [
-          "hold_id",
-          "vehicle_id"
+          "hold_id"
         ],
         "title": "BookingCreate",
         "type": "object"
+      },
+      "BookingMode": {
+        "enum": [
+          "instant",
+          "request"
+        ],
+        "title": "BookingMode",
+        "type": "string"
       },
       "BookingResponse": {
         "properties": {
@@ -207,10 +348,33 @@
             "title": "Expires At",
             "type": "string"
           },
+          "guest_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Guest Count"
+          },
           "hold_id": {
             "format": "uuid",
             "title": "Hold Id",
             "type": "string"
+          },
+          "host_response_expires_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Host Response Expires At"
           },
           "id": {
             "format": "uuid",
@@ -220,6 +384,15 @@
           "inventory_unit_id": {
             "format": "uuid",
             "title": "Inventory Unit Id",
+            "type": "string"
+          },
+          "resource_id": {
+            "format": "uuid",
+            "title": "Resource Id",
+            "type": "string"
+          },
+          "resource_type": {
+            "title": "Resource Type",
             "type": "string"
           },
           "starts_at": {
@@ -240,9 +413,16 @@
             "type": "boolean"
           },
           "vehicle_id": {
-            "format": "uuid",
-            "title": "Vehicle Id",
-            "type": "string"
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vehicle Id"
           }
         },
         "required": [
@@ -251,7 +431,10 @@
           "hold_id",
           "traveller_user_id",
           "vehicle_id",
+          "guest_count",
           "inventory_unit_id",
+          "resource_id",
+          "resource_type",
           "starts_at",
           "ends_at",
           "status",
@@ -263,13 +446,97 @@
       },
       "BookingStatus": {
         "enum": [
+          "pending_host",
           "pending_payment",
           "confirmed",
+          "declined",
           "cancelled",
           "expired"
         ],
         "title": "BookingStatus",
         "type": "string"
+      },
+      "CancellationQuote": {
+        "properties": {
+          "booking_id": {
+            "format": "uuid",
+            "title": "Booking Id",
+            "type": "string"
+          },
+          "captured_amount_minor": {
+            "title": "Captured Amount Minor",
+            "type": "integer"
+          },
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "policy_version": {
+            "title": "Policy Version",
+            "type": "integer"
+          },
+          "refund_minor": {
+            "title": "Refund Minor",
+            "type": "integer"
+          },
+          "refund_percent": {
+            "title": "Refund Percent",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "booking_id",
+          "currency",
+          "captured_amount_minor",
+          "refund_minor",
+          "refund_percent",
+          "policy_version"
+        ],
+        "title": "CancellationQuote",
+        "type": "object"
+      },
+      "CancellationResult": {
+        "properties": {
+          "booking_id": {
+            "format": "uuid",
+            "title": "Booking Id",
+            "type": "string"
+          },
+          "cancellation_id": {
+            "format": "uuid",
+            "title": "Cancellation Id",
+            "type": "string"
+          },
+          "refund_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Refund Id"
+          },
+          "refund_minor": {
+            "title": "Refund Minor",
+            "type": "integer"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "booking_id",
+          "cancellation_id",
+          "refund_id",
+          "refund_minor",
+          "status"
+        ],
+        "title": "CancellationResult",
+        "type": "object"
       },
       "CheckoutVerification": {
         "properties": {
@@ -437,6 +704,10 @@
             ],
             "title": "Last Message At"
           },
+          "resource_type": {
+            "title": "Resource Type",
+            "type": "string"
+          },
           "starts_at": {
             "format": "date-time",
             "title": "Starts At",
@@ -453,6 +724,7 @@
           "booking_status",
           "starts_at",
           "ends_at",
+          "resource_type",
           "unread_count"
         ],
         "title": "ConversationSummary",
@@ -2529,6 +2801,76 @@
         "title": "PublicMediaResponse",
         "type": "object"
       },
+      "PublicStayMedia": {
+        "properties": {
+          "height_px": {
+            "title": "Height Px",
+            "type": "integer"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "purpose": {
+            "title": "Purpose",
+            "type": "string"
+          },
+          "sort_order": {
+            "title": "Sort Order",
+            "type": "integer"
+          },
+          "thumbnail_url": {
+            "title": "Thumbnail Url",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          },
+          "width_px": {
+            "title": "Width Px",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "purpose",
+          "sort_order",
+          "width_px",
+          "height_px",
+          "url",
+          "thumbnail_url"
+        ],
+        "title": "PublicStayMedia",
+        "type": "object"
+      },
+      "QualityFollowupDecision": {
+        "properties": {
+          "reason": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "state": {
+            "pattern": "^(passed|remediation_required|resolved)$",
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "state"
+        ],
+        "title": "QualityFollowupDecision",
+        "type": "object"
+      },
       "ReadinessResponse": {
         "properties": {
           "database": {
@@ -2785,6 +3127,17 @@
           "rating": {
             "title": "Rating",
             "type": "integer"
+          },
+          "resource_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resource Type"
           },
           "target_type": {
             "$ref": "#/components/schemas/ReviewTarget"
@@ -3420,6 +3773,909 @@
         "title": "SourceType",
         "type": "string"
       },
+      "StayAvailabilityItem": {
+        "properties": {
+          "available": {
+            "title": "Available",
+            "type": "boolean"
+          },
+          "inventory_unit_id": {
+            "format": "uuid",
+            "title": "Inventory Unit Id",
+            "type": "string"
+          },
+          "max_guests": {
+            "title": "Max Guests",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "inventory_unit_id",
+          "max_guests",
+          "available"
+        ],
+        "title": "StayAvailabilityItem",
+        "type": "object"
+      },
+      "StayCalendarBlock": {
+        "properties": {
+          "available": {
+            "default": false,
+            "title": "Available",
+            "type": "boolean"
+          },
+          "ends_on": {
+            "format": "date",
+            "title": "Ends On",
+            "type": "string"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "maxLength": 240,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "starts_on": {
+            "format": "date",
+            "title": "Starts On",
+            "type": "string"
+          }
+        },
+        "required": [
+          "starts_on",
+          "ends_on"
+        ],
+        "title": "StayCalendarBlock",
+        "type": "object"
+      },
+      "StayCreate": {
+        "properties": {
+          "arrival_instructions": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Arrival Instructions"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "maxLength": 4000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "quality_tier": {
+            "$ref": "#/components/schemas/StayQualityTier"
+          },
+          "stay_type": {
+            "$ref": "#/components/schemas/StayType"
+          },
+          "title": {
+            "maxLength": 140,
+            "minLength": 3,
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "stay_type",
+          "quality_tier"
+        ],
+        "title": "StayCreate",
+        "type": "object"
+      },
+      "StayInventoryCreate": {
+        "properties": {
+          "bathroom_access": {
+            "pattern": "^(private|shared|none)$",
+            "title": "Bathroom Access",
+            "type": "string"
+          },
+          "bedroom_count": {
+            "default": 1,
+            "maximum": 50.0,
+            "minimum": 0.0,
+            "title": "Bedroom Count",
+            "type": "integer"
+          },
+          "beds": {
+            "items": {
+              "$ref": "#/components/schemas/BedInput"
+            },
+            "maxItems": 10,
+            "title": "Beds",
+            "type": "array"
+          },
+          "label": {
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Label",
+            "type": "string"
+          },
+          "max_guests": {
+            "maximum": 100.0,
+            "minimum": 1.0,
+            "title": "Max Guests",
+            "type": "integer"
+          },
+          "room_privacy": {
+            "pattern": "^(private|shared|entire_place)$",
+            "title": "Room Privacy",
+            "type": "string"
+          }
+        },
+        "required": [
+          "label",
+          "max_guests",
+          "room_privacy",
+          "bathroom_access"
+        ],
+        "title": "StayInventoryCreate",
+        "type": "object"
+      },
+      "StayInventoryResponse": {
+        "properties": {
+          "bathroom_access": {
+            "title": "Bathroom Access",
+            "type": "string"
+          },
+          "bedroom_count": {
+            "title": "Bedroom Count",
+            "type": "integer"
+          },
+          "beds": {
+            "items": {
+              "$ref": "#/components/schemas/BedInput"
+            },
+            "title": "Beds",
+            "type": "array"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "max_guests": {
+            "title": "Max Guests",
+            "type": "integer"
+          },
+          "room_privacy": {
+            "title": "Room Privacy",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "stay_id": {
+            "format": "uuid",
+            "title": "Stay Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "stay_id",
+          "label",
+          "status",
+          "max_guests",
+          "room_privacy",
+          "bathroom_access",
+          "bedroom_count",
+          "beds"
+        ],
+        "title": "StayInventoryResponse",
+        "type": "object"
+      },
+      "StayMediaItem": {
+        "properties": {
+          "height_px": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Height Px"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "mime_type": {
+            "title": "Mime Type",
+            "type": "string"
+          },
+          "processing_error_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Processing Error Code"
+          },
+          "purpose": {
+            "title": "Purpose",
+            "type": "string"
+          },
+          "size_bytes": {
+            "title": "Size Bytes",
+            "type": "integer"
+          },
+          "sort_order": {
+            "title": "Sort Order",
+            "type": "integer"
+          },
+          "state": {
+            "title": "State",
+            "type": "string"
+          },
+          "visibility": {
+            "title": "Visibility",
+            "type": "string"
+          },
+          "width_px": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Width Px"
+          }
+        },
+        "required": [
+          "id",
+          "mime_type",
+          "size_bytes",
+          "purpose",
+          "sort_order",
+          "visibility",
+          "state"
+        ],
+        "title": "StayMediaItem",
+        "type": "object"
+      },
+      "StayMediaUploadCreate": {
+        "properties": {
+          "mime_type": {
+            "maxLength": 80,
+            "pattern": "^image/(jpeg|png|webp)$",
+            "title": "Mime Type",
+            "type": "string"
+          },
+          "purpose": {
+            "default": "room",
+            "maxLength": 40,
+            "title": "Purpose",
+            "type": "string"
+          },
+          "size_bytes": {
+            "exclusiveMinimum": 0.0,
+            "maximum": 15000000.0,
+            "title": "Size Bytes",
+            "type": "integer"
+          },
+          "sort_order": {
+            "default": 0,
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Sort Order",
+            "type": "integer"
+          },
+          "visibility": {
+            "default": "public",
+            "pattern": "^(public|verification_only)$",
+            "title": "Visibility",
+            "type": "string"
+          }
+        },
+        "required": [
+          "mime_type",
+          "size_bytes"
+        ],
+        "title": "StayMediaUploadCreate",
+        "type": "object"
+      },
+      "StayMediaUploadResponse": {
+        "properties": {
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "state": {
+            "title": "State",
+            "type": "string"
+          },
+          "upload_headers": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Upload Headers",
+            "type": "object"
+          },
+          "upload_method": {
+            "title": "Upload Method",
+            "type": "string"
+          },
+          "upload_url": {
+            "title": "Upload Url",
+            "type": "string"
+          },
+          "visibility": {
+            "title": "Visibility",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "state",
+          "visibility",
+          "upload_url",
+          "upload_method",
+          "upload_headers",
+          "expires_at"
+        ],
+        "title": "StayMediaUploadResponse",
+        "type": "object"
+      },
+      "StayPolicyUpdate": {
+        "properties": {
+          "booking_mode": {
+            "$ref": "#/components/schemas/BookingMode",
+            "default": "instant"
+          },
+          "check_in_from": {
+            "format": "time",
+            "title": "Check In From",
+            "type": "string"
+          },
+          "check_in_until": {
+            "anyOf": [
+              {
+                "format": "time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Check In Until"
+          },
+          "check_out_by": {
+            "format": "time",
+            "title": "Check Out By",
+            "type": "string"
+          },
+          "free_cancellation_hours_before": {
+            "default": 24,
+            "maximum": 8760.0,
+            "minimum": 0.0,
+            "title": "Free Cancellation Hours Before",
+            "type": "integer"
+          },
+          "host_response_hours": {
+            "default": 24,
+            "maximum": 72.0,
+            "minimum": 1.0,
+            "title": "Host Response Hours",
+            "type": "integer"
+          },
+          "maximum_nights": {
+            "default": 30,
+            "maximum": 365.0,
+            "minimum": 1.0,
+            "title": "Maximum Nights",
+            "type": "integer"
+          },
+          "minimum_nights": {
+            "default": 1,
+            "maximum": 365.0,
+            "minimum": 1.0,
+            "title": "Minimum Nights",
+            "type": "integer"
+          },
+          "refund_percent_after_checkin": {
+            "default": 0,
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Refund Percent After Checkin",
+            "type": "integer"
+          },
+          "refund_percent_after_cutoff": {
+            "default": 50,
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Refund Percent After Cutoff",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "check_in_from",
+          "check_out_by"
+        ],
+        "title": "StayPolicyUpdate",
+        "type": "object"
+      },
+      "StayPricingUpdate": {
+        "properties": {
+          "currency": {
+            "default": "INR",
+            "pattern": "^[A-Z]{3}$",
+            "title": "Currency",
+            "type": "string"
+          },
+          "nightly_rate_minor": {
+            "maximum": 100000000.0,
+            "minimum": 1.0,
+            "title": "Nightly Rate Minor",
+            "type": "integer"
+          },
+          "status": {
+            "default": "active",
+            "pattern": "^(active|inactive)$",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "nightly_rate_minor"
+        ],
+        "title": "StayPricingUpdate",
+        "type": "object"
+      },
+      "StayPublicItem": {
+        "properties": {
+          "bathroom_privacy": {
+            "title": "Bathroom Privacy",
+            "type": "string"
+          },
+          "booking_mode": {
+            "$ref": "#/components/schemas/BookingMode"
+          },
+          "city": {
+            "title": "City",
+            "type": "string"
+          },
+          "climate_comfort": {
+            "title": "Climate Comfort",
+            "type": "string"
+          },
+          "country_code": {
+            "title": "Country Code",
+            "type": "string"
+          },
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "distance_m": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Distance M"
+          },
+          "free_cancellation_hours_before": {
+            "title": "Free Cancellation Hours Before",
+            "type": "integer"
+          },
+          "latitude": {
+            "title": "Latitude",
+            "type": "number"
+          },
+          "longitude": {
+            "title": "Longitude",
+            "type": "number"
+          },
+          "maximum_nights": {
+            "title": "Maximum Nights",
+            "type": "integer"
+          },
+          "minimum_nights": {
+            "title": "Minimum Nights",
+            "type": "integer"
+          },
+          "nightly_rate_minor": {
+            "title": "Nightly Rate Minor",
+            "type": "integer"
+          },
+          "quality_tier": {
+            "$ref": "#/components/schemas/StayQualityTier"
+          },
+          "refund_percent_after_checkin": {
+            "title": "Refund Percent After Checkin",
+            "type": "integer"
+          },
+          "refund_percent_after_cutoff": {
+            "title": "Refund Percent After Cutoff",
+            "type": "integer"
+          },
+          "region": {
+            "title": "Region",
+            "type": "string"
+          },
+          "room_privacy": {
+            "title": "Room Privacy",
+            "type": "string"
+          },
+          "stay_id": {
+            "format": "uuid",
+            "title": "Stay Id",
+            "type": "string"
+          },
+          "stay_type": {
+            "$ref": "#/components/schemas/StayType"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "stay_id",
+          "title",
+          "stay_type",
+          "quality_tier",
+          "city",
+          "region",
+          "country_code",
+          "latitude",
+          "longitude",
+          "room_privacy",
+          "bathroom_privacy",
+          "climate_comfort",
+          "booking_mode",
+          "minimum_nights",
+          "maximum_nights",
+          "currency",
+          "nightly_rate_minor",
+          "free_cancellation_hours_before",
+          "refund_percent_after_cutoff",
+          "refund_percent_after_checkin"
+        ],
+        "title": "StayPublicItem",
+        "type": "object"
+      },
+      "StayQualityTier": {
+        "enum": [
+          "essential",
+          "comfort",
+          "managed",
+          "remote_host"
+        ],
+        "title": "StayQualityTier",
+        "type": "string"
+      },
+      "StayQualityUpdate": {
+        "properties": {
+          "bathroom_privacy": {
+            "pattern": "^(private|shared|none)$",
+            "title": "Bathroom Privacy",
+            "type": "string"
+          },
+          "climate_comfort": {
+            "default": "not_disclosed",
+            "pattern": "^(fan|air_conditioning|heating|natural|not_disclosed)$",
+            "title": "Climate Comfort",
+            "type": "string"
+          },
+          "limitations": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Limitations"
+          },
+          "local_support_available": {
+            "default": false,
+            "title": "Local Support Available",
+            "type": "boolean"
+          },
+          "room_privacy": {
+            "pattern": "^(private|shared|entire_place)$",
+            "title": "Room Privacy",
+            "type": "string"
+          },
+          "sanitation_usable": {
+            "title": "Sanitation Usable",
+            "type": "boolean"
+          },
+          "secure_access": {
+            "title": "Secure Access",
+            "type": "boolean"
+          },
+          "sleeping_area_clean": {
+            "title": "Sleeping Area Clean",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "secure_access",
+          "sleeping_area_clean",
+          "sanitation_usable",
+          "room_privacy",
+          "bathroom_privacy"
+        ],
+        "title": "StayQualityUpdate",
+        "type": "object"
+      },
+      "StayResponse": {
+        "properties": {
+          "approved_revision": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Approved Revision"
+          },
+          "business_verification_state": {
+            "title": "Business Verification State",
+            "type": "string"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "property_id": {
+            "format": "uuid",
+            "title": "Property Id",
+            "type": "string"
+          },
+          "quality_tier": {
+            "$ref": "#/components/schemas/StayQualityTier"
+          },
+          "state": {
+            "$ref": "#/components/schemas/StayState"
+          },
+          "stay_type": {
+            "$ref": "#/components/schemas/StayType"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "verification_revision": {
+            "title": "Verification Revision",
+            "type": "integer"
+          },
+          "verification_state": {
+            "title": "Verification State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "property_id",
+          "title",
+          "description",
+          "stay_type",
+          "quality_tier",
+          "state",
+          "verification_state",
+          "verification_revision",
+          "approved_revision",
+          "business_verification_state"
+        ],
+        "title": "StayResponse",
+        "type": "object"
+      },
+      "StayReviewQueueItem": {
+        "properties": {
+          "case_id": {
+            "format": "uuid",
+            "title": "Case Id",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "listing_revision": {
+            "title": "Listing Revision",
+            "type": "integer"
+          },
+          "quality_tier": {
+            "$ref": "#/components/schemas/StayQualityTier"
+          },
+          "stay_id": {
+            "format": "uuid",
+            "title": "Stay Id",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "stay_id",
+          "title",
+          "quality_tier",
+          "listing_revision",
+          "case_id",
+          "created_at"
+        ],
+        "title": "StayReviewQueueItem",
+        "type": "object"
+      },
+      "StaySearchPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/StayPublicItem"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "StaySearchPage",
+        "type": "object"
+      },
+      "StayState": {
+        "enum": [
+          "draft",
+          "submitted",
+          "under_review",
+          "approved",
+          "rejected",
+          "published",
+          "paused",
+          "archived"
+        ],
+        "title": "StayState",
+        "type": "string"
+      },
+      "StayType": {
+        "enum": [
+          "private_room",
+          "entire_home",
+          "homestay",
+          "remote_household",
+          "hotel_room",
+          "lodge_room"
+        ],
+        "title": "StayType",
+        "type": "string"
+      },
+      "StayUpdate": {
+        "properties": {
+          "arrival_instructions": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Arrival Instructions"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "maxLength": 4000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "quality_tier": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StayQualityTier"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "stay_type": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StayType"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "title": {
+            "anyOf": [
+              {
+                "maxLength": 140,
+                "minLength": 3,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          }
+        },
+        "title": "StayUpdate",
+        "type": "object"
+      },
       "UnreadCountResponse": {
         "properties": {
           "unread_count": {
@@ -3870,6 +5126,29 @@
         "title": "VehicleUpdate",
         "type": "object"
       },
+      "VerificationDecision": {
+        "properties": {
+          "business_verified": {
+            "default": false,
+            "title": "Business Verified",
+            "type": "boolean"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "title": "VerificationDecision",
+        "type": "object"
+      },
       "VerificationMethod": {
         "enum": [
           "staff_checked",
@@ -3916,7 +5195,7 @@
   "info": {
     "description": "Production-oriented API foundation for NomadGrid.",
     "title": "NomadGrid API",
-    "version": "0.10.0"
+    "version": "0.11.0"
   },
   "openapi": "3.1.0",
   "paths": {
@@ -4369,6 +5648,195 @@
         ]
       }
     },
+    "/v1/admin/stays/quality-followups": {
+      "get": {
+        "operationId": "listStayQualityFollowups",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "additionalProperties": true,
+                    "type": "object"
+                  },
+                  "title": "Response Liststayqualityfollowups",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Quality Followups",
+        "tags": [
+          "admin-stays"
+        ]
+      }
+    },
+    "/v1/admin/stays/quality-followups/{followup_id}/decision": {
+      "post": {
+        "operationId": "decideStayQualityFollowup",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "followup_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Followup Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QualityFollowupDecision"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Decide Quality Followup",
+        "tags": [
+          "admin-stays"
+        ]
+      }
+    },
+    "/v1/admin/stays/review-queue": {
+      "get": {
+        "operationId": "listStayReviewQueue",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/StayReviewQueueItem"
+                  },
+                  "title": "Response Liststayreviewqueue",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Review Queue",
+        "tags": [
+          "admin-stays"
+        ]
+      }
+    },
+    "/v1/admin/stays/{stay_id}/approve": {
+      "post": {
+        "operationId": "approveStay",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "stay_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Stay Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VerificationDecision"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Approve Stay",
+        "tags": [
+          "admin-stays"
+        ]
+      }
+    },
+    "/v1/admin/stays/{stay_id}/reject": {
+      "post": {
+        "operationId": "rejectStay",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "stay_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Stay Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VerificationDecision"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Reject Stay",
+        "tags": [
+          "admin-stays"
+        ]
+      }
+    },
     "/v1/me": {
       "get": {
         "operationId": "getMe",
@@ -4700,6 +6168,49 @@
         ]
       }
     },
+    "/v1/me/bookings/{booking_id}/arrival": {
+      "get": {
+        "operationId": "getMyStayArrival",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "booking_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Booking Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArrivalResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Arrival",
+        "tags": [
+          "bookings"
+        ]
+      }
+    },
     "/v1/me/bookings/{booking_id}/cancel": {
       "post": {
         "operationId": "cancelMyBooking",
@@ -4731,6 +6242,103 @@
           }
         },
         "summary": "Cancel Booking",
+        "tags": [
+          "bookings"
+        ]
+      }
+    },
+    "/v1/me/bookings/{booking_id}/cancel-with-refund": {
+      "post": {
+        "operationId": "cancelMyStayWithRefund",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "booking_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Booking Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Idempotency-Key",
+            "required": true,
+            "schema": {
+              "maxLength": 120,
+              "minLength": 10,
+              "title": "X-Idempotency-Key",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CancellationResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Cancel With Refund",
+        "tags": [
+          "bookings"
+        ]
+      }
+    },
+    "/v1/me/bookings/{booking_id}/cancellation-quote": {
+      "get": {
+        "operationId": "getMyStayCancellationQuote",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "booking_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Booking Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CancellationQuote"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Cancellation Quote",
         "tags": [
           "bookings"
         ]
@@ -5208,6 +6816,92 @@
           }
         },
         "summary": "Get Host Booking",
+        "tags": [
+          "host-bookings"
+        ]
+      }
+    },
+    "/v1/me/host/bookings/{booking_id}/accept": {
+      "post": {
+        "operationId": "acceptMyHostBooking",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "booking_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Booking Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Accept Booking",
+        "tags": [
+          "host-bookings"
+        ]
+      }
+    },
+    "/v1/me/host/bookings/{booking_id}/decline": {
+      "post": {
+        "operationId": "declineMyHostBooking",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "booking_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Booking Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Decline Booking",
         "tags": [
           "host-bookings"
         ]
@@ -6558,6 +8252,59 @@
         ]
       }
     },
+    "/v1/me/properties/{property_id}/stays": {
+      "post": {
+        "operationId": "createMyStay",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "property_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Property Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StayCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StayResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Stay",
+        "tags": [
+          "stays"
+        ]
+      }
+    },
     "/v1/me/reviews/received": {
       "get": {
         "operationId": "list_received_reviews_v1_me_reviews_received_get",
@@ -6766,6 +8513,735 @@
         "summary": "Create Observation",
         "tags": [
           "route-services"
+        ]
+      }
+    },
+    "/v1/me/stay-inventory/{inventory_id}/calendar": {
+      "put": {
+        "operationId": "putMyStayInventoryCalendarBlock",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "inventory_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Inventory Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StayCalendarBlock"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Put Calendar Block",
+        "tags": [
+          "stays"
+        ]
+      }
+    },
+    "/v1/me/stays": {
+      "get": {
+        "operationId": "listMyStays",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/StayResponse"
+                  },
+                  "title": "Response Listmystays",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Stays",
+        "tags": [
+          "stays"
+        ]
+      }
+    },
+    "/v1/me/stays/{stay_id}": {
+      "get": {
+        "operationId": "getMyStay",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "stay_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Stay Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StayResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Stay",
+        "tags": [
+          "stays"
+        ]
+      },
+      "patch": {
+        "operationId": "updateMyStay",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "stay_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Stay Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StayUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StayResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Stay",
+        "tags": [
+          "stays"
+        ]
+      }
+    },
+    "/v1/me/stays/{stay_id}/inventory": {
+      "get": {
+        "operationId": "listMyStayInventoryUnits",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "stay_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Stay Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/StayInventoryResponse"
+                  },
+                  "title": "Response Listmystayinventoryunits",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Inventory",
+        "tags": [
+          "stays"
+        ]
+      },
+      "post": {
+        "operationId": "createMyStayInventoryUnit",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "stay_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Stay Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StayInventoryCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StayInventoryResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Inventory",
+        "tags": [
+          "stays"
+        ]
+      }
+    },
+    "/v1/me/stays/{stay_id}/media": {
+      "get": {
+        "operationId": "listMyStayMedia",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "stay_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Stay Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/StayMediaItem"
+                  },
+                  "title": "Response Listmystaymedia",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Media",
+        "tags": [
+          "stay-media"
+        ]
+      }
+    },
+    "/v1/me/stays/{stay_id}/media/uploads": {
+      "post": {
+        "operationId": "createMyStayMediaUpload",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "stay_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Stay Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StayMediaUploadCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StayMediaUploadResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Upload",
+        "tags": [
+          "stay-media"
+        ]
+      }
+    },
+    "/v1/me/stays/{stay_id}/media/{media_id}": {
+      "delete": {
+        "operationId": "deleteMyStayMedia",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "stay_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Stay Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "media_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Media Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Media",
+        "tags": [
+          "stay-media"
+        ]
+      }
+    },
+    "/v1/me/stays/{stay_id}/media/{media_id}/complete": {
+      "post": {
+        "operationId": "completeMyStayMediaUpload",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "stay_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Stay Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "media_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Media Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StayMediaItem"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Complete Upload",
+        "tags": [
+          "stay-media"
+        ]
+      }
+    },
+    "/v1/me/stays/{stay_id}/pause": {
+      "post": {
+        "operationId": "pauseMyStay",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "stay_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Stay Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StayResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Pause Stay",
+        "tags": [
+          "stays"
+        ]
+      }
+    },
+    "/v1/me/stays/{stay_id}/policies": {
+      "put": {
+        "operationId": "putMyStayPolicies",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "stay_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Stay Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StayPolicyUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Put Policies",
+        "tags": [
+          "stays"
+        ]
+      }
+    },
+    "/v1/me/stays/{stay_id}/pricing": {
+      "put": {
+        "operationId": "putMyStayPricing",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "stay_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Stay Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StayPricingUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Put Pricing",
+        "tags": [
+          "stays"
+        ]
+      }
+    },
+    "/v1/me/stays/{stay_id}/publish": {
+      "post": {
+        "operationId": "publishMyStay",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "stay_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Stay Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StayResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Publish Stay",
+        "tags": [
+          "stays"
+        ]
+      }
+    },
+    "/v1/me/stays/{stay_id}/quality": {
+      "put": {
+        "operationId": "putMyStayQuality",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "stay_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Stay Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StayQualityUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Put Quality",
+        "tags": [
+          "stays"
+        ]
+      }
+    },
+    "/v1/me/stays/{stay_id}/submit": {
+      "post": {
+        "operationId": "submitMyStay",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "stay_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Stay Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StayResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Submit Stay",
+        "tags": [
+          "stays"
         ]
       }
     },
@@ -7662,6 +10138,374 @@
         "summary": "Get Route Service",
         "tags": [
           "route-services-search"
+        ]
+      }
+    },
+    "/v1/search/stays/nearby": {
+      "get": {
+        "operationId": "searchStaysNearby",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "lat",
+            "required": true,
+            "schema": {
+              "maximum": 90,
+              "minimum": -90,
+              "title": "Lat",
+              "type": "number"
+            }
+          },
+          {
+            "in": "query",
+            "name": "lon",
+            "required": true,
+            "schema": {
+              "maximum": 180,
+              "minimum": -180,
+              "title": "Lon",
+              "type": "number"
+            }
+          },
+          {
+            "in": "query",
+            "name": "radius_km",
+            "required": false,
+            "schema": {
+              "default": 25.0,
+              "exclusiveMinimum": 0,
+              "maximum": 100.0,
+              "title": "Radius Km",
+              "type": "number"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 512,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "in": "query",
+            "name": "quality_tier",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/StayQualityTier"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Quality Tier"
+            }
+          },
+          {
+            "in": "query",
+            "name": "stay_type",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/StayType"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Stay Type"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaySearchPage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Search Stays Nearby",
+        "tags": [
+          "stay-search"
+        ]
+      }
+    },
+    "/v1/search/stays/{stay_id}": {
+      "get": {
+        "operationId": "getPublicStay",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "stay_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Stay Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StayPublicItem"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Public Stay",
+        "tags": [
+          "stay-search"
+        ]
+      }
+    },
+    "/v1/search/stays/{stay_id}/availability": {
+      "get": {
+        "operationId": "getPublicStayAvailability",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "stay_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Stay Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "starts_at",
+            "required": true,
+            "schema": {
+              "format": "date-time",
+              "title": "Starts At",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "ends_at",
+            "required": true,
+            "schema": {
+              "format": "date-time",
+              "title": "Ends At",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "guests",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Guests",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/StayAvailabilityItem"
+                  },
+                  "title": "Response Getpublicstayavailability",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Public Stay Availability",
+        "tags": [
+          "stay-search"
+        ]
+      }
+    },
+    "/v1/search/stays/{stay_id}/media": {
+      "get": {
+        "operationId": "listPublicStayMedia",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "stay_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Stay Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PublicStayMedia"
+                  },
+                  "title": "Response Listpublicstaymedia",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Public Media",
+        "tags": [
+          "stay-media"
+        ]
+      }
+    },
+    "/v1/search/stays/{stay_id}/reviews": {
+      "get": {
+        "operationId": "list_stay_reviews_v1_search_stays__stay_id__reviews_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "stay_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Stay Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewPage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Stay Reviews",
+        "tags": [
+          "reviews"
         ]
       }
     }
