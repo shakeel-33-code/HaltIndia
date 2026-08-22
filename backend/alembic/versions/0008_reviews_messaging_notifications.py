@@ -106,9 +106,62 @@ def upgrade() -> None:
         );
         CREATE INDEX ix_notification_deliveries_due ON notification_deliveries (next_attempt_at, id) WHERE status IN ('pending','failed');
     """)
+    op.execute("""
+        CREATE OR REPLACE FUNCTION nomadgrid_booking_outbox() RETURNS trigger AS $$
+        DECLARE host_id uuid;
+        BEGIN
+          IF NEW.status IS DISTINCT FROM OLD.status AND NEW.status IN ('confirmed','cancelled') THEN
+            SELECT p.owner_user_id INTO host_id
+              FROM inventory_allocations a
+              JOIN inventory_units i ON i.id=a.inventory_unit_id
+              JOIN parking_listings l ON l.id=i.listing_id
+              JOIN properties p ON p.id=l.property_id
+             WHERE a.id=NEW.allocation_id;
+            INSERT INTO outbox_events
+              (id,event_type,aggregate_type,aggregate_id,recipient_user_id,payload)
+            VALUES
+              (md5(NEW.id::text || ':' || NEW.status || ':' || NEW.traveller_user_id::text)::uuid,
+               'booking.' || NEW.status,'booking',NEW.id,NEW.traveller_user_id,
+               jsonb_build_object('booking_id',NEW.id::text))
+            ON CONFLICT (event_type, aggregate_id, recipient_user_id) DO NOTHING;
+            IF host_id IS NOT NULL AND host_id <> NEW.traveller_user_id THEN
+              INSERT INTO outbox_events
+                (id,event_type,aggregate_type,aggregate_id,recipient_user_id,payload)
+              VALUES
+                (md5(NEW.id::text || ':' || NEW.status || ':' || host_id::text)::uuid,
+                 'booking.' || NEW.status,'booking',NEW.id,host_id,
+                 jsonb_build_object('booking_id',NEW.id::text))
+              ON CONFLICT (event_type, aggregate_id, recipient_user_id) DO NOTHING;
+            END IF;
+          END IF;
+          RETURN NEW;
+        END; $$ LANGUAGE plpgsql;
+        CREATE TRIGGER trg_booking_outbox AFTER UPDATE OF status ON bookings
+          FOR EACH ROW EXECUTE FUNCTION nomadgrid_booking_outbox();
+
+        CREATE OR REPLACE FUNCTION nomadgrid_refund_outbox() RETURNS trigger AS $$
+        BEGIN
+          IF NEW.status IS DISTINCT FROM OLD.status AND NEW.status='processed' THEN
+            INSERT INTO outbox_events
+              (id,event_type,aggregate_type,aggregate_id,recipient_user_id,payload)
+            VALUES
+              (md5(NEW.id::text || ':refund.processed:' || NEW.traveller_user_id::text)::uuid,
+               'refund.processed','refund',NEW.id,NEW.traveller_user_id,
+               jsonb_build_object('booking_id',NEW.booking_id::text))
+            ON CONFLICT (event_type, aggregate_id, recipient_user_id) DO NOTHING;
+          END IF;
+          RETURN NEW;
+        END; $$ LANGUAGE plpgsql;
+        CREATE TRIGGER trg_refund_outbox AFTER UPDATE OF status ON refunds
+          FOR EACH ROW EXECUTE FUNCTION nomadgrid_refund_outbox();
+    """)
 
 
 def downgrade() -> None:
+    op.execute("DROP TRIGGER IF EXISTS trg_refund_outbox ON refunds")
+    op.execute("DROP FUNCTION IF EXISTS nomadgrid_refund_outbox()")
+    op.execute("DROP TRIGGER IF EXISTS trg_booking_outbox ON bookings")
+    op.execute("DROP FUNCTION IF EXISTS nomadgrid_booking_outbox()")
     op.execute("DROP TABLE IF EXISTS notification_deliveries")
     op.execute("DROP TABLE IF EXISTS notifications")
     op.execute("DROP TABLE IF EXISTS outbox_events")
