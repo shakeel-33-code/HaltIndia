@@ -1,7 +1,8 @@
 from __future__ import annotations
 
+import json
 from datetime import UTC, datetime, timedelta
-from typing import Annotated, Any
+from typing import Annotated
 from uuid import UUID, uuid4
 
 from fastapi import APIRouter, Header, Query
@@ -13,6 +14,7 @@ from nomadgrid.journeys.dependencies import RoutingProviderDep
 from nomadgrid.journeys.provider import (
     RoutePoint,
     RouteRequest,
+    RouteResult,
     RoutingProviderError,
     VehicleRoutingProfile,
 )
@@ -52,14 +54,18 @@ def _point(value: JourneyPoint) -> RoutePoint:
 def _wkt(points: tuple[RoutePoint, ...]) -> str:
     if len(points) < 2:
         raise ApiError(status_code=422, code="ROUTE_INVALID", message="Route requires two points.")
-    return "SRID=4326;LINESTRING(" + ",".join(
-        f"{point.longitude} {point.latitude}" for point in points
-    ) + ")"
+    return (
+        "SRID=4326;LINESTRING("
+        + ",".join(f"{point.longitude} {point.latitude}" for point in points)
+        + ")"
+    )
 
 
 def _require_reviewer(current_user: CurrentUserDep) -> None:
     if not ({UserRole.MODERATOR, UserRole.ADMIN} & set(current_user.roles)):
-        raise ApiError(status_code=403, code="REVIEWER_ROLE_REQUIRED", message="Reviewer role required.")
+        raise ApiError(
+            status_code=403, code="REVIEWER_ROLE_REQUIRED", message="Reviewer role required."
+        )
 
 
 async def _vehicle_profile(
@@ -84,7 +90,7 @@ async def _route(
     provider: RoutingProviderDep,
     payload: TripCreate,
     vehicle: VehicleRoutingProfile | None,
-):
+) -> RouteResult:
     try:
         return await provider.calculate_route(
             RouteRequest(
@@ -102,9 +108,7 @@ async def _route(
         ) from exc
 
 
-async def _load_trip(
-    session: SessionDep, trip_id: UUID, owner_user_id: UUID
-) -> TripResponse:
+async def _load_trip(session: SessionDep, trip_id: UUID, owner_user_id: UUID) -> TripResponse:
     result = await session.execute(
         text(
             "SELECT id,name,vehicle_id,state,"
@@ -233,7 +237,9 @@ async def get_trip(
     return await _load_trip(session, trip_id, current_user.id)
 
 
-@me_router.post("/trips/{trip_id}/reroute", response_model=TripResponse, operation_id="rerouteMyTrip")
+@me_router.post(
+    "/trips/{trip_id}/reroute", response_model=TripResponse, operation_id="rerouteMyTrip"
+)
 async def reroute_trip(
     trip_id: UUID,
     session: SessionDep,
@@ -301,9 +307,7 @@ async def _corridor_items(
         vehicle: VehicleDimensions | None = None
         if trip.vehicle_id is not None:
             vehicle_row = await session.execute(
-                text(
-                    "SELECT height_cm,width_cm,length_cm,weight_kg FROM vehicles WHERE id=:id"
-                ),
+                text("SELECT height_cm,width_cm,length_cm,weight_kg FROM vehicles WHERE id=:id"),
                 {"id": trip.vehicle_id},
             )
             value = vehicle_row.mappings().one_or_none()
@@ -365,7 +369,10 @@ async def _corridor_items(
                     latitude=data["latitude"],
                     longitude=data["longitude"],
                     route_distance_m=data["route_distance_m"],
-                    explanation=[f"{round(data['route_distance_m'])} m from route", "verified stay"],
+                    explanation=[
+                        f"{round(data['route_distance_m'])} m from route",
+                        "verified stay",
+                    ],
                 )
             )
 
@@ -429,7 +436,10 @@ async def _corridor_items(
                     longitude=data["longitude"],
                     route_distance_m=data["route_distance_m"],
                     confidence=data["confidence"],
-                    explanation=[f"{round(data['route_distance_m'])} m from route", "active moderated alert"],
+                    explanation=[
+                        f"{round(data['route_distance_m'])} m from route",
+                        "active moderated alert",
+                    ],
                 )
             )
 
@@ -458,11 +468,16 @@ async def _corridor_items(
                     latitude=data["latitude"],
                     longitude=data["longitude"],
                     route_distance_m=data["route_distance_m"],
-                    explanation=[f"{round(data['route_distance_m'])} m from route", "verified program"],
+                    explanation=[
+                        f"{round(data['route_distance_m'])} m from route",
+                        "verified program",
+                    ],
                 )
             )
 
-    items.sort(key=lambda item: (item.route_distance_m, item.resource_type.value, str(item.resource_id)))
+    items.sort(
+        key=lambda item: (item.route_distance_m, item.resource_type.value, str(item.resource_id))
+    )
     return items[:_MAX_CORRIDOR_RESULTS]
 
 
@@ -489,6 +504,12 @@ async def search_corridor(
                 code="JOURNEY_RESOURCE_TYPE_INVALID",
                 message="Journey resource type is invalid.",
             ) from None
+    if trip.route_expires_at <= datetime.now(UTC):
+        raise ApiError(
+            status_code=409,
+            code="ROUTE_REFRESH_REQUIRED",
+            message="Trip route has expired and must be recalculated.",
+        )
     items = await _corridor_items(session, trip, max_detour_m, selected)
     return CorridorSearchResponse(
         trip_id=trip.id,
@@ -508,7 +529,9 @@ async def create_route_correction(
     payload: RouteCorrectionCreate,
     session: SessionDep,
     current_user: CurrentUserDep,
-    idempotency_key: Annotated[str, Header(alias="X-Idempotency-Key", min_length=1, max_length=120)],
+    idempotency_key: Annotated[
+        str, Header(alias="X-Idempotency-Key", min_length=1, max_length=120)
+    ],
 ) -> RouteCorrectionResponse:
     if payload.trip_id is not None:
         await _load_trip(session, payload.trip_id, current_user.id)
@@ -568,7 +591,11 @@ async def _load_correction(session: SessionDep, correction_id: UUID) -> RouteCor
     )
     row = result.mappings().one_or_none()
     if row is None:
-        raise ApiError(status_code=404, code="ROUTE_CORRECTION_NOT_FOUND", message="Route correction not found.")
+        raise ApiError(
+            status_code=404,
+            code="ROUTE_CORRECTION_NOT_FOUND",
+            message="Route correction not found.",
+        )
     data = dict(row)
     return RouteCorrectionResponse(
         id=data["id"],
@@ -594,7 +621,10 @@ async def correction_queue(
 ) -> list[RouteCorrectionResponse]:
     _require_reviewer(current_user)
     result = await session.execute(
-        text("SELECT id FROM route_corrections WHERE moderation_state='pending' ORDER BY created_at,id LIMIT 100")
+        text(
+            "SELECT id FROM route_corrections WHERE moderation_state='pending' "
+            "ORDER BY created_at,id LIMIT 100"
+        )
     )
     return [await _load_correction(session, row[0]) for row in result.all()]
 
@@ -617,7 +647,12 @@ async def review_correction(
             "reviewed_by_user_id=:uid,reviewed_at=now(),updated_at=now() "
             "WHERE id=:id AND moderation_state='pending' RETURNING id"
         ),
-        {"state": payload.state, "note": payload.resolution_note, "uid": current_user.id, "id": correction_id},
+        {
+            "state": payload.state,
+            "note": payload.resolution_note,
+            "uid": current_user.id,
+            "id": correction_id,
+        },
     )
     if updated.scalar_one_or_none() is None:
         raise ApiError(
@@ -638,6 +673,12 @@ async def build_offline_pack(
     trip_id: UUID, session: SessionDep, current_user: CurrentUserDep
 ) -> OfflinePackResponse:
     trip = await _load_trip(session, trip_id, current_user.id)
+    if trip.route_expires_at <= datetime.now(UTC):
+        raise ApiError(
+            status_code=409,
+            code="ROUTE_REFRESH_REQUIRED",
+            message="Trip route has expired and must be recalculated.",
+        )
     corridor = await _corridor_items(session, trip, 5_000, set(JourneyResourceType))
     bookings = await session.execute(
         text(
@@ -652,7 +693,14 @@ async def build_offline_pack(
     snapshot: dict[str, object] = {
         "trip": trip.model_dump(mode="json"),
         "corridor": [item.model_dump(mode="json") for item in corridor],
-        "confirmed_bookings": [dict(row) for row in bookings.mappings().all()],
+        "confirmed_bookings": [
+            {
+                "id": str(row["id"]),
+                "resource_type": row["resource_type"],
+                "status": row["status"],
+            }
+            for row in bookings.mappings().all()
+        ],
         "generated_for_route_revision": trip.route_revision,
     }
     existing = await session.execute(
@@ -675,7 +723,7 @@ async def build_offline_pack(
             "trip_id": trip_id,
             "uid": current_user.id,
             "revision": trip.route_revision,
-            "snapshot": __import__("json").dumps(snapshot, separators=(",", ":"), sort_keys=True),
+            "snapshot": json.dumps(snapshot, separators=(",", ":"), sort_keys=True),
             "expires": datetime.now(UTC) + _OFFLINE_PACK_TTL,
         },
     )
