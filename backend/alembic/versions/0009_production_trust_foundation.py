@@ -148,7 +148,8 @@ def downgrade() -> None:
         "CHECK (state IN ('pending','approved','rejected'))"
     )
     op.execute(
-        "ALTER TABLE parking_listings DROP CONSTRAINT IF EXISTS ck_parking_listing_verification_revision"
+        "ALTER TABLE parking_listings DROP CONSTRAINT IF EXISTS "
+        "ck_parking_listing_verification_revision"
     )
     op.execute(
         "ALTER TABLE parking_listings "
