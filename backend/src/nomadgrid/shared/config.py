@@ -26,7 +26,16 @@ class Settings(BaseSettings):
     database_pool_size: int = Field(default=5, alias="DATABASE_POOL_SIZE", ge=1, le=50)
     database_pool_timeout: int = Field(default=10, alias="DATABASE_POOL_TIMEOUT", ge=1, le=120)
     log_level: str = Field(default="INFO", alias="LOG_LEVEL")
+
     auth_mode: str = Field(default="managed", alias="AUTH_MODE")
+    oidc_issuer: str | None = Field(default=None, alias="OIDC_ISSUER")
+    oidc_audience: str | None = Field(default=None, alias="OIDC_AUDIENCE")
+    oidc_jwks_url: str | None = Field(default=None, alias="OIDC_JWKS_URL")
+    oidc_allowed_algorithms: str = Field(default="RS256", alias="OIDC_ALLOWED_ALGORITHMS")
+    oidc_jwks_cache_seconds: int = Field(
+        default=300, alias="OIDC_JWKS_CACHE_SECONDS", ge=30, le=86400
+    )
+
     payment_provider: str = Field(default="fake", alias="PAYMENT_PROVIDER")
     fake_payment_secret: str = Field(
         default="local-fake-payment-secret",
@@ -36,9 +45,61 @@ class Settings(BaseSettings):
     razorpay_key_secret: str | None = Field(default=None, alias="RAZORPAY_KEY_SECRET")
     razorpay_webhook_secret: str | None = Field(default=None, alias="RAZORPAY_WEBHOOK_SECRET")
 
+    valkey_url: str = Field(default="redis://localhost:6379/0", alias="VALKEY_URL")
+    trusted_proxy_cidrs: str = Field(default="", alias="TRUSTED_PROXY_CIDRS")
+    rate_limit_enabled: bool = Field(default=True, alias="RATE_LIMIT_ENABLED")
+    rate_limit_public_per_minute: int = Field(
+        default=120, alias="RATE_LIMIT_PUBLIC_PER_MINUTE", ge=1, le=10000
+    )
+    rate_limit_authenticated_read_per_minute: int = Field(
+        default=300, alias="RATE_LIMIT_AUTH_READ_PER_MINUTE", ge=1, le=10000
+    )
+    rate_limit_authenticated_write_per_minute: int = Field(
+        default=120, alias="RATE_LIMIT_AUTH_WRITE_PER_MINUTE", ge=1, le=10000
+    )
+    rate_limit_financial_per_minute: int = Field(
+        default=30, alias="RATE_LIMIT_FINANCIAL_PER_MINUTE", ge=1, le=10000
+    )
+
+    object_storage_provider: str = Field(default="local", alias="OBJECT_STORAGE_PROVIDER")
+    object_storage_bucket: str | None = Field(default=None, alias="OBJECT_STORAGE_BUCKET")
+    object_storage_region: str | None = Field(default=None, alias="OBJECT_STORAGE_REGION")
+    object_storage_endpoint_url: str | None = Field(default=None, alias="OBJECT_STORAGE_ENDPOINT_URL")
+    object_storage_public_base_url: str | None = Field(
+        default=None, alias="OBJECT_STORAGE_PUBLIC_BASE_URL"
+    )
+    media_upload_expiry_seconds: int = Field(
+        default=900, alias="MEDIA_UPLOAD_EXPIRY_SECONDS", ge=60, le=3600
+    )
+    media_download_expiry_seconds: int = Field(
+        default=900, alias="MEDIA_DOWNLOAD_EXPIRY_SECONDS", ge=60, le=3600
+    )
+    media_max_input_bytes: int = Field(
+        default=15_000_000, alias="MEDIA_MAX_INPUT_BYTES", ge=1_000_000, le=50_000_000
+    )
+    media_max_pixels: int = Field(
+        default=40_000_000, alias="MEDIA_MAX_PIXELS", ge=1_000_000, le=100_000_000
+    )
+
+    otel_enabled: bool = Field(default=False, alias="OTEL_ENABLED")
+    otel_service_name: str = Field(default="nomadgrid-api", alias="OTEL_SERVICE_NAME")
+    otel_exporter_otlp_endpoint: str | None = Field(
+        default=None, alias="OTEL_EXPORTER_OTLP_ENDPOINT"
+    )
+
     @property
     def cors_origins(self) -> list[str]:
         return [item.strip() for item in self.cors_allowed_origins.split(",") if item.strip()]
+
+    @property
+    def oidc_algorithms(self) -> tuple[str, ...]:
+        return tuple(
+            item.strip() for item in self.oidc_allowed_algorithms.split(",") if item.strip()
+        )
+
+    @property
+    def trusted_proxy_networks(self) -> tuple[str, ...]:
+        return tuple(item.strip() for item in self.trusted_proxy_cidrs.split(",") if item.strip())
 
     @property
     def is_production(self) -> bool:
