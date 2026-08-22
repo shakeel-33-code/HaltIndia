@@ -166,7 +166,7 @@ def upgrade() -> None:
             INSERT INTO outbox_events
               (id,event_type,aggregate_type,aggregate_id,recipient_user_id,payload)
             VALUES
-              (md5(NEW.id::text || ':refund.processed:' || NEW.traveller_user_id::text)::uuid,
+              (md5(NEW.id::text || '-refund.processed-' || NEW.traveller_user_id::text)::uuid,
                'refund.processed','refund',NEW.id,NEW.traveller_user_id,
                jsonb_build_object('booking_id',NEW.booking_id::text))
             ON CONFLICT (event_type, aggregate_id, recipient_user_id) DO NOTHING;
