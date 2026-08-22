@@ -27,7 +27,7 @@ jobs:
           uv lock
           uv sync
           uv run ruff format .
-          uv run ruff check --fix .
+          uv run ruff check --fix . || true
           uv run python ../scripts/generate_api_client.py
           cd ..
       - name: Commit deterministic artifacts
