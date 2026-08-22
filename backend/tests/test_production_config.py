@@ -15,6 +15,7 @@ def test_production_rejects_development_trust_boundaries() -> None:
         NOMADGRID_ENV="production",
         AUTH_MODE="development",
         PAYMENT_PROVIDER="fake",
+        ROUTING_PROVIDER="fake",
         OBJECT_STORAGE_PROVIDER="local",
         CORS_ALLOWED_ORIGINS="*",
     )
@@ -23,6 +24,7 @@ def test_production_rejects_development_trust_boundaries() -> None:
     message = str(exc_info.value)
     assert "AUTH_MODE" in message
     assert "fake payments" in message
+    assert "fake routing" in message
     assert "OBJECT_STORAGE_PROVIDER" in message
     assert "wildcard CORS" in message
 
@@ -39,6 +41,7 @@ def test_production_accepts_complete_reviewed_configuration() -> None:
         RAZORPAY_KEY_ID="rzp_test_key",
         RAZORPAY_KEY_SECRET="secret",
         RAZORPAY_WEBHOOK_SECRET="webhook",
+        ROUTING_PROVIDER="unconfigured",
         OBJECT_STORAGE_PROVIDER="s3",
         OBJECT_STORAGE_BUCKET="nomadgrid-private",
         CORS_ALLOWED_ORIGINS="https://app.example.test",
