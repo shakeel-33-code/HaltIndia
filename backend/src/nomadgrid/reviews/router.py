@@ -1,8 +1,8 @@
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import UTC, datetime
 from enum import StrEnum
-from typing import Any
+from typing import Any, cast
 from uuid import UUID, uuid4
 
 from fastapi import APIRouter, Query, Response
@@ -57,7 +57,9 @@ def _review(row: Any) -> ReviewResponse:
 def _require_moderator(current_user: CurrentUserDep) -> None:
     if not ({UserRole.MODERATOR, UserRole.ADMIN} & set(current_user.roles)):
         raise ApiError(
-            status_code=403, code="MODERATOR_ROLE_REQUIRED", message="Moderator role required."
+            status_code=403,
+            code="MODERATOR_ROLE_REQUIRED",
+            message="Moderator role required.",
         )
 
 
@@ -86,14 +88,15 @@ async def _create_review(
         if booking is None:
             raise ApiError(status_code=404, code="BOOKING_NOT_FOUND", message="Booking not found.")
         target_type = ReviewTarget.TRAVELLER
-        target_user_id = booking["traveller_user_id"]
-        target_listing_id = None
-        recipient_user_id = booking["traveller_user_id"]
+        target_user_id: UUID | None = cast(UUID, booking["traveller_user_id"])
+        target_listing_id: UUID | None = None
+        recipient_user_id = cast(UUID, booking["traveller_user_id"])
     else:
         result = await session.execute(
             text(
-                "SELECT b.id, b.traveller_user_id, b.status, a.ends_at, i.listing_id, p.owner_user_id "
-                "FROM bookings b JOIN inventory_allocations a ON a.id=b.allocation_id "
+                "SELECT b.id, b.traveller_user_id, b.status, a.ends_at, i.listing_id, "
+                "p.owner_user_id FROM bookings b "
+                "JOIN inventory_allocations a ON a.id=b.allocation_id "
                 "JOIN inventory_units i ON i.id=a.inventory_unit_id "
                 "JOIN parking_listings l ON l.id=i.listing_id "
                 "JOIN properties p ON p.id=l.property_id "
@@ -106,12 +109,11 @@ async def _create_review(
             raise ApiError(status_code=404, code="BOOKING_NOT_FOUND", message="Booking not found.")
         target_type = ReviewTarget.LISTING
         target_user_id = None
-        target_listing_id = booking["listing_id"]
-        recipient_user_id = booking["owner_user_id"]
+        target_listing_id = cast(UUID, booking["listing_id"])
+        recipient_user_id = cast(UUID, booking["owner_user_id"])
 
-    if booking["status"] != "confirmed" or booking["ends_at"] > datetime.now(
-        booking["ends_at"].tzinfo
-    ):
+    ends_at = cast(datetime, booking["ends_at"])
+    if booking["status"] != "confirmed" or ends_at > datetime.now(UTC):
         raise ApiError(
             status_code=409,
             code="REVIEW_NOT_ELIGIBLE",
@@ -119,12 +121,15 @@ async def _create_review(
         )
 
     review_id = uuid4()
+    created_at = datetime.now(UTC)
     try:
         await session.execute(
             text(
-                "INSERT INTO reviews (id, booking_id, author_user_id, target_type, target_listing_id, "
-                "target_user_id, rating, body) VALUES (:id, :booking_id, :author, :target_type, "
-                ":listing_id, :user_id, :rating, :body)"
+                "INSERT INTO reviews "
+                "(id, booking_id, author_user_id, target_type, target_listing_id, "
+                "target_user_id, rating, body, created_at) "
+                "VALUES (:id, :booking_id, :author, :target_type, :listing_id, :user_id, "
+                ":rating, :body, :created_at)"
             ),
             {
                 "id": review_id,
@@ -135,6 +140,7 @@ async def _create_review(
                 "user_id": target_user_id,
                 "rating": rating,
                 "body": body,
+                "created_at": created_at,
             },
         )
         await enqueue_outbox_event(
@@ -170,7 +176,7 @@ async def _create_review(
         rating=rating,
         body=body,
         visibility="visible",
-        created_at=datetime.now().astimezone(),
+        created_at=created_at,
     )
 
 
@@ -288,7 +294,7 @@ async def _moderate_review(
     await append_audit_record(
         session,
         actor_user_id=current_user.id,
-        subject_user_id=row["author_user_id"],
+        subject_user_id=cast(UUID, row["author_user_id"]),
         action=f"review.{visibility}",
         target_type="review",
         target_id=review_id,
