@@ -71,7 +71,7 @@ export type PilotMetrics = {
   critical_open_cases: number;
 };
 
-export function pilotIdentityHeaders(subject: string): HeadersInit {
+export function pilotIdentityHeaders(subject: string): Record<string, string> {
   if (!devAuthEnabled || !subject.trim()) return {};
   const normalized = subject.trim().toLowerCase().replace(/[^a-z0-9-]/g, "-");
   return {
@@ -90,16 +90,19 @@ export async function api<T>(
   subject = "",
 ): Promise<T> {
   const headers = new Headers(options.headers);
-  if (options.body && !headers.has("Content-Type")) headers.set("Content-Type", "application/json");
+  if (options.body && !headers.has("Content-Type")) {
+    headers.set("Content-Type", "application/json");
+  }
   for (const [key, value] of Object.entries(pilotIdentityHeaders(subject))) {
-    headers.set(key, String(value));
+    headers.set(key, value);
   }
   const response = await fetch(`${apiBase}${path}`, { ...options, headers });
   if (!response.ok) {
     const payload = (await response.json().catch(() => null)) as
       | { error?: { message?: string }; detail?: string }
       | null;
-    const message = payload?.error?.message ?? payload?.detail ?? `Request failed (${response.status})`;
+    const message =
+      payload?.error?.message ?? payload?.detail ?? `Request failed (${response.status})`;
     throw new Error(message);
   }
   if (response.status === 204) return undefined as T;
