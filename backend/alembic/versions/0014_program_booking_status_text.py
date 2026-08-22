@@ -23,8 +23,7 @@ depends_on = None
 
 def upgrade() -> None:
     op.execute(
-        "ALTER TABLE travel_program_bookings "
-        "ALTER COLUMN status TYPE text USING status::text"
+        "ALTER TABLE travel_program_bookings ALTER COLUMN status TYPE text USING status::text"
     )
 
 
