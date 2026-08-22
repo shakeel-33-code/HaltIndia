@@ -1,12 +1,12 @@
 import { DomainCard } from "@/components/domain-card";
 
 const domains = [
-  ["PARK", "Vehicle-compatible places where access constraints are explicit."],
-  ["STAY", "Inclusive stays with transparent quality and trust evidence."],
-  ["REFILL", "Water, sanitation and essential traveller utilities."],
-  ["REPAIR", "Route-aware roadside services and local assistance."],
-  ["CONNECT", "Traveller communities, messaging and reputation."],
-  ["EXPLORE", "Programs and route-aware discovery across the journey."],
+  ["PARK", "Vehicle-compatible parking with explicit access constraints."],
+  ["STAY", "Verified household, remote-host and managed stays with transparent quality."],
+  ["REFILL", "Freshness-labelled water, sanitation and essential traveller utilities."],
+  ["REPAIR", "Reviewed roadside mechanics, fuel and emergency-service information."],
+  ["CONNECT", "Booking-scoped messaging, notifications and transaction-backed reviews."],
+  ["EXPLORE", "Route-aware discovery across the journey, expanding in later milestones."],
 ] as const;
 
 export default function HomePage() {
@@ -17,9 +17,14 @@ export default function HomePage() {
           <a href="#main" className="text-xl font-black tracking-tight" aria-label="NomadGrid home">
             NOMAD<span className="text-[var(--ng-accent-strong)]">GRID</span>
           </a>
-          <span className="rounded-full border border-[var(--ng-border)] px-3 py-1 text-xs text-[var(--ng-muted)]">
-            Milestone 1
-          </span>
+          <div className="flex items-center gap-4">
+            <a href="/stays" className="text-sm font-semibold underline-offset-4 hover:underline">
+              Explore stays
+            </a>
+            <span className="rounded-full border border-[var(--ng-border)] px-3 py-1 text-xs text-[var(--ng-muted)]">
+              Milestone 11
+            </span>
+          </div>
         </div>
       </header>
 
@@ -28,16 +33,26 @@ export default function HomePage() {
           PARK · STAY · REFILL · REPAIR · CONNECT · EXPLORE
         </p>
         <h1 className="max-w-4xl text-5xl font-black leading-[1.04] tracking-tight sm:text-7xl">
-          Road travel, without fragmented tools.
+          Trusted road travel, on one marketplace foundation.
         </h1>
-        <p className="mt-7 max-w-2xl text-lg leading-8 text-[var(--ng-muted)]">
-          NomadGrid is building one location-aware layer for trusted parking, stays, utilities,
-          roadside services, communities and travel programs. This release establishes the product shell;
-          transactional features remain intentionally unavailable until their milestones.
+        <p className="mt-7 max-w-3xl text-lg leading-8 text-[var(--ng-muted)]">
+          NomadGrid now combines verified parking, inclusive stays, traveller utilities, roadside
+          services, bookings, payments, private booking communication and transaction-backed trust.
+          Household stays deliberately disclose quality while keeping exact residential arrival
+          details private until a booking is confirmed.
         </p>
+        <a
+          href="/stays"
+          className="mt-8 inline-flex rounded-lg bg-black px-5 py-3 text-sm font-bold text-white"
+        >
+          Browse inclusive stays
+        </a>
       </section>
 
-      <section aria-label="NomadGrid product domains" className="mx-auto grid max-w-7xl gap-4 px-6 pb-20 sm:grid-cols-2 lg:grid-cols-3 lg:px-8">
+      <section
+        aria-label="NomadGrid product domains"
+        className="mx-auto grid max-w-7xl gap-4 px-6 pb-20 sm:grid-cols-2 lg:grid-cols-3 lg:px-8"
+      >
         {domains.map(([title, description]) => (
           <DomainCard key={title} title={title} description={description} />
         ))}
