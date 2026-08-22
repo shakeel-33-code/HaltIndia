@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Any
+from typing import Any, cast
 from uuid import UUID, uuid4
 
 from fastapi import APIRouter, Header, Query, Response
@@ -72,8 +72,8 @@ async def _booking_participants(
 
 def _other_participant(booking: dict[str, Any], current_user_id: UUID) -> UUID:
     if booking["traveller_user_id"] == current_user_id:
-        return booking["host_user_id"]
-    return booking["traveller_user_id"]
+        return cast(UUID, booking["host_user_id"])
+    return cast(UUID, booking["traveller_user_id"])
 
 
 @router.get("", response_model=ConversationPage, operation_id="listMyBookingConversations")
@@ -90,9 +90,11 @@ async def list_conversations(session: SessionDep, current_user: CurrentUserDep) 
             "JOIN properties p ON p.id=l.property_id "
             "LEFT JOIN booking_conversations c ON c.booking_id=b.id "
             "LEFT JOIN booking_messages m ON m.conversation_id=c.id "
-            "LEFT JOIN conversation_read_receipts rr ON rr.conversation_id=c.id AND rr.user_id=:user_id "
-            "WHERE :user_id=b.traveller_user_id OR :user_id=p.owner_user_id "
-            "GROUP BY b.id, c.id, a.starts_at, a.ends_at ORDER BY COALESCE(MAX(m.created_at), b.created_at) DESC"
+            "LEFT JOIN conversation_read_receipts rr ON rr.conversation_id=c.id "
+            "AND rr.user_id=:user_id "
+            "WHERE (:user_id=b.traveller_user_id OR :user_id=p.owner_user_id) "
+            "GROUP BY b.id, c.id, a.starts_at, a.ends_at "
+            "ORDER BY COALESCE(MAX(m.created_at), b.created_at) DESC"
         ),
         {"user_id": current_user.id},
     )
@@ -175,9 +177,9 @@ async def create_message(
 
     existing = await session.execute(
         text(
-            "SELECT id, conversation_id, sender_user_id, body, created_at FROM booking_messages "
-            "WHERE conversation_id=:conversation_id AND sender_user_id=:sender "
-            "AND idempotency_key=:key"
+            "SELECT id, conversation_id, sender_user_id, body, created_at "
+            "FROM booking_messages WHERE conversation_id=:conversation_id "
+            "AND sender_user_id=:sender AND idempotency_key=:key"
         ),
         {"conversation_id": conversation_id, "sender": current_user.id, "key": idempotency_key},
     )
@@ -252,7 +254,8 @@ async def mark_read(
         text(
             "SELECT c.id AS conversation_id, m.id AS message_id FROM booking_conversations c "
             "LEFT JOIN LATERAL (SELECT id FROM booking_messages WHERE conversation_id=c.id "
-            "ORDER BY created_at DESC, id DESC LIMIT 1) m ON true WHERE c.booking_id=:booking_id"
+            "ORDER BY created_at DESC, id DESC LIMIT 1) m ON true "
+            "WHERE c.booking_id=:booking_id"
         ),
         {"booking_id": booking_id},
     )
@@ -261,7 +264,8 @@ async def mark_read(
         return Response(status_code=204)
     await session.execute(
         text(
-            "INSERT INTO conversation_read_receipts (conversation_id, user_id, last_read_message_id, read_at) "
+            "INSERT INTO conversation_read_receipts "
+            "(conversation_id, user_id, last_read_message_id, read_at) "
             "VALUES (:conversation_id, :user_id, :message_id, now()) "
             "ON CONFLICT (conversation_id, user_id) DO UPDATE SET "
             "last_read_message_id=EXCLUDED.last_read_message_id, read_at=now()"
