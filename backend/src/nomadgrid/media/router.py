@@ -116,10 +116,10 @@ async def create_media_upload(
     await session.execute(
         text(
             "INSERT INTO listing_media "
-            "(id, listing_id, owner_user_id, storage_key, quarantine_key, mime_type, size_bytes, "
-            "purpose, sort_order, state, upload_expires_at) VALUES "
-            "(:id,:listing_id,:owner_user_id,:storage_key,:quarantine_key,:mime_type,:size_bytes,"
-            ":purpose,:sort_order,'uploading',:expires_at)"
+            "(id,listing_id,resource_id,owner_user_id,storage_key,quarantine_key,mime_type,size_bytes,"
+            "purpose,sort_order,state,upload_expires_at,visibility) VALUES "
+            "(:id,:listing_id,:listing_id,:owner_user_id,:storage_key,:quarantine_key,:mime_type,"
+            ":size_bytes,:purpose,:sort_order,'uploading',:expires_at,'public')"
         ),
         {
             "id": media_id,
@@ -187,9 +187,7 @@ async def complete_media_upload(
             message="Media cannot be completed in its current state.",
         )
     if row["upload_expires_at"] is None or row["upload_expires_at"] < datetime.now(UTC):
-        raise ApiError(
-            status_code=410, code="MEDIA_UPLOAD_EXPIRED", message="Media upload expired."
-        )
+        raise ApiError(status_code=410, code="MEDIA_UPLOAD_EXPIRED", message="Media upload expired.")
     quarantine_key = str(row["quarantine_key"])
     try:
         metadata = _provider(request).stat_object(quarantine_key)
@@ -208,7 +206,7 @@ async def complete_media_upload(
         )
     await session.execute(
         text(
-            "UPDATE listing_media SET state='processing', size_bytes=:size_bytes, "
+            "UPDATE listing_media SET state='processing',size_bytes=:size_bytes,"
             "processing_error_code=NULL WHERE id=:media_id"
         ),
         {"size_bytes": metadata.size_bytes, "media_id": media_id},
@@ -244,9 +242,8 @@ async def list_media(
     result = await session.execute(
         text(
             "SELECT id,mime_type,size_bytes,purpose,sort_order,state,width_px,height_px,"
-            "processing_error_code FROM listing_media "
-            "WHERE listing_id=:listing_id AND owner_user_id=:user_id AND state<>'deleted' "
-            "ORDER BY sort_order,created_at,id"
+            "processing_error_code FROM listing_media WHERE resource_id=:listing_id "
+            "AND owner_user_id=:user_id AND state<>'deleted' ORDER BY sort_order,created_at,id"
         ),
         {"listing_id": listing_id, "user_id": current_user.id},
     )
@@ -269,7 +266,7 @@ async def delete_media(
     result = await session.execute(
         text(
             "SELECT state,quarantine_key,processed_key,thumbnail_key FROM listing_media "
-            "WHERE id=:media_id AND listing_id=:listing_id AND owner_user_id=:user_id FOR UPDATE"
+            "WHERE id=:media_id AND resource_id=:listing_id AND owner_user_id=:user_id FOR UPDATE"
         ),
         {"media_id": media_id, "listing_id": listing_id, "user_id": current_user.id},
     )
@@ -278,7 +275,7 @@ async def delete_media(
         raise ApiError(status_code=404, code="MEDIA_NOT_FOUND", message="Media not found.")
     was_ready = row["state"] == "ready"
     await session.execute(
-        text("UPDATE listing_media SET state='deleted', processing_error_code=NULL WHERE id=:id"),
+        text("UPDATE listing_media SET state='deleted',processing_error_code=NULL WHERE id=:id"),
         {"id": media_id},
     )
     if was_ready:
@@ -314,13 +311,11 @@ async def list_public_media(
     result = await session.execute(
         text(
             "SELECT m.id,m.purpose,m.sort_order,m.width_px,m.height_px,m.processed_key,"
-            "m.thumbnail_key FROM listing_media m "
-            "JOIN parking_listings l ON l.id=m.listing_id "
-            "JOIN properties p ON p.id=l.property_id "
-            "WHERE m.listing_id=:listing_id AND m.state='ready' "
-            "AND l.state='published' AND l.verification_state='approved' "
-            "AND l.approved_revision=l.verification_revision AND p.status='active' "
-            "ORDER BY m.sort_order,m.created_at,m.id"
+            "m.thumbnail_key FROM listing_media m JOIN parking_listings l ON l.id=m.resource_id "
+            "JOIN properties p ON p.id=l.property_id WHERE m.resource_id=:listing_id "
+            "AND m.state='ready' AND m.visibility='public' AND l.state='published' "
+            "AND l.verification_state='approved' AND l.approved_revision=l.verification_revision "
+            "AND p.status='active' ORDER BY m.sort_order,m.created_at,m.id"
         ),
         {"listing_id": listing_id},
     )
@@ -360,11 +355,7 @@ async def local_upload(
     if not isinstance(provider, LocalObjectStorageProvider):
         raise ApiError(status_code=404, code="NOT_FOUND", message="Resource not found.")
     try:
-        provider.accept_upload(
-            token,
-            body=body,
-            content_type=request.headers.get("content-type"),
-        )
+        provider.accept_upload(token, body=body, content_type=request.headers.get("content-type"))
     except ObjectStorageError as exc:
         raise ApiError(
             status_code=400,
