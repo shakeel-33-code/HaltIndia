@@ -8,7 +8,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
-        env_file=".env",
+        env_file=("../.env", ".env"),
         env_file_encoding="utf-8",
         case_sensitive=False,
         extra="ignore",
@@ -26,6 +26,7 @@ class Settings(BaseSettings):
     database_pool_size: int = Field(default=5, alias="DATABASE_POOL_SIZE", ge=1, le=50)
     database_pool_timeout: int = Field(default=10, alias="DATABASE_POOL_TIMEOUT", ge=1, le=120)
     log_level: str = Field(default="INFO", alias="LOG_LEVEL")
+    auth_mode: str = Field(default="managed", alias="AUTH_MODE")
 
     @property
     def cors_origins(self) -> list[str]:
@@ -34,6 +35,10 @@ class Settings(BaseSettings):
     @property
     def is_production(self) -> bool:
         return self.environment.lower() == "production"
+
+    @property
+    def is_nonproduction(self) -> bool:
+        return self.environment.lower() in {"local", "test", "development"}
 
 
 @lru_cache

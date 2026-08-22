@@ -1,12 +1,12 @@
 # Domain boundaries
 
-These are target ownership boundaries. Directories are created when their milestone begins; this document does not claim those modules are implemented.
+Identity, profiles and vehicles are implemented in Milestone 2. Other rows below remain target ownership boundaries whose directories/schema appear only when their milestone begins.
 
 | Domain | Owns | Must not own |
 | --- | --- | --- |
-| identity | external identity mapping, account identity, role activation | property availability, payment ledger |
-| profiles | traveller/host-facing profile data | verification decisions |
-| vehicles | vehicle dimensions/capabilities/evidence references | parking inventory |
+| identity | external `(issuer, subject)` mapping, canonical NomadGrid user identity, account status, role activation policy | passwords/token minting, property availability, payment ledger |
+| profiles | traveller/host-facing profile data and onboarding state | identity-provider credentials, verification decisions |
+| vehicles | user-owned vehicle dimensions/capabilities and privacy-minimized registration metadata | parking inventory, vehicle-verification decisions |
 | trust | verification states, evidence references, risk/safety decisions | booking business rules |
 | properties | physical property identity/control relationships | payment settlement |
 | listings | typed resource definitions, presentation attributes, media references | final payment state |
@@ -23,9 +23,27 @@ These are target ownership boundaries. Directories are created when their milest
 | notifications | delivery orchestration and provider-neutral messages | domain truth about bookings/payments |
 | incidents | safety/support case lifecycle and evidence references | authentication protocol |
 
+## Milestone 2 identity boundary
+
+```text
+Managed IdP adapter
+      |
+ AuthPrincipal
+      |
+ identity domain ---- user_roles
+      |
+ canonical user ID
+      +------ profiles
+      +------ vehicles
+      +------ audit records
+```
+
+Authentication provider payloads stop at the adapter boundary. Other domains depend on the stable NomadGrid user ID and explicit role/ownership policy, not provider-specific subject strings.
+
 ## Dependency rules
 
 - Domain modules may depend on stable primitives/interfaces from `shared` but should not import another domain's persistence internals.
 - Cross-domain behavior is expressed through explicit application services, public interfaces, or domain/outbox events.
 - Infrastructure adapters depend inward on ports/interfaces; domain code does not depend on provider SDK classes.
 - Circular imports/dependencies are architectural failures, not conveniences to normalize.
+- Authentication and authorization remain distinct: the managed provider establishes identity; NomadGrid evaluates roles, ownership, verification and future policy.

@@ -1,0 +1,1 @@
+"""NomadGrid vehicle profile domain."""
