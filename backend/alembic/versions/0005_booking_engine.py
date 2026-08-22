@@ -119,9 +119,7 @@ def upgrade() -> None:
             sa.ForeignKey("vehicles.id", ondelete="RESTRICT"),
             nullable=False,
         ),
-        sa.Column(
-            "status", sa.String(length=32), nullable=False, server_default="pending_payment"
-        ),
+        sa.Column("status", sa.String(length=32), nullable=False, server_default="pending_payment"),
         sa.Column("expires_at", sa.DateTime(timezone=True), nullable=False),
         sa.Column("idempotency_key", sa.String(length=120), nullable=False),
         sa.Column(
@@ -148,13 +146,9 @@ def upgrade() -> None:
         ),
         sa.UniqueConstraint("hold_id", name="uq_bookings_hold"),
         sa.UniqueConstraint("allocation_id", name="uq_bookings_allocation"),
-        sa.UniqueConstraint(
-            "traveller_user_id", "idempotency_key", name="uq_bookings_idempotency"
-        ),
+        sa.UniqueConstraint("traveller_user_id", "idempotency_key", name="uq_bookings_idempotency"),
     )
-    op.create_index(
-        "ix_bookings_traveller_status", "bookings", ["traveller_user_id", "status"]
-    )
+    op.create_index("ix_bookings_traveller_status", "bookings", ["traveller_user_id", "status"])
     op.create_index("ix_bookings_expiry", "bookings", ["status", "expires_at"])
 
     op.execute(
@@ -178,7 +172,8 @@ def upgrade() -> None:
           ELSE
             UPDATE inventory_allocations SET
               kind = CASE WHEN NEW.status='converted' THEN 'booking' ELSE kind END,
-              state = CASE WHEN NEW.status IN ('active','converted') THEN 'active' ELSE 'released' END
+              state = CASE WHEN NEW.status IN ('active','converted')
+                           THEN 'active' ELSE 'released' END
             WHERE id=NEW.allocation_id;
           END IF;
           RETURN NEW;
