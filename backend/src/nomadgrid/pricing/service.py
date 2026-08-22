@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import datetime
 from enum import StrEnum
@@ -9,6 +8,7 @@ from uuid import UUID
 from zoneinfo import ZoneInfo
 
 from sqlalchemy import text
+from sqlalchemy.engine import RowMapping
 
 from nomadgrid.identity.dependencies import SessionDep
 from nomadgrid.shared.errors import ApiError
@@ -62,7 +62,7 @@ def calculate_stay_nights(*, starts_at: datetime, ends_at: datetime, timezone_na
     return max(1, nights)
 
 
-def _snapshot(row: Mapping[str, object]) -> BookingPriceSnapshotData:
+def _snapshot(row: RowMapping) -> BookingPriceSnapshotData:
     resource_id = row.get("resource_id") or row.get("listing_id")
     if not isinstance(resource_id, UUID):
         raise ValueError("Booking price snapshot is missing a resource identifier")
