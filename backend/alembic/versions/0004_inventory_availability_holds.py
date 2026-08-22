@@ -40,7 +40,9 @@ def upgrade() -> None:
             nullable=False,
             server_default=sa.text("now()"),
         ),
-        sa.CheckConstraint("status IN ('active','disabled','archived')", name="ck_inventory_status"),
+        sa.CheckConstraint(
+            "status IN ('active','disabled','archived')", name="ck_inventory_status"
+        ),
     )
     op.create_index("ix_inventory_listing_status", "inventory_units", ["listing_id", "status"])
 
@@ -127,7 +129,9 @@ def upgrade() -> None:
         ),
         sa.CheckConstraint("ends_at > starts_at", name="ck_inventory_hold_period"),
         sa.CheckConstraint("expires_at > created_at", name="ck_inventory_hold_expiry"),
-        sa.CheckConstraint("status IN ('active','released','expired')", name="ck_inventory_hold_status"),
+        sa.CheckConstraint(
+            "status IN ('active','released','expired')", name="ck_inventory_hold_status"
+        ),
         sa.UniqueConstraint("user_id", "idempotency_key", name="uq_inventory_hold_idempotency"),
     )
     op.create_index("ix_inventory_holds_user_status", "inventory_holds", ["user_id", "status"])
@@ -144,7 +148,9 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    op.drop_constraint("ex_inventory_holds_no_active_overlap", "inventory_holds", type_="exclude")
+    op.execute(
+        "ALTER TABLE inventory_holds DROP CONSTRAINT IF EXISTS ex_inventory_holds_no_active_overlap"
+    )
     op.drop_index("ix_inventory_holds_unit_expiry", table_name="inventory_holds")
     op.drop_index("ix_inventory_holds_user_status", table_name="inventory_holds")
     op.drop_table("inventory_holds")
