@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from contextlib import suppress
 from datetime import UTC, datetime, timedelta
-from typing import Annotated
+from typing import Annotated, cast
 from uuid import UUID, uuid4
 
 from fastapi import APIRouter, Body, Request, Response
@@ -61,7 +61,7 @@ class PublicMediaResponse(BaseModel):
 
 
 def _provider(request: Request) -> ObjectStorageProvider:
-    return request.app.state.object_storage_provider
+    return cast(ObjectStorageProvider, request.app.state.object_storage_provider)
 
 
 def _require_host(current_user: CurrentUserDep) -> None:
@@ -187,9 +187,7 @@ async def complete_media_upload(
             message="Media cannot be completed in its current state.",
         )
     if row["upload_expires_at"] is None or row["upload_expires_at"] < datetime.now(UTC):
-        raise ApiError(
-            status_code=410, code="MEDIA_UPLOAD_EXPIRED", message="Media upload expired."
-        )
+        raise ApiError(status_code=410, code="MEDIA_UPLOAD_EXPIRED", message="Media upload expired.")
     quarantine_key = str(row["quarantine_key"])
     try:
         metadata = _provider(request).stat_object(quarantine_key)
