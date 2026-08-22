@@ -56,7 +56,8 @@ def _confirmed_ended_booking(
             (allocation_id,),
         )
         cursor.execute(
-            "UPDATE bookings SET status='confirmed', confirmed_at=now(), updated_at=now() WHERE id=%s",
+            "UPDATE bookings SET status='confirmed', confirmed_at=now(), "
+            "updated_at=now() WHERE id=%s",
             (booking_id,),
         )
     return host_headers, traveller_headers, listing_id, booking_id
