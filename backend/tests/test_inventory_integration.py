@@ -4,6 +4,7 @@ import os
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from uuid import uuid4
+from zoneinfo import ZoneInfo
 
 import psycopg
 from fastapi.testclient import TestClient
@@ -100,7 +101,7 @@ def test_availability_hold_idempotency_release_and_ownership() -> None:
         inventory_id = inventory.json()["id"]
 
         future = datetime.now(timezone.utc) + timedelta(days=2)
-        local_weekday = future.astimezone().weekday()
+        local_weekday = future.astimezone(ZoneInfo("Asia/Kolkata")).weekday()
         rules = client.put(
             f"/v1/me/inventory/{inventory_id}/availability",
             headers=host_headers,
