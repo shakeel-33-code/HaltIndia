@@ -60,7 +60,8 @@ def upgrade() -> None:
         sa.CheckConstraint("status IN ('active','archived')", name="ck_properties_status"),
     )
     op.execute(
-        "ALTER TABLE properties ALTER COLUMN location TYPE geography(Point,4326) USING location::geography"
+        "ALTER TABLE properties ALTER COLUMN location "
+        "TYPE geography(Point,4326) USING location::geography"
     )
     op.create_index("ix_properties_owner_status", "properties", ["owner_user_id", "status"])
     op.execute("CREATE INDEX ix_properties_location_gist ON properties USING GIST (location)")
