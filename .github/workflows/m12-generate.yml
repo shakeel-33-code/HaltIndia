@@ -1,0 +1,39 @@
+name: M12 one-shot artifact generation
+
+on:
+  push:
+    branches: [milestone/12-community-safety]
+
+permissions:
+  contents: write
+
+jobs:
+  generate:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: milestone/12-community-safety
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.13"
+      - name: Format and generate
+        run: |
+          pip install uv==0.8.22
+          cd backend
+          uv sync --frozen
+          uv run ruff format .
+          uv run python ../scripts/generate_api_client.py
+          cd ..
+          rm .github/workflows/m12-generate.yml
+      - name: Commit deterministic artifacts
+        run: |
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add -A
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: synchronize M12 generated artifacts"
+            git push origin HEAD:milestone/12-community-safety
+          fi
