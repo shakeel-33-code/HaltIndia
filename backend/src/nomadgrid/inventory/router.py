@@ -22,7 +22,7 @@ public_router = APIRouter(prefix="/v1/search/parking", tags=["parking-availabili
 hold_router = APIRouter(prefix="/v1/me/holds", tags=["holds"])
 
 HOLD_TTL = timedelta(minutes=10)
-MAX_HOLD_DURATION = timedelta(days=7)
+MAX_HOLD_DURATION = timedelta(days=30)
 
 
 class InventoryStatus(StrEnum):
@@ -113,7 +113,7 @@ async def _owned_listing(session: SessionDep, user_id: UUID, listing_id: UUID) -
     result = await session.execute(
         text(
             "SELECT 1 FROM parking_listings l JOIN properties p ON p.id=l.property_id "
-            "WHERE l.id=:listing_id AND p.owner_user_id=:user_id AND l.state <> 'archived'"
+            "WHERE l.id=:listing_id AND p.owner_user_id=:user_id AND l.state<>'archived'"
         ),
         {"listing_id": listing_id, "user_id": user_id},
     )
@@ -126,11 +126,10 @@ async def _owned_inventory(
 ) -> dict[str, object]:
     result = await session.execute(
         text(
-            "SELECT i.id, i.listing_id, i.label, i.status, p.timezone "
-            "FROM inventory_units i "
-            "JOIN parking_listings l ON l.id=i.listing_id "
-            "JOIN properties p ON p.id=l.property_id "
-            "WHERE i.id=:inventory_id AND p.owner_user_id=:user_id AND i.status <> 'archived'"
+            "SELECT i.id,i.listing_id,i.resource_id,i.label,i.status,p.timezone,br.resource_type "
+            "FROM inventory_units i JOIN bookable_resources br ON br.id=i.resource_id "
+            "JOIN properties p ON p.id=br.property_id "
+            "WHERE i.id=:inventory_id AND p.owner_user_id=:user_id AND i.status<>'archived'"
         ),
         {"inventory_id": inventory_id, "user_id": user_id},
     )
@@ -143,12 +142,16 @@ async def _owned_inventory(
 async def _public_inventory(session: SessionDep, inventory_id: UUID) -> dict[str, object]:
     result = await session.execute(
         text(
-            "SELECT i.id, i.listing_id, i.label, i.status, p.timezone "
-            "FROM inventory_units i "
-            "JOIN parking_listings l ON l.id=i.listing_id "
-            "JOIN properties p ON p.id=l.property_id "
-            "WHERE i.id=:inventory_id AND i.status='active' AND p.status='active' "
-            "AND l.state='published' AND l.verification_state='approved'"
+            "SELECT i.id,i.listing_id,i.resource_id,i.label,i.status,p.timezone,br.resource_type "
+            "FROM inventory_units i JOIN bookable_resources br ON br.id=i.resource_id "
+            "JOIN properties p ON p.id=br.property_id "
+            "LEFT JOIN parking_listings pl ON br.resource_type='parking' AND pl.id=br.id "
+            "LEFT JOIN stay_listings s ON br.resource_type='stay' AND s.id=br.id "
+            "WHERE i.id=:inventory_id AND i.status='active' AND p.status='active' AND ("
+            "(br.resource_type='parking' AND pl.state='published' AND pl.verification_state='approved' "
+            "AND pl.approved_revision=pl.verification_revision) OR "
+            "(br.resource_type='stay' AND s.state='published' AND s.verification_state='approved' "
+            "AND s.approved_revision=s.verification_revision))"
         ),
         {"inventory_id": inventory_id},
     )
@@ -163,21 +166,22 @@ async def _load_availability_inputs(
 ) -> tuple[list[WeeklyRule], list[AvailabilityException]]:
     rules_result = await session.execute(
         text(
-            "SELECT weekday, start_local, end_local FROM availability_rules "
+            "SELECT weekday,start_local,end_local FROM availability_rules "
             "WHERE inventory_unit_id=:inventory_id AND enabled=true"
         ),
         {"inventory_id": inventory_id},
     )
-    rules = [WeeklyRule(**dict(row)) for row in rules_result.mappings().all()]
     exceptions_result = await session.execute(
         text(
-            "SELECT starts_at, ends_at, is_available FROM availability_exceptions "
+            "SELECT starts_at,ends_at,is_available FROM availability_exceptions "
             "WHERE inventory_unit_id=:inventory_id"
         ),
         {"inventory_id": inventory_id},
     )
-    exceptions = [AvailabilityException(**dict(row)) for row in exceptions_result.mappings().all()]
-    return rules, exceptions
+    return (
+        [WeeklyRule(**dict(row)) for row in rules_result.mappings().all()],
+        [AvailabilityException(**dict(row)) for row in exceptions_result.mappings().all()],
+    )
 
 
 async def _is_inventory_available(
@@ -187,9 +191,8 @@ async def _is_inventory_available(
     ends_at: datetime,
 ) -> bool:
     rules, exceptions = await _load_availability_inputs(session, UUID(str(inventory["id"])))
-    timezone_name = str(inventory["timezone"])
     try:
-        schedule_open = is_available(starts_at, ends_at, timezone_name, rules, exceptions)
+        schedule_open = is_available(starts_at, ends_at, str(inventory["timezone"]), rules, exceptions)
     except ZoneInfoNotFoundError:
         raise ApiError(
             status_code=500,
@@ -201,34 +204,30 @@ async def _is_inventory_available(
 
     await session.execute(
         text(
-            "UPDATE inventory_holds SET status='expired' "
-            "WHERE inventory_unit_id=:inventory_id AND status='active' AND expires_at <= now()"
+            "UPDATE inventory_holds SET status='expired' WHERE inventory_unit_id=:inventory_id "
+            "AND status='active' AND expires_at<=now()"
         ),
         {"inventory_id": inventory["id"]},
     )
     await session.execute(
         text(
-            "UPDATE bookings SET status='expired', updated_at=now() "
-            "WHERE status='pending_payment' AND expires_at <= now()"
+            "UPDATE bookings SET status='expired',updated_at=now() WHERE "
+            "(status='pending_payment' AND expires_at<=now()) OR "
+            "(status='pending_host' AND host_response_expires_at<=now())"
         )
     )
     await session.execute(
         text(
             "UPDATE inventory_allocations a SET state='released' FROM bookings b "
-            "WHERE b.allocation_id=a.id AND b.status='expired' AND a.state='active'"
+            "WHERE b.allocation_id=a.id AND b.status='expired' AND a.state IN ('active','tentative')"
         )
     )
     conflict = await session.execute(
         text(
-            "SELECT 1 FROM inventory_allocations "
-            "WHERE inventory_unit_id=:inventory_id AND state='active' "
-            "AND occupied_period && tstzrange(:starts_at, :ends_at, '[)') LIMIT 1"
+            "SELECT 1 FROM inventory_allocations WHERE inventory_unit_id=:inventory_id "
+            "AND state='active' AND occupied_period && tstzrange(:starts_at,:ends_at,'[)') LIMIT 1"
         ),
-        {
-            "inventory_id": inventory["id"],
-            "starts_at": starts_at,
-            "ends_at": ends_at,
-        },
+        {"inventory_id": inventory["id"], "starts_at": starts_at, "ends_at": ends_at},
     )
     return conflict.scalar_one_or_none() is None
 
@@ -265,8 +264,8 @@ async def create_inventory(
     inventory_id = uuid4()
     await session.execute(
         text(
-            "INSERT INTO inventory_units (id, listing_id, label, status) "
-            "VALUES (:id, :listing_id, :label, 'active')"
+            "INSERT INTO inventory_units (id,listing_id,resource_id,label,status) "
+            "VALUES (:id,:listing_id,:listing_id,:label,'active')"
         ),
         {"id": inventory_id, "listing_id": listing_id, "label": payload.label},
     )
@@ -301,12 +300,12 @@ async def list_inventory(
     await _owned_listing(session, current_user.id, listing_id)
     result = await session.execute(
         text(
-            "SELECT id, listing_id, label, status FROM inventory_units "
-            "WHERE listing_id=:listing_id AND status <> 'archived' ORDER BY created_at, id"
+            "SELECT id,listing_id,label,status FROM inventory_units "
+            "WHERE resource_id=:listing_id AND status<>'archived' ORDER BY created_at,id"
         ),
         {"listing_id": listing_id},
     )
-    return [InventoryResponse(**dict(row)) for row in result.mappings().all()]
+    return [InventoryResponse.model_validate(dict(row)) for row in result.mappings().all()]
 
 
 @host_router.put(
@@ -330,8 +329,8 @@ async def replace_availability(
         await session.execute(
             text(
                 "INSERT INTO availability_rules "
-                "(id, inventory_unit_id, weekday, start_local, end_local, enabled) "
-                "VALUES (:id, :inventory_id, :weekday, :start_local, :end_local, true)"
+                "(id,inventory_unit_id,weekday,start_local,end_local,enabled) "
+                "VALUES (:id,:inventory_id,:weekday,:start_local,:end_local,true)"
             ),
             {"id": uuid4(), "inventory_id": inventory_id, **rule.model_dump()},
         )
@@ -367,8 +366,8 @@ async def create_exception(
     await session.execute(
         text(
             "INSERT INTO availability_exceptions "
-            "(id, inventory_unit_id, starts_at, ends_at, is_available, reason) "
-            "VALUES (:id, :inventory_id, :starts_at, :ends_at, :is_available, :reason)"
+            "(id,inventory_unit_id,starts_at,ends_at,is_available,reason) "
+            "VALUES (:id,:inventory_id,:starts_at,:ends_at,:is_available,:reason)"
         ),
         {"id": exception_id, "inventory_id": inventory_id, **payload.model_dump()},
     )
@@ -391,8 +390,8 @@ async def delete_exception(
     await _owned_inventory(session, current_user.id, inventory_id)
     result = await session.execute(
         text(
-            "DELETE FROM availability_exceptions "
-            "WHERE id=:exception_id AND inventory_unit_id=:inventory_id RETURNING id"
+            "DELETE FROM availability_exceptions WHERE id=:exception_id "
+            "AND inventory_unit_id=:inventory_id RETURNING id"
         ),
         {"exception_id": exception_id, "inventory_id": inventory_id},
     )
@@ -426,11 +425,11 @@ async def get_public_availability(
     _validate_period(starts_at, ends_at)
     result = await session.execute(
         text(
-            "SELECT i.id, i.listing_id, i.label, i.status, p.timezone "
-            "FROM inventory_units i JOIN parking_listings l ON l.id=i.listing_id "
-            "JOIN properties p ON p.id=l.property_id "
-            "WHERE l.id=:listing_id AND i.status='active' AND p.status='active' "
-            "AND l.state='published' AND l.verification_state='approved' ORDER BY i.id"
+            "SELECT i.id,i.listing_id,i.resource_id,i.label,i.status,p.timezone,'parking' AS resource_type "
+            "FROM inventory_units i JOIN parking_listings l ON l.id=i.resource_id "
+            "JOIN properties p ON p.id=l.property_id WHERE l.id=:listing_id AND i.status='active' "
+            "AND p.status='active' AND l.state='published' AND l.verification_state='approved' "
+            "AND l.approved_revision=l.verification_revision ORDER BY i.id"
         ),
         {"listing_id": listing_id},
     )
@@ -453,16 +452,12 @@ async def create_hold(
 ) -> HoldResponse:
     _validate_period(payload.starts_at, payload.ends_at)
     if payload.starts_at <= datetime.now(UTC):
-        raise ApiError(
-            status_code=422,
-            code="HOLD_START_IN_PAST",
-            message="Hold start time must be in the future.",
-        )
+        raise ApiError(status_code=422, code="HOLD_START_IN_PAST", message="Hold start must be future.")
 
     existing_result = await session.execute(
         text(
-            "SELECT id, inventory_unit_id, starts_at, ends_at, expires_at, status "
-            "FROM inventory_holds WHERE user_id=:user_id AND idempotency_key=:key"
+            "SELECT id,inventory_unit_id,starts_at,ends_at,expires_at,status FROM inventory_holds "
+            "WHERE user_id=:user_id AND idempotency_key=:key"
         ),
         {"user_id": current_user.id, "key": idempotency_key},
     )
@@ -476,9 +471,9 @@ async def create_hold(
             raise ApiError(
                 status_code=409,
                 code="IDEMPOTENCY_KEY_REUSED",
-                message="Idempotency key was already used for a different hold request.",
+                message="Idempotency key was already used for a different hold.",
             )
-        return HoldResponse(**dict(existing))
+        return HoldResponse.model_validate(dict(existing))
 
     inventory = await _public_inventory(session, payload.inventory_unit_id)
     if not await _is_inventory_available(session, inventory, payload.starts_at, payload.ends_at):
@@ -486,7 +481,7 @@ async def create_hold(
         raise ApiError(
             status_code=409,
             code="INVENTORY_UNAVAILABLE",
-            message="Inventory is not available for the requested period.",
+            message="Inventory is unavailable for the requested period.",
         )
 
     hold_id = uuid4()
@@ -495,9 +490,8 @@ async def create_hold(
         await session.execute(
             text(
                 "INSERT INTO inventory_holds "
-                "(id, inventory_unit_id, user_id, starts_at, ends_at, expires_at, "
-                "status, idempotency_key) VALUES (:id, :inventory_id, :user_id, "
-                ":starts_at, :ends_at, :expires_at, 'active', :key)"
+                "(id,inventory_unit_id,user_id,starts_at,ends_at,expires_at,status,idempotency_key) "
+                "VALUES (:id,:inventory_id,:user_id,:starts_at,:ends_at,:expires_at,'active',:key)"
             ),
             {
                 "id": hold_id,
@@ -516,6 +510,7 @@ async def create_hold(
             action="hold.created",
             target_type="inventory_hold",
             target_id=hold_id,
+            metadata={"resource_type": str(inventory["resource_type"])},
         )
         await session.commit()
     except IntegrityError:
@@ -525,7 +520,6 @@ async def create_hold(
             code="INVENTORY_HOLD_CONFLICT",
             message="Another active allocation overlaps the requested period.",
         ) from None
-
     return HoldResponse(
         id=hold_id,
         inventory_unit_id=payload.inventory_unit_id,
@@ -542,23 +536,23 @@ async def get_hold(
 ) -> HoldResponse:
     await session.execute(
         text(
-            "UPDATE inventory_holds SET status='expired' "
-            "WHERE id=:hold_id AND user_id=:user_id AND status='active' AND expires_at <= now()"
+            "UPDATE inventory_holds SET status='expired' WHERE id=:hold_id AND user_id=:user_id "
+            "AND status='active' AND expires_at<=now()"
         ),
         {"hold_id": hold_id, "user_id": current_user.id},
     )
     await session.commit()
     result = await session.execute(
         text(
-            "SELECT id, inventory_unit_id, starts_at, ends_at, expires_at, status "
-            "FROM inventory_holds WHERE id=:hold_id AND user_id=:user_id"
+            "SELECT id,inventory_unit_id,starts_at,ends_at,expires_at,status FROM inventory_holds "
+            "WHERE id=:hold_id AND user_id=:user_id"
         ),
         {"hold_id": hold_id, "user_id": current_user.id},
     )
     row = result.mappings().one_or_none()
     if row is None:
         raise ApiError(status_code=404, code="HOLD_NOT_FOUND", message="Hold not found.")
-    return HoldResponse(**dict(row))
+    return HoldResponse.model_validate(dict(row))
 
 
 @hold_router.delete("/{hold_id}", status_code=204, operation_id="releaseMyHold")
@@ -567,8 +561,8 @@ async def release_hold(
 ) -> Response:
     result = await session.execute(
         text(
-            "UPDATE inventory_holds SET status='released' "
-            "WHERE id=:hold_id AND user_id=:user_id AND status='active' RETURNING id"
+            "UPDATE inventory_holds SET status='released' WHERE id=:hold_id "
+            "AND user_id=:user_id AND status='active' RETURNING id"
         ),
         {"hold_id": hold_id, "user_id": current_user.id},
     )
