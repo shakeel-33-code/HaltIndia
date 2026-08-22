@@ -12,7 +12,7 @@ from sqlalchemy import text
 from nomadgrid.identity.dependencies import CurrentUserDep, SessionDep
 from nomadgrid.identity.types import UserRole
 from nomadgrid.payments.dependencies import PaymentProviderDep
-from nomadgrid.payments.provider import PaymentProviderError
+from nomadgrid.payments.provider import PaymentProvider, PaymentProviderError
 from nomadgrid.payments.service import (
     apply_payment_event,
     apply_refund_result,
@@ -105,7 +105,7 @@ async def _load_payment_order(
     return dict(row)
 
 
-def _order_response(row: dict[str, object], provider: PaymentProviderDep) -> PaymentOrderResponse:
+def _order_response(row: dict[str, object], provider: PaymentProvider) -> PaymentOrderResponse:
     provider_order_id = row["provider_order_id"]
     if not isinstance(provider_order_id, str):
         raise ApiError(
@@ -168,8 +168,7 @@ async def create_payment_order(
         ),
         {"booking_id": booking_id},
     )
-    existing_for_booking = booking_order.mappings().one_or_none()
-    if existing_for_booking is not None:
+    if booking_order.mappings().one_or_none() is not None:
         raise ApiError(
             status_code=409,
             code="PAYMENT_ORDER_EXISTS",
@@ -182,12 +181,11 @@ async def create_payment_order(
         traveller_user_id=current_user.id,
     )
     internal_id = uuid4()
-    receipt = f"ng-{internal_id.hex}"
     try:
         provider_order = await provider.create_order(
             amount_minor=snapshot.total_minor,
             currency=snapshot.currency,
-            receipt=receipt,
+            receipt=f"ng-{internal_id.hex}",
             notes={"booking_id": str(booking_id)},
         )
     except PaymentProviderError as exc:
@@ -317,8 +315,14 @@ async def verify_checkout(
             code="PAYMENT_NOT_CAPTURED",
             message="Payment is authentic but not captured.",
         )
-    await apply_payment_event(session, payment_order=row, payment=payment)
+    confirmed = await apply_payment_event(session, payment_order=row, payment=payment)
     await session.commit()
+    if not confirmed:
+        raise ApiError(
+            status_code=409,
+            code="PAYMENT_CAPTURED_BOOKING_CONFLICT",
+            message="Payment was captured but the booking could not be confirmed; reconciliation is required.",
+        )
     refreshed = await _load_payment_order(
         session,
         payment_order_id=payment_order_id,
@@ -587,7 +591,9 @@ async def payment_webhook(
             {"provider": provider.name, "event_id": event_id},
         )
     try:
-        status = await process_provider_webhook_event(session, event=event)
+        status = await process_provider_webhook_event(
+            session, provider_name=provider.name, event=event
+        )
     except ApiError as exc:
         await session.execute(
             text(
