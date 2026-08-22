@@ -46,17 +46,20 @@ async def resolve_current_user(session: AsyncSession, principal: AuthPrincipal) 
 
 async def bootstrap_user(session: AsyncSession, principal: AuthPrincipal) -> CurrentUser:
     proposed_id = uuid4()
+    trusted_email = principal.email if principal.email_verified is True else None
     inserted = await session.execute(
         text(
-            "INSERT INTO users (id, auth_issuer, auth_subject, email, status) "
-            "VALUES (:id, :issuer, :subject, :email, 'active') "
+            "INSERT INTO users "
+            "(id, auth_issuer, auth_subject, email, email_verified, status) "
+            "VALUES (:id, :issuer, :subject, :email, :email_verified, 'active') "
             "ON CONFLICT (auth_issuer, auth_subject) DO NOTHING RETURNING id"
         ),
         {
             "id": proposed_id,
             "issuer": principal.issuer,
             "subject": principal.subject,
-            "email": principal.email,
+            "email": trusted_email,
+            "email_verified": principal.email_verified is True,
         },
     )
     created_id = inserted.scalar_one_or_none()
@@ -70,10 +73,13 @@ async def bootstrap_user(session: AsyncSession, principal: AuthPrincipal) -> Cur
             {"issuer": principal.issuer, "subject": principal.subject},
         )
         user_id = UUID(str(existing.scalar_one()))
-        if principal.email is not None:
+        if trusted_email is not None:
             await session.execute(
-                text("UPDATE users SET email = :email, updated_at = now() WHERE id = :id"),
-                {"email": principal.email, "id": user_id},
+                text(
+                    "UPDATE users SET email = :email, email_verified=true, updated_at = now() "
+                    "WHERE id = :id"
+                ),
+                {"email": trusted_email, "id": user_id},
             )
 
     await session.execute(
