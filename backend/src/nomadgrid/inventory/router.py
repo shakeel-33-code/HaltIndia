@@ -1,9 +1,9 @@
 from __future__ import annotations
 
-from datetime import datetime, time, timedelta, timezone
+from datetime import UTC, datetime, time, timedelta
 from enum import StrEnum
 from uuid import UUID, uuid4
-from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+from zoneinfo import ZoneInfoNotFoundError
 
 from fastapi import APIRouter, Header, Query, Response
 from pydantic import BaseModel, Field, field_validator
@@ -438,7 +438,7 @@ async def create_hold(
     idempotency_key: str = Header(alias="X-Idempotency-Key", min_length=8, max_length=120),
 ) -> HoldResponse:
     _validate_period(payload.starts_at, payload.ends_at)
-    if payload.starts_at <= datetime.now(timezone.utc):
+    if payload.starts_at <= datetime.now(UTC):
         raise ApiError(
             status_code=422,
             code="HOLD_START_IN_PAST",
@@ -476,7 +476,7 @@ async def create_hold(
         )
 
     hold_id = uuid4()
-    expires_at = datetime.now(timezone.utc) + HOLD_TTL
+    expires_at = datetime.now(UTC) + HOLD_TTL
     try:
         await session.execute(
             text(

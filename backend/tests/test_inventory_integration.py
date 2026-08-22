@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import os
 from concurrent.futures import ThreadPoolExecutor
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 from zoneinfo import ZoneInfo
 
@@ -108,7 +108,7 @@ def test_availability_hold_idempotency_release_and_ownership() -> None:
         assert inventory.status_code == 201
         inventory_id = inventory.json()["id"]
 
-        future = datetime.now(timezone.utc) + timedelta(days=2)
+        future = datetime.now(UTC) + timedelta(days=2)
         local_weekday = future.astimezone(ZoneInfo("Asia/Kolkata")).weekday()
         rules = client.put(
             f"/v1/me/inventory/{inventory_id}/availability",
@@ -239,9 +239,9 @@ def test_database_exclusion_constraint_allows_exactly_one_overlapping_active_hol
         assert traveller.status_code == 200
         user_id = traveller.json()["id"]
 
-    starts_at = datetime.now(timezone.utc) + timedelta(days=3)
+    starts_at = datetime.now(UTC) + timedelta(days=3)
     ends_at = starts_at + timedelta(hours=2)
-    expires_at = datetime.now(timezone.utc) + timedelta(minutes=10)
+    expires_at = datetime.now(UTC) + timedelta(minutes=10)
 
     def attempt(index: int) -> bool:
         try:
