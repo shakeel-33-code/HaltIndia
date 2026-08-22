@@ -37,10 +37,10 @@ from nomadgrid.payments.router import admin_router as payment_admin_router
 from nomadgrid.payments.router import router as payments_router
 from nomadgrid.payments.router import webhook_router as payment_webhook_router
 from nomadgrid.pricing.router import router as pricing_router
+from nomadgrid.profiles.router import router as profiles_router
 from nomadgrid.programs.router import admin_router as program_admin_router
 from nomadgrid.programs.router import me_router as program_me_router
 from nomadgrid.programs.router import public_router as program_public_router
-from nomadgrid.profiles.router import router as profiles_router
 from nomadgrid.properties.router import router as properties_router
 from nomadgrid.reviews.router import admin_router as review_admin_router
 from nomadgrid.reviews.router import host_router as review_host_router

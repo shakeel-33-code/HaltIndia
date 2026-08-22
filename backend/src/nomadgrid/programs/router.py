@@ -39,7 +39,6 @@ from nomadgrid.programs.types import (
     ProgramPaymentOrderResponse,
     ProgramResponse,
     ProgramReview,
-    ProgramState,
     ProgramUpdate,
     ReferralCreate,
     ReferralResponse,
