@@ -135,7 +135,8 @@ def test_route_service_moderation_freshness_and_observations() -> None:
         with psycopg.connect(_database_url()) as connection, connection.cursor() as cursor:
             cursor.execute(
                 "UPDATE route_services "
-                "SET freshness_expires_at=now()-interval '1 second' "
+                "SET last_verified_at=now()-interval '15 days', "
+                "freshness_expires_at=now()-interval '1 day' "
                 "WHERE id=%s",
                 (service_id,),
             )
