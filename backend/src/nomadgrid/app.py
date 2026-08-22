@@ -8,6 +8,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
+from nomadgrid.community.membership import router as community_membership_router
 from nomadgrid.community.router import admin_router as community_admin_router
 from nomadgrid.community.router import me_router as community_me_router
 from nomadgrid.community.router import public_router as community_public_router
@@ -223,6 +224,7 @@ def create_app(
     app.include_router(route_service_admin_router)
     app.include_router(community_public_router)
     app.include_router(community_me_router)
+    app.include_router(community_membership_router)
     app.include_router(community_admin_router)
     app.include_router(stay_public_router)
     app.include_router(stay_host_router)
