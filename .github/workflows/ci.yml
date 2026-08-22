@@ -94,6 +94,7 @@ jobs:
       - name: Integration tests
         env:
           DATABASE_URL: postgresql+psycopg://nomadgrid:nomadgrid_local_only@localhost:5432/nomadgrid
+          RATE_LIMIT_ENABLED: "false"
         run: |
           cd backend
           uv run pytest \
