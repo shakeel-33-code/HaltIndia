@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import os
+from contextlib import suppress
 from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
@@ -141,10 +142,8 @@ def process_media_jobs(provider: ObjectStorageProvider, batch_size: int = 20) ->
                 "SELECT nomadgrid_invalidate_listing_verification(%s)",
                 (listing_id,),
             )
-            try:
+            with suppress(ObjectStorageError):
                 provider.delete_object(quarantine_key)
-            except ObjectStorageError:
-                pass
             processed += 1
     return processed
 
