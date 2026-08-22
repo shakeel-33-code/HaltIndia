@@ -2,7 +2,9 @@
 
 The runtime entry point is `nomadgrid.app:app`; implementation code lives under `backend/src/nomadgrid` so domain modules remain independent of deployment packaging.
 
-## Local
+## Local development
+
+Use the root quick-start and `docs/runbooks/local-development.md`. Local/test environments may use the development identity adapter and deterministic fake payment provider. They are blocked from acting as production credentials/providers.
 
 ```bash
 cd backend
@@ -11,42 +13,52 @@ uv run alembic upgrade head
 uv run uvicorn nomadgrid.app:app --reload
 ```
 
-Operational endpoints: `/health/live`, `/health/ready`. Public versioned API begins at `/v1`.
+## Milestone 7 payment configuration
 
-## Implemented domains
+Default local configuration:
 
-Milestone 2 provides provider-neutral identity, profile and owned-vehicle capabilities. Milestone 3 adds host-owned properties and typed parking listings. Milestone 4 adds public PostGIS parking discovery and deterministic vehicle compatibility. Milestone 5 adds reservable inventory units, property-local availability schedules, explicit availability exceptions and temporary database-protected holds.
+```text
+PAYMENT_PROVIDER=fake
+FAKE_PAYMENT_SECRET=local-fake-payment-secret
+```
 
-Host supply/inventory endpoints include:
+Razorpay Test Mode can be exercised locally by setting `PAYMENT_PROVIDER=razorpay` and providing `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, and `RAZORPAY_WEBHOOK_SECRET` through an untracked local environment or deployment secret store. Never commit provider credentials.
 
-- `GET/POST /v1/me/properties`
-- `GET/PATCH /v1/me/properties/{property_id}`
-- listing lifecycle/media endpoints under `/v1/me/listings`
-- `GET/POST /v1/me/listings/{listing_id}/inventory`
-- `PUT /v1/me/inventory/{inventory_id}/availability`
-- `POST /v1/me/inventory/{inventory_id}/exceptions`
-- `DELETE /v1/me/inventory/{inventory_id}/exceptions/{exception_id}`
+NomadGrid does not accept a client-supplied amount for provider order creation. Host listing pricing is stored server-side; payment preparation freezes an immutable booking-price snapshot. Checkout confirmation requires provider signature verification plus a provider-fetched captured payment with matching order, amount and currency.
 
-Public discovery/availability endpoints include:
+Signed provider webhooks enter through:
 
-- `GET /v1/search/parking/nearby`
-- `GET /v1/search/parking/bounds`
-- `GET /v1/search/parking/{listing_id}`
-- `GET /v1/search/parking/{listing_id}/availability?starts_at=...&ends_at=...`
+```http
+POST /v1/payments/webhooks/{provider_name}
+```
 
-Only active-property parking listings that are both published and verification-approved are public. Availability timestamps must be timezone-aware. Recurring schedules are interpreted using the owning property's IANA timezone.
+Razorpay-style webhook signatures are verified against the raw request body before JSON parsing. Event IDs are deduplicated and only a SHA-256 payload hash plus normalized processing metadata is retained; raw provider payloads and signatures are not stored in financial tables.
 
-Authenticated traveller operations include:
+Traveller payment endpoints include:
 
-- `GET /v1/me/vehicles/{vehicle_id}/compatibility/{listing_id}`
-- `POST /v1/me/holds` with `X-Idempotency-Key`
-- `GET /v1/me/holds/{hold_id}`
-- `DELETE /v1/me/holds/{hold_id}`
+- `POST /v1/me/bookings/{booking_id}/payment-order`
+- `GET /v1/me/bookings/{booking_id}/payment-order`
+- `POST /v1/me/payment-orders/{payment_order_id}/verify-checkout`
+- `POST /v1/me/bookings/{booking_id}/refunds`
+- `GET /v1/me/bookings/{booking_id}/refunds`
 
-Temporary holds last ten minutes by default. PostgreSQL range/exclusion constraints are the final overlap guard, so concurrent attempts for the same inventory/time cannot both commit. Expired active holds are transitioned before availability/conflict evaluation; no background worker or Valkey lock is required for correctness.
+Host pricing endpoints:
 
-Confirmed booking, payment, pricing and checkout flows are not implemented by Milestone 5.
+- `GET /v1/me/listings/{listing_id}/pricing`
+- `PUT /v1/me/listings/{listing_id}/pricing`
 
-Production authentication remains fail-closed until a managed OIDC adapter is configured. For local-only fake identity instructions, see `docs/runbooks/local-development.md`.
+Admin reconciliation:
 
-The media endpoint registers validated metadata and a server-generated storage key only. It does not represent a completed object upload; presigned storage and media-security processing are later integrations.
+- `GET /v1/admin/payments/reconciliation/{booking_id}`
+
+Payment-order and refund mutations require `X-Idempotency-Key`. All IDs, amounts, currencies and lifecycle transitions are still validated server-side; idempotency does not authorize a caller or make untrusted data authoritative.
+
+## Quality
+
+Run:
+
+```bash
+make backend-check
+```
+
+CI additionally starts PostgreSQL/PostGIS + Valkey, migrates an empty database to head, executes identity/supply/search/inventory/booking/payment integration suites, proves the full Milestone 7 downgrade to `0005` and re-upgrade, regenerates OpenAPI/TypeScript artifacts with zero drift, and runs the web and Docker smoke contracts.

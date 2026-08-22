@@ -19,11 +19,18 @@ from nomadgrid.identity.router import router as identity_router
 from nomadgrid.inventory.router import hold_router, host_router, public_router
 from nomadgrid.listings.router import admin_router as listing_admin_router
 from nomadgrid.listings.router import router as listings_router
+from nomadgrid.payments.fake import FakePaymentProvider
+from nomadgrid.payments.provider import PaymentProvider, UnconfiguredPaymentProvider
+from nomadgrid.payments.razorpay import RazorpayPaymentProvider
+from nomadgrid.payments.router import admin_router as payment_admin_router
+from nomadgrid.payments.router import router as payments_router
+from nomadgrid.payments.router import webhook_router as payment_webhook_router
+from nomadgrid.pricing.router import router as pricing_router
 from nomadgrid.profiles.router import router as profiles_router
 from nomadgrid.properties.router import router as properties_router
 from nomadgrid.search.router import compatibility_router
 from nomadgrid.search.router import router as search_router
-from nomadgrid.shared.config import get_settings
+from nomadgrid.shared.config import Settings, get_settings
 from nomadgrid.shared.database import create_database_engine, create_session_factory
 from nomadgrid.shared.errors import (
     ApiError,
@@ -54,7 +61,31 @@ def _default_authenticator() -> Authenticator:
     return UnconfiguredManagedAuthenticator()
 
 
-def create_app(authenticator: Authenticator | None = None) -> FastAPI:
+def _default_payment_provider(settings: Settings) -> PaymentProvider:
+    mode = settings.payment_provider.lower()
+    if mode == "fake":
+        if not settings.is_nonproduction:
+            raise RuntimeError("Fake payments cannot run outside non-production environments")
+        return FakePaymentProvider(settings.fake_payment_secret)
+    if mode == "razorpay":
+        if (
+            not settings.razorpay_key_id
+            or not settings.razorpay_key_secret
+            or not settings.razorpay_webhook_secret
+        ):
+            return UnconfiguredPaymentProvider()
+        return RazorpayPaymentProvider(
+            key_id=settings.razorpay_key_id,
+            key_secret=settings.razorpay_key_secret,
+            webhook_secret=settings.razorpay_webhook_secret,
+        )
+    return UnconfiguredPaymentProvider()
+
+
+def create_app(
+    authenticator: Authenticator | None = None,
+    payment_provider: PaymentProvider | None = None,
+) -> FastAPI:
     settings = get_settings()
     configure_logging(settings.log_level)
 
@@ -63,6 +94,7 @@ def create_app(authenticator: Authenticator | None = None) -> FastAPI:
         app.state.db_engine = create_database_engine(settings)
         app.state.session_factory = create_session_factory(app.state.db_engine)
         app.state.authenticator = authenticator or _default_authenticator()
+        app.state.payment_provider = payment_provider or _default_payment_provider(settings)
         try:
             yield
         finally:
@@ -70,7 +102,7 @@ def create_app(authenticator: Authenticator | None = None) -> FastAPI:
 
     app = FastAPI(
         title="NomadGrid API",
-        version="0.6.0",
+        version="0.7.0",
         description="Production-oriented API foundation for NomadGrid.",
         lifespan=lifespan,
     )
@@ -101,6 +133,7 @@ def create_app(authenticator: Authenticator | None = None) -> FastAPI:
     app.include_router(properties_router)
     app.include_router(listings_router)
     app.include_router(listing_admin_router)
+    app.include_router(pricing_router)
     app.include_router(search_router)
     app.include_router(compatibility_router)
     app.include_router(host_router)
@@ -108,6 +141,9 @@ def create_app(authenticator: Authenticator | None = None) -> FastAPI:
     app.include_router(hold_router)
     app.include_router(bookings_router)
     app.include_router(booking_host_router)
+    app.include_router(payments_router)
+    app.include_router(payment_webhook_router)
+    app.include_router(payment_admin_router)
 
     @app.get("/v1/meta", response_model=MetaResponse, tags=["meta"], operation_id="getMeta")
     async def meta() -> MetaResponse:

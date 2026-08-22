@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import re
+import subprocess
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -26,17 +27,38 @@ SUSPICIOUS_SECRET_PATTERNS = (
 )
 
 
+def _tracked_files() -> list[Path]:
+    result = subprocess.run(
+        ["git", "ls-files", "-z"],
+        cwd=ROOT,
+        check=True,
+        capture_output=True,
+    )
+    return [ROOT / item.decode() for item in result.stdout.split(b"\0") if item]
+
+
+def _is_tracked(relative: str) -> bool:
+    result = subprocess.run(
+        ["git", "ls-files", "--error-unmatch", "--", relative],
+        cwd=ROOT,
+        check=False,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    )
+    return result.returncode == 0
+
+
 def main() -> int:
     errors: list[str] = []
     for relative in REQUIRED:
         if not (ROOT / relative).is_file():
             errors.append(f"missing required file: {relative}")
 
-    if (ROOT / ".env").exists():
-        errors.append(".env exists in the checkout; it must remain untracked")
+    if _is_tracked(".env"):
+        errors.append(".env is Git-tracked; local environment files must never be committed")
 
-    for path in ROOT.rglob("*"):
-        if not path.is_file() or ".git" in path.parts or "node_modules" in path.parts or ".venv" in path.parts:
+    for path in _tracked_files():
+        if not path.is_file():
             continue
         try:
             text = path.read_text(encoding="utf-8")

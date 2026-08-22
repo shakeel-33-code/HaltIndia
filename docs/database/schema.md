@@ -1,81 +1,87 @@
 # Database schema
 
-PostgreSQL + PostGIS remains NomadGrid's authoritative transactional and geospatial store.
+PostgreSQL + PostGIS is NomadGrid's authoritative transactional, geospatial, allocation and financial store. Valkey is never authoritative for booking or money state.
 
 ## Schema revisions
 
-Revision `0001` establishes PostGIS. Revision `0002` introduces identity, roles, profiles, vehicles and audit records. Revision `0003` introduces host properties, typed parking listings, listing-media metadata and listing verification review records. Revision `0004` introduces property timezone metadata, inventory units, recurring availability, availability exceptions and temporary holds.
+- `0001`: PostGIS capability.
+- `0002`: users, roles, profiles, vehicles and audit records.
+- `0003`: properties, parking listings, listing media metadata and verification review.
+- `0004`: property timezone, inventory units, recurring availability, exceptions and temporary holds.
+- `0005`: shared `inventory_allocations` plus durable bookings.
+- `0006`: listing pricing, immutable booking-price snapshots, payment orders/transactions, webhook events, refunds, financial ledger, and `confirmed` booking state.
+- `0007`: Milestone 7 invariant hardening: one captured payment per payment order and database immutability for booking-price snapshots.
 
-### `users`
+## Core marketplace tables
 
-Canonical NomadGrid identity. External authentication is represented by the unique pair `(auth_issuer, auth_subject)`; provider payloads are not used as the domain primary key.
+### `users`, `user_roles`, `profiles`, `vehicles`
 
-### `user_roles`
+Canonical managed-auth identity, multi-role authorization, profile data and owned vehicle dimensions. Registration storage remains privacy-minimized.
 
-Many roles may belong to one user. Traveller/host self-activation is application-controlled; privileged roles are not self-service.
+### `properties`, `parking_listings`, `listing_media`, `verification_cases`
 
-### `profiles`
+Host-controlled supply. Properties own exact structured addresses and PostGIS geography. Parking listings contain typed physical constraints and independent lifecycle/verification state. Public search exposes only active-property, published, approved supply and does not return exact pre-booking address data. Listing media stores metadata only.
 
-One profile per user containing limited marketplace-facing metadata and onboarding state. It does not contain KYC documents or provider authentication data.
+### `inventory_units`, `availability_rules`, `availability_exceptions`
 
-### `vehicles`
+Reservable capacity and host-local availability policy. Recurring windows are interpreted in the property's IANA timezone; allocation timestamps are absolute timezone-aware instants.
 
-Owned vehicle profiles used by compatibility/search domains. Vehicle dimensions have database constraints. Registration storage is deliberately minimized.
+### `inventory_allocations`
 
-### `properties`
-
-Host-controlled physical places. A property owns canonical structured address data, an authoritative PostGIS `geography(Point,4326)` location and an IANA `timezone` used to interpret recurring local availability. A GiST spatial index supports nearby/spatial queries.
-
-### `parking_listings`
-
-Typed parking resources attached to a property. Compatibility constraints are explicit typed columns. Listing lifecycle and verification state are separate constrained fields.
-
-### `listing_media`
-
-Metadata for listing media only; image bytes are not stored in PostgreSQL. Storage keys are server-generated. Registered metadata does not imply a completed or security-scanned object upload.
-
-### `verification_cases`
-
-Append-oriented listing review history, separate from identity/property/vehicle verification.
-
-### `inventory_units`
-
-Reservable capacity owned by one parking listing. A small host may have one unit; a parking facility may have multiple independently reservable units. Status is `active`, `disabled`, or `archived`.
-
-### `availability_rules`
-
-Recurring weekly local-time windows for one inventory unit. `weekday`, `start_local`, and `end_local` are interpreted using the owning property's IANA timezone. Equal start/end denotes an overnight/full-day boundary according to the availability evaluator rather than storing absolute UTC offsets that would become wrong across DST changes.
-
-### `availability_exceptions`
-
-Absolute timezone-aware periods that explicitly open or close inventory regardless of the normal weekly rule. Unavailable exceptions take precedence when they overlap a requested period.
+Single occupancy layer for temporary holds and bookings. Each allocation has a generated half-open `tstzrange(starts_at, ends_at, '[)')`. A partial GiST exclusion constraint rejects overlapping active allocations for the same inventory unit. This is the database-authoritative double-allocation guard.
 
 ### `inventory_holds`
 
-Short-lived traveller allocations. Each hold stores `starts_at`, `ends_at`, `expires_at`, lifecycle status and a user-scoped idempotency key. `occupied_period` is a stored generated `tstzrange(starts_at, ends_at, '[)')`, giving half-open interval semantics so adjacent reservations do not overlap.
+Short-lived traveller hold records linked one-to-one to an allocation. Holds are idempotent per traveller and transition through active/released/expired/converted state.
 
-A partial PostgreSQL GiST exclusion constraint on `(inventory_unit_id WITH =, occupied_period WITH &&)` for `status='active'` is the final concurrency guard. This prevents two active overlapping allocations for the same unit from committing even when requests race. `btree_gist` supplies the UUID equality operator needed by that constraint.
+### `bookings`
 
-Expired holds are transitioned out of `active` state during availability/hold operations before conflict evaluation. A future worker may perform eager cleanup, but worker or Valkey availability is not a correctness dependency.
+Durable hold conversions linked one-to-one to the same allocation. Status is `pending_payment`, `confirmed`, `cancelled` or `expired`. Payment confirmation does not create a new allocation; it preserves the existing active occupancy. Cancellation, expiry or a fully processed refund releases the allocation.
+
+## Milestone 7 pricing and financial tables
+
+### `parking_listing_pricing`
+
+Current host-controlled listing price using integer minor units. Billing unit is `flat`, `hour` or `day`; currency is an uppercase three-character code. This is source pricing, not immutable booking evidence.
+
+### `booking_price_snapshots`
+
+One server-generated price snapshot per booking containing listing, billing unit, unit price, billable units, subtotal and total. No amount used for provider order creation is accepted from the client. Milestone 7 hardening rejects UPDATE or DELETE at the database layer so an existing payable amount cannot be silently rewritten.
+
+### `payment_orders`
+
+One provider order per booking, with traveller ownership, provider identifier, provider order ID, amount/currency, normalized status and a traveller-scoped idempotency key. Provider IDs are unique within provider.
+
+### `payment_transactions`
+
+Normalized provider payment attempts. Captured/authorized/failed state is separate from booking state. A partial unique index permits at most one `captured` transaction per payment order even under concurrency.
+
+### `payment_webhook_events`
+
+Deduplication and processing metadata for signed provider events. Stores provider/event ID, event type, SHA-256 hash of the verified raw body, processing status and safe error code. Raw provider payloads and webhook secrets are not stored.
+
+### `refunds`
+
+Traveller-owned refund workflow linked to one captured payment transaction. Amounts are integer minor units and refund requests are user-scoped/idempotent. Total pending+processed refunds cannot be requested beyond the captured amount at the service/transaction boundary.
+
+### `payment_ledger_entries`
+
+Append-only evidence for captured payments and processed refunds. Entries reference booking/order/transaction/refund IDs, amount and currency. A database trigger rejects UPDATE and DELETE. Money entries are recorded as positive amounts with the financial effect represented by `entry_type`.
 
 ### `audit_records`
 
-Append-oriented records for meaningful identity/profile/vehicle/property/listing/review/inventory/hold mutations. Audit metadata must not contain credentials, identity documents or private content.
+Append-oriented operational/security audit records. Payment audit metadata contains safe identifiers/state only, not credentials, signatures or raw payment payloads.
 
-## Ownership and integrity
+## Key integrity rules
 
 - `(auth_issuer, auth_subject)` is unique.
-- `user_roles` has a composite `(user_id, role)` primary key.
-- profiles are one-to-one with users.
-- vehicles belong to exactly one user.
-- properties belong to one controlling host in the current model.
-- parking listings belong to one property.
-- inventory units belong to one listing.
-- availability rules/exceptions belong to one inventory unit.
-- holds belong to one traveller and one inventory unit.
-- `(user_id, idempotency_key)` is unique for holds.
-- vehicle and parking dimensional constraints are enforced in PostgreSQL as well as API validation.
-- property locations use PostGIS and a spatial GiST index.
-- overlapping active holds for one inventory unit are rejected by PostgreSQL itself.
-
-Confirmed bookings and payment-ledger tables remain intentionally absent until their milestones define the transaction lifecycle and settlement invariants.
+- Vehicles, properties, listings, inventory, holds, bookings, payment orders and refunds are ownership-scoped.
+- Public supply eligibility remains active property + published listing + approved verification.
+- Active allocation overlap is rejected in PostgreSQL.
+- One hold maps to at most one booking; one booking maps to one allocation.
+- One booking has at most one payment order and one immutable price snapshot.
+- Provider webhook event IDs are unique per provider.
+- A payment order has at most one captured payment transaction.
+- Captured payment order ID, amount and currency must match server-authoritative booking money before confirmation.
+- Financial ledger entries and booking price snapshots are immutable at the database layer.
+- NomadGrid stores no card number, CVV, UPI credential or payment-provider secret in application domain tables.

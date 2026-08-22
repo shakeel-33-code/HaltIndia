@@ -9,19 +9,24 @@ uv run alembic upgrade head
 
 ## Revisions
 
-- `0001` enables PostGIS. Its downgrade deliberately does not drop the extension because PostGIS is an infrastructure capability and destructive extension removal is not a safe normal rollback.
-- `0002` creates `users`, `user_roles`, `profiles`, `vehicles`, and `audit_records` plus their constraints and indexes.
-- `0003` creates host-owned `properties`, typed `parking_listings`, `listing_media`, and `verification_cases`. It promotes property location to PostGIS `geography(Point,4326)` and creates a GiST spatial index.
-- `0004` adds property IANA timezone metadata and creates `inventory_units`, `availability_rules`, `availability_exceptions`, and `inventory_holds`. It enables `btree_gist`, generates half-open `tstzrange` allocation periods, and adds the partial GiST exclusion constraint that rejects overlapping active holds for one inventory unit.
+- `0001` enables PostGIS. Its downgrade intentionally does not drop the extension.
+- `0002` creates identity, role, profile, vehicle and audit tables.
+- `0003` creates host properties, typed parking listings, listing-media metadata and verification review; property location becomes PostGIS geography with a GiST index.
+- `0004` adds property timezone metadata, inventory units, availability rules/exceptions and temporary holds with `btree_gist` plus a partial GiST exclusion constraint.
+- `0005` replaces hold-only overlap enforcement with shared `inventory_allocations`, backfills existing holds, adds database trigger synchronization, and creates durable bookings. Hold-to-booking conversion keeps one active allocation.
+- `0006` adds typed listing pricing, booking-price snapshots, payment orders, payment transactions, signed-webhook deduplication records, refunds, immutable financial ledger entries, and expands booking state to include `confirmed`.
+- `0007` adds a partial unique index enforcing at most one captured payment transaction per payment order and makes booking-price snapshots database-immutable.
 
-Milestone 5 rollback is tested specifically to the prior application revision:
+## Milestone 7 rollback proof
+
+CI proves that the complete Milestone 7 schema can return to the pre-payment application revision and be recreated:
 
 ```bash
 cd backend
-uv run alembic downgrade 0003
+uv run alembic downgrade 0005
 uv run alembic upgrade head
 ```
 
-The downgrade removes Milestone 5 inventory/availability/hold tables and the property timezone column, then the upgrade proves the schema can be recreated. The `btree_gist` extension is intentionally left installed as a database capability rather than destructively dropped during a normal application rollback.
+This test is appropriate for development/test databases. Downgrading from `0007`/`0006` destroys pricing, provider-order, transaction, webhook, refund and ledger records and maps any `confirmed` booking back into the pre-payment schema. Once real financial data exists, a production rollback must use an explicit preservation/restore procedure or, preferably, a forward-fix migration. Blind destructive downgrade is not an acceptable live-payment rollback strategy.
 
-A production rollback must consider persisted data. Downgrading `0004` destroys availability schedules and holds. Once real marketplace data exists, prefer a forward-fix or explicit data-preservation/restore migration rather than blindly running the destructive downgrade. The same principle applies to earlier domain revisions.
+PostGIS and `btree_gist` remain installed database capabilities across application downgrades rather than being destructively removed as part of routine rollback.
