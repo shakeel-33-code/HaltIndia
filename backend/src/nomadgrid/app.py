@@ -8,12 +8,25 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
+from nomadgrid.identity.auth import (
+    Authenticator,
+    DevelopmentHeaderAuthenticator,
+    UnconfiguredManagedAuthenticator,
+)
+from nomadgrid.identity.router import router as identity_router
+from nomadgrid.profiles.router import router as profiles_router
 from nomadgrid.shared.config import get_settings
-from nomadgrid.shared.database import create_database_engine
-from nomadgrid.shared.errors import unexpected_exception_handler, validation_exception_handler
+from nomadgrid.shared.database import create_database_engine, create_session_factory
+from nomadgrid.shared.errors import (
+    ApiError,
+    api_exception_handler,
+    unexpected_exception_handler,
+    validation_exception_handler,
+)
 from nomadgrid.shared.health import router as health_router
 from nomadgrid.shared.logging import configure_logging
 from nomadgrid.shared.middleware import RequestContextMiddleware
+from nomadgrid.vehicles.router import router as vehicles_router
 
 
 class MetaResponse(BaseModel):
@@ -22,13 +35,24 @@ class MetaResponse(BaseModel):
     environment: str
 
 
-def create_app() -> FastAPI:
+def _default_authenticator() -> Authenticator:
+    settings = get_settings()
+    if settings.auth_mode.lower() == "development":
+        if not settings.is_nonproduction:
+            raise RuntimeError("Development authentication cannot run outside non-production environments")
+        return DevelopmentHeaderAuthenticator()
+    return UnconfiguredManagedAuthenticator()
+
+
+def create_app(authenticator: Authenticator | None = None) -> FastAPI:
     settings = get_settings()
     configure_logging(settings.log_level)
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         app.state.db_engine = create_database_engine(settings)
+        app.state.session_factory = create_session_factory(app.state.db_engine)
+        app.state.authenticator = authenticator or _default_authenticator()
         try:
             yield
         finally:
@@ -36,7 +60,7 @@ def create_app() -> FastAPI:
 
     app = FastAPI(
         title="NomadGrid API",
-        version="0.1.0",
+        version="0.2.0",
         description="Production-oriented API foundation for NomadGrid.",
         lifespan=lifespan,
     )
@@ -45,12 +69,25 @@ def create_app() -> FastAPI:
         CORSMiddleware,
         allow_origins=settings.cors_origins,
         allow_credentials=False,
-        allow_methods=["GET", "HEAD", "OPTIONS"],
-        allow_headers=["Accept", "Content-Type", "X-Request-ID", "X-Correlation-ID"],
+        allow_methods=["GET", "POST", "PATCH", "DELETE", "HEAD", "OPTIONS"],
+        allow_headers=[
+            "Accept",
+            "Authorization",
+            "Content-Type",
+            "X-Correlation-ID",
+            "X-Dev-Auth-Email",
+            "X-Dev-Auth-Subject",
+            "X-Idempotency-Key",
+            "X-Request-ID",
+        ],
     )
+    app.add_exception_handler(ApiError, api_exception_handler)
     app.add_exception_handler(RequestValidationError, validation_exception_handler)
     app.add_exception_handler(Exception, unexpected_exception_handler)
     app.include_router(health_router)
+    app.include_router(identity_router)
+    app.include_router(profiles_router)
+    app.include_router(vehicles_router)
 
     @app.get("/v1/meta", response_model=MetaResponse, tags=["meta"], operation_id="getMeta")
     async def meta() -> MetaResponse:
