@@ -22,6 +22,8 @@ def validate_production_configuration(settings: Settings) -> None:
             errors.append("OIDC_JWKS_URL must be HTTPS in production")
     if settings.payment_provider.lower() == "fake":
         errors.append("fake payments are forbidden in production")
+    if settings.routing_provider.lower() == "fake":
+        errors.append("fake routing is forbidden in production")
     if settings.object_storage_provider.lower() != "s3":
         errors.append("OBJECT_STORAGE_PROVIDER must be s3 in production")
     if not settings.object_storage_bucket:
