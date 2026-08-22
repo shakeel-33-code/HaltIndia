@@ -46,6 +46,11 @@ class Settings(BaseSettings):
     razorpay_webhook_secret: str | None = Field(default=None, alias="RAZORPAY_WEBHOOK_SECRET")
 
     routing_provider: str = Field(default="fake", alias="ROUTING_PROVIDER")
+    routing_osrm_base_url: str | None = Field(default=None, alias="ROUTING_OSRM_BASE_URL")
+    routing_osrm_profile: str = Field(default="driving", alias="ROUTING_OSRM_PROFILE")
+    routing_timeout_seconds: float = Field(
+        default=8.0, alias="ROUTING_TIMEOUT_SECONDS", ge=1.0, le=30.0
+    )
 
     pilot_enabled: bool = Field(default=False, alias="PILOT_ENABLED")
     pilot_corridor_code: str | None = Field(default=None, alias="PILOT_CORRIDOR_CODE")
@@ -64,6 +69,21 @@ class Settings(BaseSettings):
     )
     pilot_support_mode: str = Field(default="concierge", alias="PILOT_SUPPORT_MODE")
     pilot_stage: str = Field(default="prelaunch", alias="PILOT_STAGE")
+    pilot_min_published_supply: int = Field(
+        default=5, alias="PILOT_MIN_PUBLISHED_SUPPLY", ge=0, le=100000
+    )
+    pilot_min_stage_gate_searches: int = Field(
+        default=20, alias="PILOT_MIN_STAGE_GATE_SEARCHES", ge=0, le=1000000
+    )
+    pilot_min_search_success_rate: float = Field(
+        default=0.70, alias="PILOT_MIN_SEARCH_SUCCESS_RATE", ge=0, le=1
+    )
+    pilot_min_confirmed_bookings: int = Field(
+        default=5, alias="PILOT_MIN_CONFIRMED_BOOKINGS", ge=0, le=1000000
+    )
+    pilot_max_critical_open_cases: int = Field(
+        default=0, alias="PILOT_MAX_CRITICAL_OPEN_CASES", ge=0, le=10000
+    )
 
     valkey_url: str = Field(default="redis://localhost:6379/0", alias="VALKEY_URL")
     trusted_proxy_cidrs: str = Field(default="", alias="TRUSTED_PROXY_CIDRS")

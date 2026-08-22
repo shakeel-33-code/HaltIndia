@@ -40,7 +40,10 @@ def _require_admin(current_user: CurrentUserDep) -> None:
 
 
 def _validate_bounds(payload: CorridorCreate) -> None:
-    if payload.min_latitude >= payload.max_latitude or payload.min_longitude >= payload.max_longitude:
+    if (
+        payload.min_latitude >= payload.max_latitude
+        or payload.min_longitude >= payload.max_longitude
+    ):
         raise ApiError(
             status_code=422,
             code="CORRIDOR_BOUNDS_INVALID",
@@ -89,10 +92,14 @@ def _attestation_sets(
     return approved_list, missing
 
 
-@public_router.get("/status", response_model=ActivationStatusResponse, operation_id="getActivationStatus")
+@public_router.get(
+    "/status", response_model=ActivationStatusResponse, operation_id="getActivationStatus"
+)
 async def get_activation_status(session: SessionDep) -> ActivationStatusResponse:
     result = await session.execute(
-        text("SELECT id FROM pilot_corridors WHERE state='active' ORDER BY activated_at DESC LIMIT 1")
+        text(
+            "SELECT id FROM pilot_corridors WHERE state='active' ORDER BY activated_at DESC LIMIT 1"
+        )
     )
     corridor_id = result.scalar_one_or_none()
     if corridor_id is None:
@@ -185,7 +192,9 @@ async def list_corridors(
     current_user: CurrentUserDep,
 ) -> list[CorridorResponse]:
     _require_admin(current_user)
-    result = await session.execute(text("SELECT id FROM pilot_corridors ORDER BY created_at DESC,id DESC"))
+    result = await session.execute(
+        text("SELECT id FROM pilot_corridors ORDER BY created_at DESC,id DESC")
+    )
     return [await _load_corridor(session, row[0]) for row in result.all()]
 
 
@@ -248,7 +257,9 @@ async def update_attestation(
     )
     row = result.mappings().one_or_none()
     if row is None:
-        raise ApiError(status_code=404, code="ATTESTATION_NOT_FOUND", message="Attestation not found.")
+        raise ApiError(
+            status_code=404, code="ATTESTATION_NOT_FOUND", message="Attestation not found."
+        )
     await append_audit_record(
         session,
         actor_user_id=current_user.id,
@@ -285,8 +296,8 @@ async def activate_corridor(
         raise ApiError(
             status_code=409,
             code="ACTIVATION_ATTESTATIONS_INCOMPLETE",
-            message="All production activation attestations must be current before activation.",
-            details={"missing": [item.value for item in missing]},
+            message="All production activation attestations must be current before activation: "
+            + ", ".join(item.value for item in missing),
         )
     try:
         await session.execute(
@@ -373,14 +384,13 @@ async def stage_gates(
         "max_lat": corridor.max_latitude,
         "max_lon": corridor.max_longitude,
     }
-    envelope = (
-        "ST_MakeEnvelope(:min_lon,:min_lat,:max_lon,:max_lat,4326)"
-    )
+    envelope = "ST_MakeEnvelope(:min_lon,:min_lat,:max_lon,:max_lat,4326)"
     parking = await session.execute(
         text(
             "SELECT count(*)::int FROM parking_listings l JOIN properties p ON p.id=l.property_id "
             "WHERE l.state='published' AND l.verification_state='approved' "
-            "AND l.approved_revision=l.verification_revision AND ST_Intersects(p.location::geometry," + envelope + ")"
+            "AND l.approved_revision=l.verification_revision "
+            "AND ST_Intersects(p.location::geometry," + envelope + ")"
         ),
         bounds,
     )
@@ -388,7 +398,8 @@ async def stage_gates(
         text(
             "SELECT count(*)::int FROM stay_listings s JOIN properties p ON p.id=s.property_id "
             "WHERE s.state='published' AND s.verification_state='approved' "
-            "AND s.approved_revision=s.verification_revision AND ST_Intersects(p.location::geometry," + envelope + ")"
+            "AND s.approved_revision=s.verification_revision "
+            "AND ST_Intersects(p.location::geometry," + envelope + ")"
         ),
         bounds,
     )
@@ -408,7 +419,8 @@ async def stage_gates(
             "count(*) FILTER (WHERE b.status='cancelled')::int AS cancelled "
             "FROM bookings b JOIN inventory_allocations a ON a.id=b.allocation_id "
             "JOIN inventory_units i ON i.id=a.inventory_unit_id "
-            "JOIN bookable_resources br ON br.id=i.resource_id JOIN properties p ON p.id=br.property_id "
+            "JOIN bookable_resources br ON br.id=i.resource_id "
+            "JOIN properties p ON p.id=br.property_id "
             "WHERE b.created_at>=:since AND ST_Intersects(p.location::geometry," + envelope + ")"
         ),
         {"since": since, **bounds},
@@ -425,7 +437,9 @@ async def stage_gates(
     success_rate = None if searches == 0 else round((searches - zero_results) / searches, 4)
     settings = get_settings()
     blockers: list[str] = []
-    published_supply = int(parking.scalar_one()) + int(stays.scalar_one())
+    published_parking = int(parking.scalar_one())
+    published_stays = int(stays.scalar_one())
+    published_supply = published_parking + published_stays
     if published_supply < settings.pilot_min_published_supply:
         blockers.append("published_supply_below_threshold")
     if searches < settings.pilot_min_stage_gate_searches:
@@ -441,8 +455,8 @@ async def stage_gates(
     return StageGateResponse(
         corridor_id=corridor_id,
         window_days=window_days,
-        published_parking=int(parking.scalar_one()) if False else published_supply - int(stays.scalar_one()),
-        published_stays=int(stays.scalar_one()) if False else int(stays.scalar_one()),
+        published_parking=published_parking,
+        published_stays=published_stays,
         corridor_searches=searches,
         corridor_zero_results=zero_results,
         search_success_rate=success_rate,

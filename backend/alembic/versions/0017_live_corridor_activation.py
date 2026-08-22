@@ -53,8 +53,7 @@ def upgrade() -> None:
         "ON pilot_corridors ((state)) WHERE state='active'"
     )
     op.execute(
-        "CREATE INDEX ix_pilot_corridors_state_updated "
-        "ON pilot_corridors (state, updated_at DESC)"
+        "CREATE INDEX ix_pilot_corridors_state_updated ON pilot_corridors (state, updated_at DESC)"
     )
     op.execute(
         """
@@ -82,7 +81,9 @@ def upgrade() -> None:
         "CREATE INDEX ix_pilot_activation_attestations_corridor "
         "ON pilot_activation_attestations (corridor_id, kind)"
     )
-    op.execute("ALTER TABLE pilot_events ADD COLUMN corridor_id uuid REFERENCES pilot_corridors(id)")
+    op.execute(
+        "ALTER TABLE pilot_events ADD COLUMN corridor_id uuid REFERENCES pilot_corridors(id)"
+    )
     op.execute(
         "CREATE INDEX ix_pilot_events_corridor_created "
         "ON pilot_events (corridor_id, created_at DESC)"

@@ -4,6 +4,15 @@ export type ActivateRoleRequest = {
   role: UserRole;
 };
 
+export type ActivationKind = "identity" | "routing" | "payments" | "storage" | "anchor_supply" | "operations";
+
+export type ActivationStatusResponse = {
+  active: boolean;
+  corridor: CorridorResponse | null;
+  approved_attestations: Array<ActivationKind>;
+  missing_attestations: Array<ActivationKind>;
+};
+
 export type ArrivalResponse = {
   booking_id: string;
   address_line1: string;
@@ -16,6 +25,26 @@ export type ArrivalResponse = {
   latitude: number;
   longitude: number;
   arrival_instructions: string | null;
+};
+
+export type AttestationResponse = {
+  id: string;
+  corridor_id: string;
+  kind: ActivationKind;
+  state: AttestationState;
+  evidence_ref: string | null;
+  reviewer_user_id: string | null;
+  expires_at: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+export type AttestationState = "pending" | "approved" | "failed";
+
+export type AttestationUpdate = {
+  state: AttestationState;
+  evidence_ref?: string | null;
+  expires_at?: string | null;
 };
 
 export type AvailabilityExceptionCreate = {
@@ -218,6 +247,17 @@ export type ConversationSummary = {
   last_message_at?: string | null;
 };
 
+export type CorridorCreate = {
+  code: string;
+  version?: number;
+  name: string;
+  acquisition_cohort: string;
+  min_latitude: number;
+  min_longitude: number;
+  max_latitude: number;
+  max_longitude: number;
+};
+
 export type CorridorItem = {
   resource_type: JourneyResourceType;
   resource_id: string;
@@ -232,12 +272,33 @@ export type CorridorItem = {
   explanation: Array<string>;
 };
 
+export type CorridorResponse = {
+  id: string;
+  code: string;
+  version: number;
+  name: string;
+  acquisition_cohort: string;
+  state: CorridorState;
+  min_latitude: number;
+  min_longitude: number;
+  max_latitude: number;
+  max_longitude: number;
+  created_by_user_id: string;
+  activated_by_user_id: string | null;
+  activated_at: string | null;
+  deactivated_at: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
 export type CorridorSearchResponse = {
   trip_id: string;
   route_revision: number;
   max_detour_m: number;
   items: Array<CorridorItem>;
 };
+
+export type CorridorState = "draft" | "active" | "paused" | "retired";
 
 export type DepartureCreate = {
   starts_at: string;
@@ -1203,6 +1264,21 @@ export type SeasonalState = "year_round" | "seasonal" | "unknown";
 
 export type SourceType = "nomadgrid_staff" | "business" | "community" | "government" | "partner";
 
+export type StageGateResponse = {
+  corridor_id: string;
+  window_days: number;
+  published_parking: number;
+  published_stays: number;
+  corridor_searches: number;
+  corridor_zero_results: number;
+  search_success_rate: number | null;
+  confirmed_bookings: number;
+  cancelled_bookings: number;
+  critical_open_cases: number;
+  expansion_ready: boolean;
+  blockers: Array<string>;
+};
+
 export type StayAvailabilityItem = {
   inventory_unit_id: string;
   max_guests: number;
@@ -1510,6 +1586,43 @@ export class NomadGridApiClient {
 
   getReadiness(options: ApiRequestOptions = {}): Promise<ReadinessResponse> {
     return this.request<ReadinessResponse>("GET", "/health/ready", undefined, options);
+  }
+
+  getActivationStatus(options: ApiRequestOptions = {}): Promise<ActivationStatusResponse> {
+    return this.request<ActivationStatusResponse>("GET", "/v1/activation/status", undefined, options);
+  }
+
+  listPilotCorridors(options: ApiRequestOptions = {}): Promise<Array<CorridorResponse>> {
+    return this.request<Array<CorridorResponse>>("GET", "/v1/admin/activation/corridors", undefined, options);
+  }
+
+  createPilotCorridor(body: CorridorCreate, options: ApiRequestOptions = {}): Promise<CorridorResponse> {
+    return this.request<CorridorResponse>("POST", "/v1/admin/activation/corridors", body, options);
+  }
+
+  activatePilotCorridor(corridorId: string, options: ApiRequestOptions = {}): Promise<CorridorResponse> {
+    return this.request<CorridorResponse>("POST", `/v1/admin/activation/corridors/${encodeURIComponent(String(corridorId))}/activate`, undefined, options);
+  }
+
+  listPilotCorridorAttestations(corridorId: string, options: ApiRequestOptions = {}): Promise<Array<AttestationResponse>> {
+    return this.request<Array<AttestationResponse>>("GET", `/v1/admin/activation/corridors/${encodeURIComponent(String(corridorId))}/attestations`, undefined, options);
+  }
+
+  updatePilotCorridorAttestation(corridorId: string, kind: ActivationKind, body: AttestationUpdate, options: ApiRequestOptions = {}): Promise<AttestationResponse> {
+    return this.request<AttestationResponse>("PUT", `/v1/admin/activation/corridors/${encodeURIComponent(String(corridorId))}/attestations/${encodeURIComponent(String(kind))}`, body, options);
+  }
+
+  pausePilotCorridor(corridorId: string, options: ApiRequestOptions = {}): Promise<CorridorResponse> {
+    return this.request<CorridorResponse>("POST", `/v1/admin/activation/corridors/${encodeURIComponent(String(corridorId))}/pause`, undefined, options);
+  }
+
+  getPilotCorridorStageGates(corridorId: string, windowDays?: number, options: ApiRequestOptions = {}): Promise<StageGateResponse> {
+    const path = `/v1/admin/activation/corridors/${encodeURIComponent(String(corridorId))}/stage-gates`;
+    const query = new URLSearchParams();
+    if (windowDays !== undefined && windowDays !== null) query.set("window_days", String(windowDays));
+    const suffix = query.toString();
+    const requestPath = suffix ? `${path}?${suffix}` : path;
+    return this.request<StageGateResponse>("GET", requestPath, undefined, options);
   }
 
   hideCommunityThread(communityId: string, threadId: string, options: ApiRequestOptions = {}): Promise<void> {

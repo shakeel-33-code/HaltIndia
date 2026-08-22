@@ -207,3 +207,12 @@ Added moderated route-correction evidence for closures, private roads, clearance
 Converted the M0–M14 backend-heavy platform into a supervised corridor-pilot workflow. Added environment-driven pilot configuration that is disabled by default and fails closed in production unless a complete, valid corridor is configured. Added privacy-minimal constrained funnel events, authenticated concierge cases and moderator/admin stage-gate metrics without making pilot telemetry authoritative for marketplace, trust, routing, booking or payment state.
 
 Added traveller onboarding, measured vehicle setup, route-corridor journey discovery, anchor parking supply onboarding through the existing host/property/listing verification flow, and a concierge operations console. Development identity headers are explicit opt-in for local pilot testing only; production remains governed by OIDC, non-fake routing/payments and private object-storage gates. Alembic `0016` carries pilot telemetry/case tables and CI proves `0016 -> 0015 -> 0016` alongside the full M0–M15 regression suite. A real launch corridor remains a field/business decision rather than a code default.
+
+
+---
+
+## 2026-08-23 — Milestone 16 live corridor pilot and production activation
+
+Added versioned PostgreSQL-backed corridor activation with one-active-corridor enforcement, explicit acquisition cohorts, six reviewed production attestations, pause semantics and server-owned event attribution. Added evidence-based stage gates over verified published supply, corridor search success, confirmed/cancelled bookings and unresolved critical pilot cases. Stage-gate data remains derived evidence and cannot mutate authoritative marketplace state.
+
+Added a real OSRM-compatible routing adapter behind the existing routing-provider boundary. Production now requires an HTTPS OSRM endpoint rather than merely rejecting the fake provider. OIDC, payment, private object-storage and routing production gates continue to fail closed. Alembic `0017` carries activation state and corridor attribution. A real geography, provider credentials, verified supply and named operations ownership remain deployment/field inputs rather than source-code defaults.

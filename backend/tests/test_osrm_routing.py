@@ -48,7 +48,9 @@ async def test_osrm_provider_parses_geojson_route() -> None:
 async def test_osrm_provider_fails_closed_on_invalid_provider_response() -> None:
     provider = OSRMRoutingProvider(
         base_url="https://routing.example.test",
-        transport=httpx.MockTransport(lambda _request: httpx.Response(200, json={"code": "NoRoute"})),
+        transport=httpx.MockTransport(
+            lambda _request: httpx.Response(200, json={"code": "NoRoute"})
+        ),
     )
     with pytest.raises(RoutingProviderError):
         await provider.calculate_route(
