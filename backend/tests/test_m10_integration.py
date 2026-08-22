@@ -26,8 +26,7 @@ def _database_url() -> str:
 def _grant_role(user_id: str, role: str) -> None:
     with psycopg.connect(_database_url()) as connection, connection.cursor() as cursor:
         cursor.execute(
-            "INSERT INTO user_roles (user_id,role) "
-            "VALUES (%s,%s) ON CONFLICT DO NOTHING",
+            "INSERT INTO user_roles (user_id,role) VALUES (%s,%s) ON CONFLICT DO NOTHING",
             (user_id, role),
         )
         connection.commit()
@@ -48,10 +47,13 @@ def test_route_service_moderation_freshness_and_observations() -> None:
             "/v1/me/bootstrap",
             headers=moderator,
         ).json()
-        assert client.post(
-            "/v1/me/bootstrap",
-            headers=traveller,
-        ).status_code == 200
+        assert (
+            client.post(
+                "/v1/me/bootstrap",
+                headers=traveller,
+            ).status_code
+            == 200
+        )
         _grant_role(contributor_user["id"], "contributor")
         _grant_role(moderator_user["id"], "moderator")
 
@@ -99,9 +101,7 @@ def test_route_service_moderation_freshness_and_observations() -> None:
         assert created.json()["moderation_state"] == "pending"
         assert created.json()["freshness_state"] == "unverified"
 
-        hidden = client.get(
-            "/v1/search/services/nearby?lat=18.5204&lon=73.8567&radius_km=2"
-        )
+        hidden = client.get("/v1/search/services/nearby?lat=18.5204&lon=73.8567&radius_km=2")
         assert hidden.status_code == 200
         assert hidden.json()["items"] == []
 
@@ -123,8 +123,7 @@ def test_route_service_moderation_freshness_and_observations() -> None:
         assert approved.json()["confidence_level"] == "medium"
 
         visible = client.get(
-            "/v1/search/services/nearby"
-            "?lat=18.5204&lon=73.8567&radius_km=2&category=water"
+            "/v1/search/services/nearby?lat=18.5204&lon=73.8567&radius_km=2&category=water"
         )
         assert visible.status_code == 200
         assert [item["id"] for item in visible.json()["items"]] == [service_id]
@@ -142,13 +141,10 @@ def test_route_service_moderation_freshness_and_observations() -> None:
             )
             connection.commit()
 
-        fresh_only = client.get(
-            "/v1/search/services/nearby?lat=18.5204&lon=73.8567&radius_km=2"
-        )
+        fresh_only = client.get("/v1/search/services/nearby?lat=18.5204&lon=73.8567&radius_km=2")
         assert fresh_only.json()["items"] == []
         stale_allowed = client.get(
-            "/v1/search/services/nearby"
-            "?lat=18.5204&lon=73.8567&radius_km=2&fresh_only=false"
+            "/v1/search/services/nearby?lat=18.5204&lon=73.8567&radius_km=2&fresh_only=false"
         )
         assert stale_allowed.status_code == 200
         assert stale_allowed.json()["items"][0]["freshness_state"] == "stale"
@@ -202,9 +198,7 @@ def test_route_service_moderation_freshness_and_observations() -> None:
             "state": "accepted",
         }
 
-        refreshed = client.get(
-            "/v1/search/services/nearby?lat=18.5204&lon=73.8567&radius_km=2"
-        )
+        refreshed = client.get("/v1/search/services/nearby?lat=18.5204&lon=73.8567&radius_km=2")
         assert refreshed.status_code == 200
         assert refreshed.json()["items"][0]["freshness_state"] == "fresh"
 

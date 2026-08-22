@@ -77,6 +77,8 @@ export type CompatibilityResponse = {
 
 export type CompatibilityStatus = "compatible" | "incompatible" | "unknown";
 
+export type ConfidenceLevel = "low" | "medium" | "high";
+
 export type ConstraintOutcome = "exceeded" | "unknown_vehicle" | "unknown_listing";
 
 export type ConversationPage = {
@@ -220,6 +222,8 @@ export type MetaResponse = {
   environment: string;
 };
 
+export type ModerationState = "pending" | "approved" | "rejected";
+
 export type NotificationPage = {
   items: Array<NotificationResponse>;
   next_cursor?: string | null;
@@ -235,6 +239,10 @@ export type NotificationResponse = {
   created_at: string;
   read_at: string | null;
 };
+
+export type ObservationType = "confirm_open" | "report_closed" | "report_incorrect" | "could_not_verify";
+
+export type OperationalState = "open" | "temporarily_closed" | "could_not_verify" | "retired";
 
 export type ParkingListingCreate = {
   title: string;
@@ -486,6 +494,114 @@ export type ReviewResponse = {
 
 export type ReviewTarget = "listing" | "traveller";
 
+export type RoadServiceDetails = {
+  twenty_four_hours?: boolean;
+  roadside_assistance?: boolean;
+  fuel_types?: string | null;
+  emergency_type?: string | null;
+};
+
+export type RouteServiceCategory = "water" | "sanitation" | "mechanic" | "fuel" | "emergency";
+
+export type RouteServiceCreate = {
+  category: RouteServiceCategory;
+  name: string;
+  description?: string | null;
+  latitude: number;
+  longitude: number;
+  city: string;
+  region: string;
+  country_code: string;
+  seasonal_state?: SeasonalState;
+  source_type: SourceType;
+  source_reference?: string | null;
+  verification_method: VerificationMethod;
+  water?: WaterDetails | null;
+  sanitation?: SanitationDetails | null;
+  road?: RoadServiceDetails | null;
+};
+
+export type RouteServiceObservationCreate = {
+  observation_type: ObservationType;
+  note?: string | null;
+};
+
+export type RouteServiceObservationDecision = {
+  accept: boolean;
+};
+
+export type RouteServiceResponse = {
+  id: string;
+  category: RouteServiceCategory;
+  name: string;
+  description: string | null;
+  city: string;
+  region: string;
+  country_code: string;
+  latitude: number;
+  longitude: number;
+  moderation_state: ModerationState;
+  operational_state: OperationalState;
+  seasonal_state: SeasonalState;
+  source_type: SourceType;
+  verification_method: VerificationMethod;
+  last_verified_at: string | null;
+  freshness_expires_at: string | null;
+  freshness_state: string;
+  confidence_level: ConfidenceLevel;
+  confidence_reason: string;
+  water?: WaterDetails | null;
+  sanitation?: SanitationDetails | null;
+  road?: RoadServiceDetails | null;
+};
+
+export type RouteServiceReviewDecision = {
+  approve: boolean;
+};
+
+export type RouteServiceSearchItem = {
+  id: string;
+  category: RouteServiceCategory;
+  name: string;
+  description: string | null;
+  city: string;
+  region: string;
+  country_code: string;
+  latitude: number;
+  longitude: number;
+  moderation_state: ModerationState;
+  operational_state: OperationalState;
+  seasonal_state: SeasonalState;
+  source_type: SourceType;
+  verification_method: VerificationMethod;
+  last_verified_at: string | null;
+  freshness_expires_at: string | null;
+  freshness_state: string;
+  confidence_level: ConfidenceLevel;
+  confidence_reason: string;
+  water?: WaterDetails | null;
+  sanitation?: SanitationDetails | null;
+  road?: RoadServiceDetails | null;
+  distance_m: number;
+};
+
+export type RouteServiceSearchPage = {
+  items: Array<RouteServiceSearchItem>;
+  next_cursor: string | null;
+};
+
+export type SanitationDetails = {
+  toilet_available?: boolean;
+  shower_available?: boolean;
+  waste_disposal_available?: boolean;
+  grey_water_disposal?: boolean;
+  black_water_disposal?: boolean;
+};
+
+export type SeasonalState = "year_round" | "seasonal" | "unknown";
+
+export type SourceType = "nomadgrid_staff" | "business" | "community" | "government" | "partner";
+
 export type UnreadCountResponse = {
   unread_count: number;
 };
@@ -531,6 +647,14 @@ export type VehicleUpdate = {
   weight_kg?: number | null;
   registration_country?: string | null;
   registration_suffix?: string | null;
+};
+
+export type VerificationMethod = "staff_checked" | "business_confirmed" | "community_confirmed" | "government_source" | "partner_feed";
+
+export type WaterDetails = {
+  potable?: boolean | null;
+  refill_method: string;
+  vehicle_accessible?: boolean;
 };
 
 export type ApiRequestOptions = {
@@ -610,6 +734,22 @@ export class NomadGridApiClient {
 
   restore_review_v1_admin_reviews__review_id__restore_post(reviewId: string, options: ApiRequestOptions = {}): Promise<void> {
     return this.request<void>("POST", `/v1/admin/reviews/${encodeURIComponent(String(reviewId))}/restore`, undefined, options);
+  }
+
+  listRouteServiceObservationReviewQueue(options: ApiRequestOptions = {}): Promise<Array<Record<string, unknown>>> {
+    return this.request<Array<Record<string, unknown>>>("GET", "/v1/admin/route-services/observation-review-queue", undefined, options);
+  }
+
+  reviewRouteServiceObservation(observationId: string, body: RouteServiceObservationDecision, options: ApiRequestOptions = {}): Promise<Record<string, unknown>> {
+    return this.request<Record<string, unknown>>("POST", `/v1/admin/route-services/observations/${encodeURIComponent(String(observationId))}/review`, body, options);
+  }
+
+  listRouteServiceReviewQueue(options: ApiRequestOptions = {}): Promise<Array<RouteServiceResponse>> {
+    return this.request<Array<RouteServiceResponse>>("GET", "/v1/admin/route-services/review-queue", undefined, options);
+  }
+
+  reviewRouteService(serviceId: string, body: RouteServiceReviewDecision, options: ApiRequestOptions = {}): Promise<RouteServiceResponse> {
+    return this.request<RouteServiceResponse>("POST", `/v1/admin/route-services/${encodeURIComponent(String(serviceId))}/review`, body, options);
   }
 
   getMe(options: ApiRequestOptions = {}): Promise<MeResponse> {
@@ -838,6 +978,14 @@ export class NomadGridApiClient {
     return this.request<MeResponse>("POST", "/v1/me/roles", body, options);
   }
 
+  createRouteServiceContribution(body: RouteServiceCreate, options: ApiRequestOptions = {}): Promise<RouteServiceResponse> {
+    return this.request<RouteServiceResponse>("POST", "/v1/me/route-services", body, options);
+  }
+
+  createRouteServiceObservation(serviceId: string, body: RouteServiceObservationCreate, options: ApiRequestOptions = {}): Promise<Record<string, unknown>> {
+    return this.request<Record<string, unknown>>("POST", `/v1/me/route-services/${encodeURIComponent(String(serviceId))}/observations`, body, options);
+  }
+
   listMyVehicles(options: ApiRequestOptions = {}): Promise<Array<VehicleResponse>> {
     return this.request<Array<VehicleResponse>>("GET", "/v1/me/vehicles", undefined, options);
   }
@@ -923,6 +1071,25 @@ export class NomadGridApiClient {
     const suffix = query.toString();
     const requestPath = suffix ? `${path}?${suffix}` : path;
     return this.request<ReviewPage>("GET", requestPath, undefined, options);
+  }
+
+  searchRouteServicesNearby(lat: number, lon: number, radiusKm?: number, category?: RouteServiceCategory | null, freshOnly?: boolean, limit?: number, cursor?: string | null, options: ApiRequestOptions = {}): Promise<RouteServiceSearchPage> {
+    const path = "/v1/search/services/nearby";
+    const query = new URLSearchParams();
+    query.set("lat", String(lat));
+    query.set("lon", String(lon));
+    if (radiusKm !== undefined && radiusKm !== null) query.set("radius_km", String(radiusKm));
+    if (category !== undefined && category !== null) query.set("category", String(category));
+    if (freshOnly !== undefined && freshOnly !== null) query.set("fresh_only", String(freshOnly));
+    if (limit !== undefined && limit !== null) query.set("limit", String(limit));
+    if (cursor !== undefined && cursor !== null) query.set("cursor", String(cursor));
+    const suffix = query.toString();
+    const requestPath = suffix ? `${path}?${suffix}` : path;
+    return this.request<RouteServiceSearchPage>("GET", requestPath, undefined, options);
+  }
+
+  getRouteService(serviceId: string, options: ApiRequestOptions = {}): Promise<RouteServiceResponse> {
+    return this.request<RouteServiceResponse>("GET", `/v1/search/services/${encodeURIComponent(String(serviceId))}`, undefined, options);
   }
 
 }

@@ -96,11 +96,7 @@ def _require_reviewer(current_user: CurrentUserDep) -> None:
 
 def _validate_details(payload: RouteServiceCreate) -> None:
     if payload.category is RouteServiceCategory.WATER:
-        valid = (
-            payload.water is not None
-            and payload.sanitation is None
-            and payload.road is None
-        )
+        valid = payload.water is not None and payload.sanitation is None and payload.road is None
         if not valid:
             raise ApiError(
                 status_code=422,
@@ -110,33 +106,22 @@ def _validate_details(payload: RouteServiceCreate) -> None:
         return
 
     if payload.category is RouteServiceCategory.SANITATION:
-        valid = (
-            payload.sanitation is not None
-            and payload.water is None
-            and payload.road is None
-        )
+        valid = payload.sanitation is not None and payload.water is None and payload.road is None
         if not valid:
             raise ApiError(
                 status_code=422,
                 code="ROUTE_SERVICE_DETAILS_INVALID",
-                message=(
-                    "Sanitation details are required only for sanitation services."
-                ),
+                message=("Sanitation details are required only for sanitation services."),
             )
         return
 
-    valid = (
-        payload.road is not None
-        and payload.water is None
-        and payload.sanitation is None
-    )
+    valid = payload.road is not None and payload.water is None and payload.sanitation is None
     if not valid:
         raise ApiError(
             status_code=422,
             code="ROUTE_SERVICE_DETAILS_INVALID",
             message=(
-                "Road-service details are required for mechanic, fuel and "
-                "emergency services."
+                "Road-service details are required for mechanic, fuel and emergency services."
             ),
         )
 
@@ -186,9 +171,7 @@ def _response(row: dict[str, Any]) -> RouteServiceResponse:
         verification_method=row["verification_method"],
         last_verified_at=row["last_verified_at"],
         freshness_expires_at=row["freshness_expires_at"],
-        freshness_state=freshness_state(
-            expires_at=row["freshness_expires_at"]
-        ),
+        freshness_state=freshness_state(expires_at=row["freshness_expires_at"]),
         confidence_level=row["confidence_level"],
         confidence_reason=row["confidence_reason"],
         water=water,
@@ -228,10 +211,7 @@ async def _load(
 ) -> RouteServiceResponse:
     where = "WHERE rs.id = :id"
     if public_only:
-        where += (
-            " AND rs.moderation_state = 'approved' "
-            "AND rs.operational_state <> 'retired'"
-        )
+        where += " AND rs.moderation_state = 'approved' AND rs.operational_state <> 'retired'"
     result = await session.execute(
         text(_BASE_SELECT + where),
         {"id": service_id},
@@ -613,11 +593,7 @@ async def review_route_service(
         session,
         actor_user_id=current_user.id,
         subject_user_id=None,
-        action=(
-            "route_service.approved"
-            if payload.approve
-            else "route_service.rejected"
-        ),
+        action=("route_service.approved" if payload.approve else "route_service.rejected"),
         target_type="route_service",
         target_id=service_id,
     )

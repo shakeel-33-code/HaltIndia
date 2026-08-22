@@ -75,10 +75,7 @@ def upgrade() -> None:
         )
         """
     )
-    op.execute(
-        "CREATE INDEX ix_route_services_location "
-        "ON route_services USING gist (location)"
-    )
+    op.execute("CREATE INDEX ix_route_services_location ON route_services USING gist (location)")
     op.execute(
         "CREATE INDEX ix_route_services_public_search "
         "ON route_services (category, moderation_state, operational_state, "

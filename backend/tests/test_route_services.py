@@ -17,11 +17,21 @@ from nomadgrid.route_services.types import (
 
 def test_category_freshness_windows_are_deterministic() -> None:
     verified = datetime(2026, 1, 1, tzinfo=UTC)
-    assert freshness_deadline(RouteServiceCategory.WATER, verified_at=verified) == verified + timedelta(days=14)
-    assert freshness_deadline(RouteServiceCategory.SANITATION, verified_at=verified) == verified + timedelta(days=14)
-    assert freshness_deadline(RouteServiceCategory.MECHANIC, verified_at=verified) == verified + timedelta(days=30)
-    assert freshness_deadline(RouteServiceCategory.FUEL, verified_at=verified) == verified + timedelta(days=7)
-    assert freshness_deadline(RouteServiceCategory.EMERGENCY, verified_at=verified) == verified + timedelta(days=7)
+    assert freshness_deadline(
+        RouteServiceCategory.WATER, verified_at=verified
+    ) == verified + timedelta(days=14)
+    assert freshness_deadline(
+        RouteServiceCategory.SANITATION, verified_at=verified
+    ) == verified + timedelta(days=14)
+    assert freshness_deadline(
+        RouteServiceCategory.MECHANIC, verified_at=verified
+    ) == verified + timedelta(days=30)
+    assert freshness_deadline(
+        RouteServiceCategory.FUEL, verified_at=verified
+    ) == verified + timedelta(days=7)
+    assert freshness_deadline(
+        RouteServiceCategory.EMERGENCY, verified_at=verified
+    ) == verified + timedelta(days=7)
 
 
 def test_freshness_never_hides_expired_state() -> None:
