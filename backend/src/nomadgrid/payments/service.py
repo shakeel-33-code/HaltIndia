@@ -76,7 +76,25 @@ async def apply_payment_event(
     payment_order: dict[str, object],
     payment: ProviderPayment,
 ) -> bool:
+    """Apply provider truth and return whether the booking is confirmed after the event."""
     _validate_payment_against_order(payment_order, payment)
+
+    if payment.status == "captured":
+        captured_result = await session.execute(
+            text(
+                "SELECT id, provider_payment_id FROM payment_transactions "
+                "WHERE payment_order_id=:payment_order_id AND status='captured' FOR UPDATE"
+            ),
+            {"payment_order_id": payment_order["id"]},
+        )
+        captured = captured_result.mappings().one_or_none()
+        if captured is not None and captured["provider_payment_id"] != payment.id:
+            raise ApiError(
+                status_code=409,
+                code="PAYMENT_ORDER_ALREADY_CAPTURED",
+                message="Payment order already has a different captured payment.",
+            )
+
     existing_result = await session.execute(
         text(
             "SELECT id, status FROM payment_transactions "
@@ -102,12 +120,12 @@ async def apply_payment_event(
                 "currency": payment.currency,
             },
         )
-        prior_status: str | None = None
     else:
         transaction_id = existing["id"]
         prior_status = str(existing["status"])
         if prior_status == "captured":
-            return False
+            booking_status = await _booking_status(session, payment_order["booking_id"])
+            return booking_status == "confirmed"
         if prior_status == "failed" and payment.status != "failed":
             return False
         await session.execute(
@@ -123,36 +141,6 @@ async def apply_payment_event(
             text("UPDATE payment_orders SET status='paid', updated_at=now() WHERE id=:id"),
             {"id": payment_order["id"]},
         )
-        booking_result = await session.execute(
-            text(
-                "SELECT status, traveller_user_id FROM bookings "
-                "WHERE id=:booking_id FOR UPDATE"
-            ),
-            {"booking_id": payment_order["booking_id"]},
-        )
-        booking = booking_result.mappings().one()
-        if booking["status"] == "pending_payment":
-            await session.execute(
-                text(
-                    "UPDATE bookings SET status='confirmed', confirmed_at=now(), updated_at=now() "
-                    "WHERE id=:booking_id"
-                ),
-                {"booking_id": payment_order["booking_id"]},
-            )
-            await append_audit_record(
-                session,
-                actor_user_id=None,
-                subject_user_id=booking["traveller_user_id"],
-                action="booking.confirmed",
-                target_type="booking",
-                target_id=payment_order["booking_id"],
-            )
-        elif booking["status"] != "confirmed":
-            raise ApiError(
-                status_code=409,
-                code="PAYMENT_BOOKING_STATE_CONFLICT",
-                message="Captured payment cannot be applied to this booking state.",
-            )
         await session.execute(
             text(
                 "INSERT INTO payment_ledger_entries "
@@ -172,6 +160,42 @@ async def apply_payment_event(
                 "reference_id": transaction_id,
             },
         )
+        booking_result = await session.execute(
+            text(
+                "SELECT status, traveller_user_id FROM bookings "
+                "WHERE id=:booking_id FOR UPDATE"
+            ),
+            {"booking_id": payment_order["booking_id"]},
+        )
+        booking = booking_result.mappings().one()
+        confirmed = booking["status"] == "confirmed"
+        if booking["status"] == "pending_payment":
+            await session.execute(
+                text(
+                    "UPDATE bookings SET status='confirmed', confirmed_at=now(), updated_at=now() "
+                    "WHERE id=:booking_id"
+                ),
+                {"booking_id": payment_order["booking_id"]},
+            )
+            await append_audit_record(
+                session,
+                actor_user_id=None,
+                subject_user_id=booking["traveller_user_id"],
+                action="booking.confirmed",
+                target_type="booking",
+                target_id=payment_order["booking_id"],
+            )
+            confirmed = True
+        elif booking["status"] != "confirmed":
+            await append_audit_record(
+                session,
+                actor_user_id=None,
+                subject_user_id=booking["traveller_user_id"],
+                action="payment.capture_booking_conflict",
+                target_type="payment_transaction",
+                target_id=transaction_id,
+                metadata={"booking_status": str(booking["status"])},
+            )
         await append_audit_record(
             session,
             actor_user_id=None,
@@ -181,7 +205,7 @@ async def apply_payment_event(
             target_id=transaction_id,
             metadata={"currency": payment.currency},
         )
-        return prior_status != "captured"
+        return confirmed
 
     if payment.status in {"authorized", "failed"}:
         await session.execute(
@@ -189,6 +213,14 @@ async def apply_payment_event(
             {"id": payment_order["id"]},
         )
     return False
+
+
+async def _booking_status(session: SessionDep, booking_id: object) -> str:
+    result = await session.execute(
+        text("SELECT status FROM bookings WHERE id=:booking_id"),
+        {"booking_id": booking_id},
+    )
+    return str(result.scalar_one())
 
 
 async def apply_refund_result(
@@ -299,6 +331,7 @@ async def apply_refund_result(
 async def process_provider_webhook_event(
     session: SessionDep,
     *,
+    provider_name: str,
     event: ProviderWebhookEvent,
 ) -> str:
     if event.event_type in {"payment.authorized", "payment.captured", "payment.failed"}:
@@ -316,10 +349,10 @@ async def process_provider_webhook_event(
         order_result = await session.execute(
             text(
                 "SELECT id, booking_id, traveller_user_id, provider_order_id, amount_minor, "
-                "currency, status FROM payment_orders WHERE provider_order_id=:provider_order_id "
-                "FOR UPDATE"
+                "currency, status FROM payment_orders WHERE provider=:provider "
+                "AND provider_order_id=:provider_order_id FOR UPDATE"
             ),
-            {"provider_order_id": event.order_id},
+            {"provider": provider_name, "provider_order_id": event.order_id},
         )
         order = order_result.mappings().one_or_none()
         if order is None:
@@ -359,9 +392,11 @@ async def process_provider_webhook_event(
                 "r.amount_minor, r.currency, r.status, t.payment_order_id, "
                 "t.provider_payment_id, t.amount_minor AS captured_amount_minor "
                 "FROM refunds r JOIN payment_transactions t ON t.id=r.payment_transaction_id "
-                "WHERE r.provider_refund_id=:provider_refund_id FOR UPDATE"
+                "JOIN payment_orders po ON po.id=t.payment_order_id "
+                "WHERE po.provider=:provider AND r.provider_refund_id=:provider_refund_id "
+                "FOR UPDATE OF r"
             ),
-            {"provider_refund_id": event.refund_id},
+            {"provider": provider_name, "provider_refund_id": event.refund_id},
         )
         refund = result.mappings().one_or_none()
         if refund is None:
@@ -392,9 +427,10 @@ async def reconcile_booking(
         text(
             "SELECT po.id, po.provider_order_id, po.amount_minor, po.currency, po.status, "
             "b.status AS booking_status FROM payment_orders po "
-            "JOIN bookings b ON b.id=po.booking_id WHERE po.booking_id=:booking_id"
+            "JOIN bookings b ON b.id=po.booking_id "
+            "WHERE po.booking_id=:booking_id AND po.provider=:provider"
         ),
-        {"booking_id": booking_id},
+        {"booking_id": booking_id, "provider": provider.name},
     )
     order = result.mappings().one_or_none()
     if order is None:
