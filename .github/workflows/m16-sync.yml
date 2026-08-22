@@ -1,15 +1,15 @@
 name: M16 deterministic sync
 
 on:
-  push:
-    branches: [milestone/16-live-corridor-production]
+  pull_request:
+    branches: [main]
 
 permissions:
   contents: write
 
 jobs:
   sync:
-    if: github.actor != 'github-actions[bot]'
+    if: github.head_ref == 'milestone/16-live-corridor-production' && github.actor != 'github-actions[bot]'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
