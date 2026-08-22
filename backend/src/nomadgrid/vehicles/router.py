@@ -63,11 +63,6 @@ class VehicleResponse(BaseModel):
     registration_suffix: str | None
 
 
-def _vehicle_from_row(row: object) -> VehicleResponse:
-    mapping = dict(row)  # type: ignore[arg-type]
-    return VehicleResponse(**mapping)
-
-
 @router.get("", response_model=list[VehicleResponse], operation_id="listMyVehicles")
 async def list_vehicles(session: SessionDep, current_user: CurrentUserDep) -> list[VehicleResponse]:
     result = await session.execute(
