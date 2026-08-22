@@ -145,3 +145,24 @@ Booking-backed traveller-to-listing and host-to-traveller reviews; moderator rev
 - Complete review/chat/notification frontend screens remain deferred to marketplace UI work.
 - Production OIDC, object-upload security, route-provider integrations, payout/settlement/tax/dispute policy and live payment credentials remain later work.
 - GitHub Actions immutable-SHA pinning and repository branch protection remain pre-launch hardening items.
+
+
+---
+
+## 2026-08-22 — Milestone 9 production trust foundation
+
+Added standards-based OIDC/JWKS authentication, provider-verified email semantics, revision-bound parking verification, secure private-quarantine media processing with canonical WebP outputs, durable PostgreSQL media-processing intent, Valkey-backed platform rate limiting, OpenTelemetry/OTLP instrumentation, fail-closed production configuration validation and immutable GitHub Actions references. Material listing/property/media mutations invalidate stale approval; public search requires approval of the current revision. Production development adapters are blocked in production-like configuration.
+
+Implementation validation corrected third-party typing boundaries, migration compatibility with historical constraints, generated-client synchronization and integration-test rate-limit coupling without weakening runtime safety rules. PR #11 merged as the M9 application baseline; PR #12 synchronized the durable threat-model and domain-boundary documentation.
+
+---
+
+## 2026-08-22 — Milestone 10 utilities, road services and freshness
+
+Added typed traveller-service resources for water, sanitation, mechanics, fuel and emergency services on Alembic 0010. A shared PostGIS resource projection owns public service-point geodata, provenance, independent moderation/operational/seasonal state, deterministic verification expiry and explainable confidence. Category-specific one-to-one tables retain typed resource attributes instead of accepting arbitrary generic JSON.
+
+Contributor submissions remain non-public until moderator/admin review. Community confirmations, closure reports, incorrect-data reports and could-not-verify reports are append-oriented, reporter-idempotent evidence and cannot mutate public truth before moderation. Public nearby discovery defaults to fresh resources, uses deterministic distance/ID pagination, and permits explicit stale fallback while retaining the stale label and prior verification timestamp.
+
+Initial freshness policy is 14 days for water/sanitation, 30 days for mechanics and 7 days for fuel/emergency resources. PostgreSQL timestamps determine freshness at read time, so correctness does not depend on Celery or Valkey. M10 adds no third-party POI ingestion or runtime dependency; future provider datasets require separate licensing, attribution and provenance review.
+
+Validation covers typed-detail enforcement, contribution/review authorization, pre-review invisibility, public privacy projection, fresh/stale behavior, observation idempotency, moderator refresh, PostGIS search and the 0010 to 0009 to 0010 migration proof alongside the full M0–M9 regression suite.

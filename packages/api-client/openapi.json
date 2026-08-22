@@ -363,6 +363,15 @@
         "title": "CompatibilityStatus",
         "type": "string"
       },
+      "ConfidenceLevel": {
+        "enum": [
+          "low",
+          "medium",
+          "high"
+        ],
+        "title": "ConfidenceLevel",
+        "type": "string"
+      },
       "ConstraintOutcome": {
         "enum": [
           "exceeded",
@@ -1057,6 +1066,15 @@
         "title": "MetaResponse",
         "type": "object"
       },
+      "ModerationState": {
+        "enum": [
+          "pending",
+          "approved",
+          "rejected"
+        ],
+        "title": "ModerationState",
+        "type": "string"
+      },
       "NotificationPage": {
         "properties": {
           "items": {
@@ -1142,6 +1160,26 @@
         ],
         "title": "NotificationResponse",
         "type": "object"
+      },
+      "ObservationType": {
+        "enum": [
+          "confirm_open",
+          "report_closed",
+          "report_incorrect",
+          "could_not_verify"
+        ],
+        "title": "ObservationType",
+        "type": "string"
+      },
+      "OperationalState": {
+        "enum": [
+          "open",
+          "temporarily_closed",
+          "could_not_verify",
+          "retired"
+        ],
+        "title": "OperationalState",
+        "type": "string"
       },
       "ParkingListingCreate": {
         "properties": {
@@ -2776,6 +2814,612 @@
         "title": "ReviewTarget",
         "type": "string"
       },
+      "RoadServiceDetails": {
+        "properties": {
+          "emergency_type": {
+            "anyOf": [
+              {
+                "maxLength": 80,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Emergency Type"
+          },
+          "fuel_types": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fuel Types"
+          },
+          "roadside_assistance": {
+            "default": false,
+            "title": "Roadside Assistance",
+            "type": "boolean"
+          },
+          "twenty_four_hours": {
+            "default": false,
+            "title": "Twenty Four Hours",
+            "type": "boolean"
+          }
+        },
+        "title": "RoadServiceDetails",
+        "type": "object"
+      },
+      "RouteServiceCategory": {
+        "enum": [
+          "water",
+          "sanitation",
+          "mechanic",
+          "fuel",
+          "emergency"
+        ],
+        "title": "RouteServiceCategory",
+        "type": "string"
+      },
+      "RouteServiceCreate": {
+        "properties": {
+          "category": {
+            "$ref": "#/components/schemas/RouteServiceCategory"
+          },
+          "city": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "City",
+            "type": "string"
+          },
+          "country_code": {
+            "maxLength": 2,
+            "minLength": 2,
+            "pattern": "^[A-Za-z]{2}$",
+            "title": "Country Code",
+            "type": "string"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "latitude": {
+            "maximum": 90.0,
+            "minimum": -90.0,
+            "title": "Latitude",
+            "type": "number"
+          },
+          "longitude": {
+            "maximum": 180.0,
+            "minimum": -180.0,
+            "title": "Longitude",
+            "type": "number"
+          },
+          "name": {
+            "maxLength": 180,
+            "minLength": 2,
+            "title": "Name",
+            "type": "string"
+          },
+          "region": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Region",
+            "type": "string"
+          },
+          "road": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RoadServiceDetails"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "sanitation": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SanitationDetails"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "seasonal_state": {
+            "$ref": "#/components/schemas/SeasonalState",
+            "default": "unknown"
+          },
+          "source_reference": {
+            "anyOf": [
+              {
+                "maxLength": 512,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Reference"
+          },
+          "source_type": {
+            "$ref": "#/components/schemas/SourceType"
+          },
+          "verification_method": {
+            "$ref": "#/components/schemas/VerificationMethod"
+          },
+          "water": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WaterDetails"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "category",
+          "name",
+          "latitude",
+          "longitude",
+          "city",
+          "region",
+          "country_code",
+          "source_type",
+          "verification_method"
+        ],
+        "title": "RouteServiceCreate",
+        "type": "object"
+      },
+      "RouteServiceObservationCreate": {
+        "properties": {
+          "note": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "observation_type": {
+            "$ref": "#/components/schemas/ObservationType"
+          }
+        },
+        "required": [
+          "observation_type"
+        ],
+        "title": "RouteServiceObservationCreate",
+        "type": "object"
+      },
+      "RouteServiceObservationDecision": {
+        "properties": {
+          "accept": {
+            "title": "Accept",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "accept"
+        ],
+        "title": "RouteServiceObservationDecision",
+        "type": "object"
+      },
+      "RouteServiceResponse": {
+        "properties": {
+          "category": {
+            "$ref": "#/components/schemas/RouteServiceCategory"
+          },
+          "city": {
+            "title": "City",
+            "type": "string"
+          },
+          "confidence_level": {
+            "$ref": "#/components/schemas/ConfidenceLevel"
+          },
+          "confidence_reason": {
+            "title": "Confidence Reason",
+            "type": "string"
+          },
+          "country_code": {
+            "title": "Country Code",
+            "type": "string"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "freshness_expires_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Freshness Expires At"
+          },
+          "freshness_state": {
+            "title": "Freshness State",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "last_verified_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Verified At"
+          },
+          "latitude": {
+            "title": "Latitude",
+            "type": "number"
+          },
+          "longitude": {
+            "title": "Longitude",
+            "type": "number"
+          },
+          "moderation_state": {
+            "$ref": "#/components/schemas/ModerationState"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "operational_state": {
+            "$ref": "#/components/schemas/OperationalState"
+          },
+          "region": {
+            "title": "Region",
+            "type": "string"
+          },
+          "road": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RoadServiceDetails"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "sanitation": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SanitationDetails"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "seasonal_state": {
+            "$ref": "#/components/schemas/SeasonalState"
+          },
+          "source_type": {
+            "$ref": "#/components/schemas/SourceType"
+          },
+          "verification_method": {
+            "$ref": "#/components/schemas/VerificationMethod"
+          },
+          "water": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WaterDetails"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "category",
+          "name",
+          "description",
+          "city",
+          "region",
+          "country_code",
+          "latitude",
+          "longitude",
+          "moderation_state",
+          "operational_state",
+          "seasonal_state",
+          "source_type",
+          "verification_method",
+          "last_verified_at",
+          "freshness_expires_at",
+          "freshness_state",
+          "confidence_level",
+          "confidence_reason"
+        ],
+        "title": "RouteServiceResponse",
+        "type": "object"
+      },
+      "RouteServiceReviewDecision": {
+        "properties": {
+          "approve": {
+            "title": "Approve",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "approve"
+        ],
+        "title": "RouteServiceReviewDecision",
+        "type": "object"
+      },
+      "RouteServiceSearchItem": {
+        "properties": {
+          "category": {
+            "$ref": "#/components/schemas/RouteServiceCategory"
+          },
+          "city": {
+            "title": "City",
+            "type": "string"
+          },
+          "confidence_level": {
+            "$ref": "#/components/schemas/ConfidenceLevel"
+          },
+          "confidence_reason": {
+            "title": "Confidence Reason",
+            "type": "string"
+          },
+          "country_code": {
+            "title": "Country Code",
+            "type": "string"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "distance_m": {
+            "title": "Distance M",
+            "type": "number"
+          },
+          "freshness_expires_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Freshness Expires At"
+          },
+          "freshness_state": {
+            "title": "Freshness State",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "last_verified_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Verified At"
+          },
+          "latitude": {
+            "title": "Latitude",
+            "type": "number"
+          },
+          "longitude": {
+            "title": "Longitude",
+            "type": "number"
+          },
+          "moderation_state": {
+            "$ref": "#/components/schemas/ModerationState"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "operational_state": {
+            "$ref": "#/components/schemas/OperationalState"
+          },
+          "region": {
+            "title": "Region",
+            "type": "string"
+          },
+          "road": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RoadServiceDetails"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "sanitation": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SanitationDetails"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "seasonal_state": {
+            "$ref": "#/components/schemas/SeasonalState"
+          },
+          "source_type": {
+            "$ref": "#/components/schemas/SourceType"
+          },
+          "verification_method": {
+            "$ref": "#/components/schemas/VerificationMethod"
+          },
+          "water": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WaterDetails"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "category",
+          "name",
+          "description",
+          "city",
+          "region",
+          "country_code",
+          "latitude",
+          "longitude",
+          "moderation_state",
+          "operational_state",
+          "seasonal_state",
+          "source_type",
+          "verification_method",
+          "last_verified_at",
+          "freshness_expires_at",
+          "freshness_state",
+          "confidence_level",
+          "confidence_reason",
+          "distance_m"
+        ],
+        "title": "RouteServiceSearchItem",
+        "type": "object"
+      },
+      "RouteServiceSearchPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/RouteServiceSearchItem"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "title": "RouteServiceSearchPage",
+        "type": "object"
+      },
+      "SanitationDetails": {
+        "properties": {
+          "black_water_disposal": {
+            "default": false,
+            "title": "Black Water Disposal",
+            "type": "boolean"
+          },
+          "grey_water_disposal": {
+            "default": false,
+            "title": "Grey Water Disposal",
+            "type": "boolean"
+          },
+          "shower_available": {
+            "default": false,
+            "title": "Shower Available",
+            "type": "boolean"
+          },
+          "toilet_available": {
+            "default": false,
+            "title": "Toilet Available",
+            "type": "boolean"
+          },
+          "waste_disposal_available": {
+            "default": false,
+            "title": "Waste Disposal Available",
+            "type": "boolean"
+          }
+        },
+        "title": "SanitationDetails",
+        "type": "object"
+      },
+      "SeasonalState": {
+        "enum": [
+          "year_round",
+          "seasonal",
+          "unknown"
+        ],
+        "title": "SeasonalState",
+        "type": "string"
+      },
+      "SourceType": {
+        "enum": [
+          "nomadgrid_staff",
+          "business",
+          "community",
+          "government",
+          "partner"
+        ],
+        "title": "SourceType",
+        "type": "string"
+      },
       "UnreadCountResponse": {
         "properties": {
           "unread_count": {
@@ -3225,13 +3869,54 @@
         },
         "title": "VehicleUpdate",
         "type": "object"
+      },
+      "VerificationMethod": {
+        "enum": [
+          "staff_checked",
+          "business_confirmed",
+          "community_confirmed",
+          "government_source",
+          "partner_feed"
+        ],
+        "title": "VerificationMethod",
+        "type": "string"
+      },
+      "WaterDetails": {
+        "properties": {
+          "potable": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Potable"
+          },
+          "refill_method": {
+            "pattern": "^(tap|bottle|tanker|pump|other)$",
+            "title": "Refill Method",
+            "type": "string"
+          },
+          "vehicle_accessible": {
+            "default": false,
+            "title": "Vehicle Accessible",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "refill_method"
+        ],
+        "title": "WaterDetails",
+        "type": "object"
       }
     }
   },
   "info": {
     "description": "Production-oriented API foundation for NomadGrid.",
     "title": "NomadGrid API",
-    "version": "0.9.0"
+    "version": "0.10.0"
   },
   "openapi": "3.1.0",
   "paths": {
@@ -3520,6 +4205,167 @@
         "summary": "Restore Review",
         "tags": [
           "admin-reviews"
+        ]
+      }
+    },
+    "/v1/admin/route-services/observation-review-queue": {
+      "get": {
+        "operationId": "listRouteServiceObservationReviewQueue",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "additionalProperties": true,
+                    "type": "object"
+                  },
+                  "title": "Response Listrouteserviceobservationreviewqueue",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Observation Review Queue",
+        "tags": [
+          "admin-route-services"
+        ]
+      }
+    },
+    "/v1/admin/route-services/observations/{observation_id}/review": {
+      "post": {
+        "operationId": "reviewRouteServiceObservation",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "observation_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Observation Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RouteServiceObservationDecision"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "title": "Response Reviewrouteserviceobservation",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Review Observation",
+        "tags": [
+          "admin-route-services"
+        ]
+      }
+    },
+    "/v1/admin/route-services/review-queue": {
+      "get": {
+        "operationId": "listRouteServiceReviewQueue",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/RouteServiceResponse"
+                  },
+                  "title": "Response Listrouteservicereviewqueue",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Review Queue",
+        "tags": [
+          "admin-route-services"
+        ]
+      }
+    },
+    "/v1/admin/route-services/{service_id}/review": {
+      "post": {
+        "operationId": "reviewRouteService",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "service_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Service Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RouteServiceReviewDecision"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RouteServiceResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Review Route Service",
+        "tags": [
+          "admin-route-services"
         ]
       }
     },
@@ -5814,6 +6660,115 @@
         ]
       }
     },
+    "/v1/me/route-services": {
+      "post": {
+        "operationId": "createRouteServiceContribution",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RouteServiceCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RouteServiceResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Route Service",
+        "tags": [
+          "route-services"
+        ]
+      }
+    },
+    "/v1/me/route-services/{service_id}/observations": {
+      "post": {
+        "operationId": "createRouteServiceObservation",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "service_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Service Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Idempotency-Key",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "minLength": 1,
+              "title": "X-Idempotency-Key",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RouteServiceObservationCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "title": "Response Createrouteserviceobservation",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Observation",
+        "tags": [
+          "route-services"
+        ]
+      }
+    },
     "/v1/me/vehicles": {
       "get": {
         "operationId": "listMyVehicles",
@@ -6542,6 +7497,171 @@
         "summary": "List Listing Reviews",
         "tags": [
           "reviews"
+        ]
+      }
+    },
+    "/v1/search/services/nearby": {
+      "get": {
+        "operationId": "searchRouteServicesNearby",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "lat",
+            "required": true,
+            "schema": {
+              "maximum": 90,
+              "minimum": -90,
+              "title": "Lat",
+              "type": "number"
+            }
+          },
+          {
+            "in": "query",
+            "name": "lon",
+            "required": true,
+            "schema": {
+              "maximum": 180,
+              "minimum": -180,
+              "title": "Lon",
+              "type": "number"
+            }
+          },
+          {
+            "in": "query",
+            "name": "radius_km",
+            "required": false,
+            "schema": {
+              "default": 25.0,
+              "exclusiveMinimum": 0,
+              "maximum": 100.0,
+              "title": "Radius Km",
+              "type": "number"
+            }
+          },
+          {
+            "in": "query",
+            "name": "category",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/RouteServiceCategory"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Category"
+            }
+          },
+          {
+            "in": "query",
+            "name": "fresh_only",
+            "required": false,
+            "schema": {
+              "default": true,
+              "title": "Fresh Only",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 512,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RouteServiceSearchPage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Search Route Services Nearby",
+        "tags": [
+          "route-services-search"
+        ]
+      }
+    },
+    "/v1/search/services/{service_id}": {
+      "get": {
+        "operationId": "getRouteService",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "service_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Service Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RouteServiceResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Route Service",
+        "tags": [
+          "route-services-search"
         ]
       }
     }

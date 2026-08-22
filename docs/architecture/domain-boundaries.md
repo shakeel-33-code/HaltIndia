@@ -1,6 +1,6 @@
 # Domain boundaries
 
-Identity/profiles/vehicles were implemented in Milestone 2, properties/listings in Milestone 3, geo/search/compatibility in Milestone 4, inventory/availability/temporary holds in Milestone 5, shared allocations/bookings in Milestone 6, pricing/payments/refunds in Milestone 7, booking-backed reviews/messaging/notifications in Milestone 8, and production identity/media/trust/platform hardening in Milestone 9.
+Identity/profiles/vehicles were implemented in Milestone 2, properties/listings in Milestone 3, geo/search/compatibility in Milestone 4, inventory/availability/temporary holds in Milestone 5, shared allocations/bookings in Milestone 6, pricing/payments/refunds in Milestone 7, booking-backed reviews/messaging/notifications in Milestone 8, production identity/media/trust/platform hardening in Milestone 9, and typed traveller utilities/road-service freshness in Milestone 10.
 
 | Domain | Owns | Must not own |
 | --- | --- | --- |
@@ -13,7 +13,8 @@ Identity/profiles/vehicles were implemented in Milestone 2, properties/listings 
 | media | private upload quarantine, decode/sanitize/re-encode pipeline, ready media metadata and durable processing intent | listing verification policy, allocation/payment state |
 | inventory | reservable units, recurring availability, exceptions, temporary holds and allocation conflict invariants | listing content, payment settlement, raw identity documents |
 | geo | spatial-query semantics over NomadGrid-owned PostGIS data | listing lifecycle, final compliance decision |
-| search | public discovery orchestration, current-verification eligibility filtering and deterministic ordering | booking transaction state, authoritative supply ownership |
+| search | public discovery orchestration, current-verification/freshness eligibility filtering and deterministic ordering | booking transaction state, authoritative supply ownership |
+| route services | typed water/sanitation/mechanic/fuel/emergency POIs, public service-point geodata, provenance, operational/seasonal state, deterministic freshness/confidence and moderated observations | parking allocation truth, arbitrary generic-resource JSON, contributor reputation weighting |
 | bookings | durable hold conversion, reservation lifecycle and allocation relationship | raw card/provider credentials, notification delivery truth |
 | pricing | current listing rates and immutable booking price snapshots | provider settlement, arbitrary client-supplied payable amounts |
 | payments | provider orders, normalized transactions, immutable ledger, refunds and reconciliation | listing content, allocation ownership |
@@ -38,7 +39,7 @@ Managed OIDC IdP
       +-- vehicles -------------------------------+
       +-- properties -- PostGIS + timezone        |
               |                                   |
-              +-- parking listings ---------------+---- search / compatibility
+              +-- parking listings ---------------+---- parking search / compatibility
                       |
                       +-- verification revisions
                       +-- private media quarantine
@@ -57,6 +58,12 @@ Managed OIDC IdP
                                               +-- booking conversations
                                               +-- transaction reviews
 
+ contributor -> route services -> moderator review -> public PostGIS service search
+                       |
+                       +-- typed detail tables
+                       +-- provenance / freshness / confidence
+                       +-- moderated observations
+
 Domain transactions -- PostgreSQL outbox --> in-app notifications
                                       |
                                       +-- Celery/Valkey delivery coordination
@@ -66,7 +73,11 @@ API edge -- platform rate limiting --> Valkey (ephemeral)
        +-- optional privacy-filtered OpenTelemetry/OTLP
 ```
 
-Properties own canonical physical location and local timezone. Listings own parking-specific description and hard constraints. Trust owns approval freshness semantics. Media owns object-processing infrastructure but may call the trust invalidation boundary when a ready/deleted media mutation materially changes a listing. Inventory owns reservable capacity and time-allocation truth. Search may read published supply only when the listing's current verification revision is approved; it cannot mutate listing or inventory state. Compatibility reads an authenticated traveller's owned vehicle dimensions and public parking constraints and remains deterministic.
+Properties own canonical physical location and local timezone. Listings own parking-specific description and hard constraints. Trust owns parking approval freshness semantics. Media owns object-processing infrastructure but may call the trust invalidation boundary when a ready/deleted media mutation materially changes a listing. Inventory owns reservable capacity and time-allocation truth. Parking search may read published supply only when the listing's current verification revision is approved; it cannot mutate listing or inventory state. Compatibility reads an authenticated traveller's owned vehicle dimensions and public parking constraints and remains deterministic.
+
+Route services are separate from parking listings because their typed fields, verification cadence and public-location semantics differ. Route-service moderation, operating state, seasonality, freshness and confidence remain independent. A contributor submission or observation is evidence, not authoritative public truth; only moderator/admin acceptance may advance the authoritative projection. Freshness is derived from PostgreSQL timestamps at read time, so correctness does not depend on Celery or Valkey.
+
+Unlike private host-property parking coordinates before booking, approved route-service POIs intentionally expose their service-point coordinates. Reporter/contributor identities, moderation metadata and idempotency keys stay internal. Future private/residential resource types must define their own public projection instead of inheriting the route-service rule.
 
 `inventory_allocations` remains the single PostgreSQL-authoritative occupancy layer for holds and bookings. Payment confirmation preserves the existing allocation. Reviews and messaging read booking relationships but do not own reservation or financial lifecycle.
 
@@ -74,7 +85,7 @@ Messaging participants are derived from the booking traveller and property owner
 
 Production authentication is provider-neutral OIDC/JWKS. NomadGrid verifies identity assertions but retains application authorization locally. Email verification is provider assertion state and is never an account-linking key.
 
-Platform rate limiting and telemetry are cross-cutting infrastructure. They may observe or throttle requests but cannot become authoritative state for bookings, money, verification, messages or media-processing intent.
+Platform rate limiting and telemetry are cross-cutting infrastructure. They may observe or throttle requests but cannot become authoritative state for bookings, money, verification, messages, media-processing intent or route-service freshness.
 
 ## Dependency rules
 
@@ -82,9 +93,12 @@ Platform rate limiting and telemetry are cross-cutting infrastructure. They may 
 - Cross-domain behavior is expressed through explicit application services, public interfaces, or durable domain/outbox events.
 - Infrastructure adapters depend inward on ports/interfaces; domain code does not depend on provider SDK classes.
 - Authentication and authorization remain distinct: the managed provider establishes identity; NomadGrid evaluates roles, ownership, verification and policy.
-- Trust approval is revision-specific. A listing cannot be considered publicly approved merely because a historical review case was once approved.
+- Trust approval is revision-specific. A parking listing cannot be considered publicly approved merely because a historical review case was once approved.
 - Media infrastructure owns bytes and processing state; it must not decide listing moderation outcomes beyond invoking the explicit verification-invalidation boundary for material media changes.
 - Search/compatibility may read property locations, parking constraints, vehicle dimensions and current verification freshness; they do not own supply or inventory lifecycle.
+- Route-service search may read only reviewed route-service state. It must label stale results explicitly and must not reinterpret an expired verification as fresh.
+- Route-service observations are append-oriented evidence. Raw community submissions do not directly mutate public service state.
+- New third-party POI/data ingestion must pass a separate licensing, attribution, provenance and provider-boundary review before entering the authoritative route-service store.
 - Inventory may validate listing/publication ownership and property timezone through explicit queries/interfaces but owns its own units, schedules, exceptions and allocation truth.
 - Booking/payment implementations must not replace PostgreSQL allocation integrity with application-only or cache-only locking.
 - Reviews may be created only from eligible booking relationships; public review projection must not expose private identity fields.
