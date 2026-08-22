@@ -118,7 +118,7 @@ def rendered_path(path: str, parameters: list[dict[str, Any]]) -> str:
         rendered = rendered.replace(
             "{" + raw_name + "}", f"${{encodeURIComponent(String({arg}))}}"
         )
-    if "{" in rendered or "}" in rendered:
+    if re.search(r"\{[A-Za-z_][A-Za-z0-9_]*\}", rendered):
         raise ValueError(f"Unresolved OpenAPI path parameter: {path}")
     return f"`{rendered}`" if parameters else json.dumps(path)
 
