@@ -25,26 +25,32 @@ jobs:
   generated-contract:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.head_ref || github.ref_name }}
       - uses: actions/setup-python@v5
         with: {python-version: "3.13"}
       - uses: actions/setup-node@v4
         with: {node-version: "22.23.2"}
-      - name: Verify backend lock and generated OpenAPI client
+      - name: Generate backend lock and OpenAPI client
         run: |
           pip install uv
           cd backend
           uv sync --frozen
           uv run python ../scripts/generate_api_client.py
-      - name: Publish generated contract for milestone synchronization
-        uses: actions/upload-artifact@v4
-        with:
-          name: milestone-2-api-contract
-          path: |
-            packages/api-client/openapi.json
-            packages/api-client/src/generated/client.ts
-          retention-days: 1
+      - name: Synchronize generated contract on milestone branch
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        run: |
+          if ! git diff --quiet -- packages/api-client/openapi.json packages/api-client/src/generated/client.ts; then
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git add packages/api-client/openapi.json packages/api-client/src/generated/client.ts
+            git commit -m 'build: synchronize milestone 2 API contract'
+            git push origin HEAD:${{ github.head_ref }}
+          fi
       - name: Verify pnpm lock
         run: |
           corepack enable
