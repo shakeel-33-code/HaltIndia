@@ -119,7 +119,9 @@ async def _owned_listing(session: SessionDep, user_id: UUID, listing_id: UUID) -
         raise ApiError(status_code=404, code="LISTING_NOT_FOUND", message="Listing not found.")
 
 
-async def _owned_inventory(session: SessionDep, user_id: UUID, inventory_id: UUID) -> dict[str, object]:
+async def _owned_inventory(
+    session: SessionDep, user_id: UUID, inventory_id: UUID
+) -> dict[str, object]:
     result = await session.execute(
         text(
             "SELECT i.id, i.listing_id, i.label, i.status, p.timezone "
@@ -172,9 +174,7 @@ async def _load_availability_inputs(
         ),
         {"inventory_id": inventory_id},
     )
-    exceptions = [
-        AvailabilityException(**dict(row)) for row in exceptions_result.mappings().all()
-    ]
+    exceptions = [AvailabilityException(**dict(row)) for row in exceptions_result.mappings().all()]
     return rules, exceptions
 
 

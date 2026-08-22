@@ -66,7 +66,9 @@ def _published_listing(client: TestClient, host_headers: dict[str, str]) -> str:
     )
     assert listing.status_code == 201
     listing_id = listing.json()["id"]
-    assert client.post(f"/v1/me/listings/{listing_id}/submit", headers=host_headers).status_code == 200
+    assert (
+        client.post(f"/v1/me/listings/{listing_id}/submit", headers=host_headers).status_code == 200
+    )
     assert (
         client.post(
             f"/v1/admin/listings/{listing_id}/approve",
@@ -75,7 +77,10 @@ def _published_listing(client: TestClient, host_headers: dict[str, str]) -> str:
         ).status_code
         == 200
     )
-    assert client.post(f"/v1/me/listings/{listing_id}/publish", headers=host_headers).status_code == 200
+    assert (
+        client.post(f"/v1/me/listings/{listing_id}/publish", headers=host_headers).status_code
+        == 200
+    )
     return listing_id
 
 
@@ -89,7 +94,10 @@ def test_availability_hold_idempotency_release_and_ownership() -> None:
     with TestClient(app) as client:
         host = client.post("/v1/me/bootstrap", headers=host_headers)
         assert host.status_code == 200
-        assert client.post("/v1/me/roles", headers=host_headers, json={"role": "host"}).status_code == 200
+        assert (
+            client.post("/v1/me/roles", headers=host_headers, json={"role": "host"}).status_code
+            == 200
+        )
         listing_id = _published_listing(client, host_headers)
 
         inventory = client.post(
@@ -105,7 +113,11 @@ def test_availability_hold_idempotency_release_and_ownership() -> None:
         rules = client.put(
             f"/v1/me/inventory/{inventory_id}/availability",
             headers=host_headers,
-            json={"rules": [{"weekday": local_weekday, "start_local": "00:00:00", "end_local": "00:00:00"}]},
+            json={
+                "rules": [
+                    {"weekday": local_weekday, "start_local": "00:00:00", "end_local": "00:00:00"}
+                ]
+            },
         )
         assert rules.status_code == 204
 
@@ -149,8 +161,13 @@ def test_availability_hold_idempotency_release_and_ownership() -> None:
         assert conflict.status_code == 409
         assert conflict.json()["error"]["code"] == "INVENTORY_UNAVAILABLE"
 
-        assert client.delete(f"/v1/me/holds/{hold_id}", headers=other_traveller_headers).status_code == 404
-        assert client.delete(f"/v1/me/holds/{hold_id}", headers=traveller_headers).status_code == 204
+        assert (
+            client.delete(f"/v1/me/holds/{hold_id}", headers=other_traveller_headers).status_code
+            == 404
+        )
+        assert (
+            client.delete(f"/v1/me/holds/{hold_id}", headers=traveller_headers).status_code == 204
+        )
 
         second = client.post(
             "/v1/me/holds",
@@ -158,10 +175,20 @@ def test_availability_hold_idempotency_release_and_ownership() -> None:
             json=hold_payload,
         )
         assert second.status_code == 201
-        assert client.delete(f"/v1/me/holds/{second.json()['id']}", headers=other_traveller_headers).status_code == 204
+        assert (
+            client.delete(
+                f"/v1/me/holds/{second.json()['id']}", headers=other_traveller_headers
+            ).status_code
+            == 204
+        )
 
         assert client.post("/v1/me/bootstrap", headers=other_host_headers).status_code == 200
-        assert client.post("/v1/me/roles", headers=other_host_headers, json={"role": "host"}).status_code == 200
+        assert (
+            client.post(
+                "/v1/me/roles", headers=other_host_headers, json={"role": "host"}
+            ).status_code
+            == 200
+        )
         hidden = client.put(
             f"/v1/me/inventory/{inventory_id}/availability",
             headers=other_host_headers,
@@ -196,7 +223,10 @@ def test_database_exclusion_constraint_allows_exactly_one_overlapping_active_hol
     with TestClient(app) as client:
         host = client.post("/v1/me/bootstrap", headers=host_headers)
         assert host.status_code == 200
-        assert client.post("/v1/me/roles", headers=host_headers, json={"role": "host"}).status_code == 200
+        assert (
+            client.post("/v1/me/roles", headers=host_headers, json={"role": "host"}).status_code
+            == 200
+        )
         listing_id = _published_listing(client, host_headers)
         inventory = client.post(
             f"/v1/me/listings/{listing_id}/inventory",
