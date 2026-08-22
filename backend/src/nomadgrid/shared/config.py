@@ -45,6 +45,8 @@ class Settings(BaseSettings):
     razorpay_key_secret: str | None = Field(default=None, alias="RAZORPAY_KEY_SECRET")
     razorpay_webhook_secret: str | None = Field(default=None, alias="RAZORPAY_WEBHOOK_SECRET")
 
+    routing_provider: str = Field(default="fake", alias="ROUTING_PROVIDER")
+
     valkey_url: str = Field(default="redis://localhost:6379/0", alias="VALKEY_URL")
     trusted_proxy_cidrs: str = Field(default="", alias="TRUSTED_PROXY_CIDRS")
     rate_limit_enabled: bool = Field(default=True, alias="RATE_LIMIT_ENABLED")
