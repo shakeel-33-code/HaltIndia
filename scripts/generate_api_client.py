@@ -6,6 +6,7 @@ repository has one reproducible API contract without introducing another generat
 When the public API outgrows these supported shapes, replace this script with a reviewed,
 permissively licensed OpenAPI generator rather than silently emitting incorrect clients.
 """
+
 from __future__ import annotations
 
 import json
@@ -117,9 +118,7 @@ def rendered_path(path: str, parameters: list[dict[str, Any]]) -> str:
     for parameter in parameters:
         raw_name = str(parameter["name"])
         arg = argument_name(raw_name)
-        rendered = rendered.replace(
-            "{" + raw_name + "}", f"${{encodeURIComponent(String({arg}))}}"
-        )
+        rendered = rendered.replace("{" + raw_name + "}", f"${{encodeURIComponent(String({arg}))}}")
     if re.search(r"\{[A-Za-z_][A-Za-z0-9_]*\}", rendered):
         raise ValueError(f"Unresolved OpenAPI path parameter: {path}")
     return f"`{rendered}`" if parameters else json.dumps(path)
@@ -134,7 +133,9 @@ def _parameter_argument(parameter: dict[str, Any], verb: str, path: str) -> str:
     return f"{name}{optional}: {ts_type(schema)}"
 
 
-def render_method(path: str, path_item: dict[str, Any], verb: str, operation: dict[str, Any]) -> str:
+def render_method(
+    path: str, path_item: dict[str, Any], verb: str, operation: dict[str, Any]
+) -> str:
     operation_id = operation.get("operationId")
     if not operation_id:
         raise ValueError(f"Operation missing operationId: {verb.upper()} {path}")

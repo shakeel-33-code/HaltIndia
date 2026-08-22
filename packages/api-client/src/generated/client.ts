@@ -4,6 +4,22 @@ export type ActivateRoleRequest = {
   role: UserRole;
 };
 
+export type CompatibilityReasonResponse = {
+  constraint: string;
+  outcome: ConstraintOutcome;
+  vehicle_value: number | null;
+  listing_limit: number | null;
+};
+
+export type CompatibilityResponse = {
+  status: CompatibilityStatus;
+  reasons: Array<CompatibilityReasonResponse>;
+};
+
+export type CompatibilityStatus = "compatible" | "incompatible" | "unknown";
+
+export type ConstraintOutcome = "exceeded" | "unknown_vehicle" | "unknown_listing";
+
 export type ListingState = "draft" | "submitted" | "under_review" | "approved" | "rejected" | "published" | "paused" | "archived";
 
 export type LivenessResponse = {
@@ -94,6 +110,52 @@ export type ParkingListingUpdate = {
   ev_charging?: boolean | null;
   access_24h?: boolean | null;
   access_instructions?: string | null;
+};
+
+export type ParkingSearchDetail = {
+  listing_id: string;
+  title: string;
+  parking_type: string;
+  city: string;
+  region: string;
+  country_code: string;
+  latitude: number;
+  longitude: number;
+  distance_m?: number | null;
+  covered: boolean;
+  paved: boolean;
+  lighting: boolean;
+  cctv: boolean;
+  ev_charging: boolean;
+  access_24h: boolean;
+  max_height_cm: number | null;
+  max_width_cm: number | null;
+  max_length_cm: number | null;
+  max_weight_kg: number | null;
+  gate_width_cm: number | null;
+};
+
+export type ParkingSearchItem = {
+  listing_id: string;
+  title: string;
+  parking_type: string;
+  city: string;
+  region: string;
+  country_code: string;
+  latitude: number;
+  longitude: number;
+  distance_m?: number | null;
+  covered: boolean;
+  paved: boolean;
+  lighting: boolean;
+  cctv: boolean;
+  ev_charging: boolean;
+  access_24h: boolean;
+};
+
+export type ParkingSearchPage = {
+  items: Array<ParkingSearchItem>;
+  next_cursor: string | null;
 };
 
 export type ParkingType = "driveway" | "garage" | "covered" | "open_lot" | "other";
@@ -366,8 +428,43 @@ export class NomadGridApiClient {
     return this.request<void>("DELETE", `/v1/me/vehicles/${encodeURIComponent(String(vehicleId))}`, undefined, options);
   }
 
+  checkMyVehicleParkingCompatibility(vehicleId: string, listingId: string, options: ApiRequestOptions = {}): Promise<CompatibilityResponse> {
+    return this.request<CompatibilityResponse>("GET", `/v1/me/vehicles/${encodeURIComponent(String(vehicleId))}/compatibility/${encodeURIComponent(String(listingId))}`, undefined, options);
+  }
+
   getMeta(options: ApiRequestOptions = {}): Promise<MetaResponse> {
     return this.request<MetaResponse>("GET", "/v1/meta", undefined, options);
+  }
+
+  searchParkingBounds(south: number, west: number, north: number, east: number, limit?: number, cursor?: string | null, options: ApiRequestOptions = {}): Promise<ParkingSearchPage> {
+    const path = "/v1/search/parking/bounds";
+    const query = new URLSearchParams();
+    query.set("south", String(south));
+    query.set("west", String(west));
+    query.set("north", String(north));
+    query.set("east", String(east));
+    if (limit !== undefined && limit !== null) query.set("limit", String(limit));
+    if (cursor !== undefined && cursor !== null) query.set("cursor", String(cursor));
+    const suffix = query.toString();
+    const requestPath = suffix ? `${path}?${suffix}` : path;
+    return this.request<ParkingSearchPage>("GET", requestPath, undefined, options);
+  }
+
+  searchParkingNearby(lat: number, lon: number, radiusKm?: number, limit?: number, cursor?: string | null, options: ApiRequestOptions = {}): Promise<ParkingSearchPage> {
+    const path = "/v1/search/parking/nearby";
+    const query = new URLSearchParams();
+    query.set("lat", String(lat));
+    query.set("lon", String(lon));
+    if (radiusKm !== undefined && radiusKm !== null) query.set("radius_km", String(radiusKm));
+    if (limit !== undefined && limit !== null) query.set("limit", String(limit));
+    if (cursor !== undefined && cursor !== null) query.set("cursor", String(cursor));
+    const suffix = query.toString();
+    const requestPath = suffix ? `${path}?${suffix}` : path;
+    return this.request<ParkingSearchPage>("GET", requestPath, undefined, options);
+  }
+
+  getPublicParkingListing(listingId: string, options: ApiRequestOptions = {}): Promise<ParkingSearchDetail> {
+    return this.request<ParkingSearchDetail>("GET", `/v1/search/parking/${encodeURIComponent(String(listingId))}`, undefined, options);
   }
 
 }

@@ -93,9 +93,10 @@ def test_nearby_bounds_cursor_privacy_and_vehicle_compatibility() -> None:
     with TestClient(app) as client:
         host = client.post("/v1/me/bootstrap", headers=host_headers)
         assert host.status_code == 200
-        assert client.post(
-            "/v1/me/roles", headers=host_headers, json={"role": "host"}
-        ).status_code == 200
+        assert (
+            client.post("/v1/me/roles", headers=host_headers, json={"role": "host"}).status_code
+            == 200
+        )
 
         admin = client.post("/v1/me/bootstrap", headers=admin_headers)
         assert admin.status_code == 200

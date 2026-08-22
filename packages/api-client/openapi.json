@@ -13,6 +13,85 @@
         "title": "ActivateRoleRequest",
         "type": "object"
       },
+      "CompatibilityReasonResponse": {
+        "properties": {
+          "constraint": {
+            "title": "Constraint",
+            "type": "string"
+          },
+          "listing_limit": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Listing Limit"
+          },
+          "outcome": {
+            "$ref": "#/components/schemas/ConstraintOutcome"
+          },
+          "vehicle_value": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vehicle Value"
+          }
+        },
+        "required": [
+          "constraint",
+          "outcome",
+          "vehicle_value",
+          "listing_limit"
+        ],
+        "title": "CompatibilityReasonResponse",
+        "type": "object"
+      },
+      "CompatibilityResponse": {
+        "properties": {
+          "reasons": {
+            "items": {
+              "$ref": "#/components/schemas/CompatibilityReasonResponse"
+            },
+            "title": "Reasons",
+            "type": "array"
+          },
+          "status": {
+            "$ref": "#/components/schemas/CompatibilityStatus"
+          }
+        },
+        "required": [
+          "status",
+          "reasons"
+        ],
+        "title": "CompatibilityResponse",
+        "type": "object"
+      },
+      "CompatibilityStatus": {
+        "enum": [
+          "compatible",
+          "incompatible",
+          "unknown"
+        ],
+        "title": "CompatibilityStatus",
+        "type": "string"
+      },
+      "ConstraintOutcome": {
+        "enum": [
+          "exceeded",
+          "unknown_vehicle",
+          "unknown_listing"
+        ],
+        "title": "ConstraintOutcome",
+        "type": "string"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -650,6 +729,274 @@
           }
         },
         "title": "ParkingListingUpdate",
+        "type": "object"
+      },
+      "ParkingSearchDetail": {
+        "properties": {
+          "access_24h": {
+            "title": "Access 24H",
+            "type": "boolean"
+          },
+          "cctv": {
+            "title": "Cctv",
+            "type": "boolean"
+          },
+          "city": {
+            "title": "City",
+            "type": "string"
+          },
+          "country_code": {
+            "title": "Country Code",
+            "type": "string"
+          },
+          "covered": {
+            "title": "Covered",
+            "type": "boolean"
+          },
+          "distance_m": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Distance M"
+          },
+          "ev_charging": {
+            "title": "Ev Charging",
+            "type": "boolean"
+          },
+          "gate_width_cm": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gate Width Cm"
+          },
+          "latitude": {
+            "title": "Latitude",
+            "type": "number"
+          },
+          "lighting": {
+            "title": "Lighting",
+            "type": "boolean"
+          },
+          "listing_id": {
+            "format": "uuid",
+            "title": "Listing Id",
+            "type": "string"
+          },
+          "longitude": {
+            "title": "Longitude",
+            "type": "number"
+          },
+          "max_height_cm": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Height Cm"
+          },
+          "max_length_cm": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Length Cm"
+          },
+          "max_weight_kg": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Weight Kg"
+          },
+          "max_width_cm": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Width Cm"
+          },
+          "parking_type": {
+            "title": "Parking Type",
+            "type": "string"
+          },
+          "paved": {
+            "title": "Paved",
+            "type": "boolean"
+          },
+          "region": {
+            "title": "Region",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "listing_id",
+          "title",
+          "parking_type",
+          "city",
+          "region",
+          "country_code",
+          "latitude",
+          "longitude",
+          "covered",
+          "paved",
+          "lighting",
+          "cctv",
+          "ev_charging",
+          "access_24h",
+          "max_height_cm",
+          "max_width_cm",
+          "max_length_cm",
+          "max_weight_kg",
+          "gate_width_cm"
+        ],
+        "title": "ParkingSearchDetail",
+        "type": "object"
+      },
+      "ParkingSearchItem": {
+        "properties": {
+          "access_24h": {
+            "title": "Access 24H",
+            "type": "boolean"
+          },
+          "cctv": {
+            "title": "Cctv",
+            "type": "boolean"
+          },
+          "city": {
+            "title": "City",
+            "type": "string"
+          },
+          "country_code": {
+            "title": "Country Code",
+            "type": "string"
+          },
+          "covered": {
+            "title": "Covered",
+            "type": "boolean"
+          },
+          "distance_m": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Distance M"
+          },
+          "ev_charging": {
+            "title": "Ev Charging",
+            "type": "boolean"
+          },
+          "latitude": {
+            "title": "Latitude",
+            "type": "number"
+          },
+          "lighting": {
+            "title": "Lighting",
+            "type": "boolean"
+          },
+          "listing_id": {
+            "format": "uuid",
+            "title": "Listing Id",
+            "type": "string"
+          },
+          "longitude": {
+            "title": "Longitude",
+            "type": "number"
+          },
+          "parking_type": {
+            "title": "Parking Type",
+            "type": "string"
+          },
+          "paved": {
+            "title": "Paved",
+            "type": "boolean"
+          },
+          "region": {
+            "title": "Region",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "listing_id",
+          "title",
+          "parking_type",
+          "city",
+          "region",
+          "country_code",
+          "latitude",
+          "longitude",
+          "covered",
+          "paved",
+          "lighting",
+          "cctv",
+          "ev_charging",
+          "access_24h"
+        ],
+        "title": "ParkingSearchItem",
+        "type": "object"
+      },
+      "ParkingSearchPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ParkingSearchItem"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "title": "ParkingSearchPage",
         "type": "object"
       },
       "ParkingType": {
@@ -1604,7 +1951,7 @@
   "info": {
     "description": "Production-oriented API foundation for NomadGrid.",
     "title": "NomadGrid API",
-    "version": "0.3.0"
+    "version": "0.4.0"
   },
   "openapi": "3.1.0",
   "paths": {
@@ -2628,6 +2975,59 @@
         ]
       }
     },
+    "/v1/me/vehicles/{vehicle_id}/compatibility/{listing_id}": {
+      "get": {
+        "operationId": "checkMyVehicleParkingCompatibility",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "vehicle_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Vehicle Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "listing_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Listing Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompatibilityResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Check Vehicle Compatibility",
+        "tags": [
+          "vehicle-compatibility"
+        ]
+      }
+    },
     "/v1/meta": {
       "get": {
         "operationId": "getMeta",
@@ -2646,6 +3046,251 @@
         "summary": "Meta",
         "tags": [
           "meta"
+        ]
+      }
+    },
+    "/v1/search/parking/bounds": {
+      "get": {
+        "operationId": "searchParkingBounds",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "south",
+            "required": true,
+            "schema": {
+              "maximum": 90,
+              "minimum": -90,
+              "title": "South",
+              "type": "number"
+            }
+          },
+          {
+            "in": "query",
+            "name": "west",
+            "required": true,
+            "schema": {
+              "maximum": 180,
+              "minimum": -180,
+              "title": "West",
+              "type": "number"
+            }
+          },
+          {
+            "in": "query",
+            "name": "north",
+            "required": true,
+            "schema": {
+              "maximum": 90,
+              "minimum": -90,
+              "title": "North",
+              "type": "number"
+            }
+          },
+          {
+            "in": "query",
+            "name": "east",
+            "required": true,
+            "schema": {
+              "maximum": 180,
+              "minimum": -180,
+              "title": "East",
+              "type": "number"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 512,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ParkingSearchPage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Search Bounds",
+        "tags": [
+          "parking-search"
+        ]
+      }
+    },
+    "/v1/search/parking/nearby": {
+      "get": {
+        "operationId": "searchParkingNearby",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "lat",
+            "required": true,
+            "schema": {
+              "maximum": 90,
+              "minimum": -90,
+              "title": "Lat",
+              "type": "number"
+            }
+          },
+          {
+            "in": "query",
+            "name": "lon",
+            "required": true,
+            "schema": {
+              "maximum": 180,
+              "minimum": -180,
+              "title": "Lon",
+              "type": "number"
+            }
+          },
+          {
+            "in": "query",
+            "name": "radius_km",
+            "required": false,
+            "schema": {
+              "default": 25.0,
+              "exclusiveMinimum": 0,
+              "maximum": 100.0,
+              "title": "Radius Km",
+              "type": "number"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 512,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ParkingSearchPage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Search Nearby",
+        "tags": [
+          "parking-search"
+        ]
+      }
+    },
+    "/v1/search/parking/{listing_id}": {
+      "get": {
+        "operationId": "getPublicParkingListing",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "listing_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Listing Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ParkingSearchDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Public Listing",
+        "tags": [
+          "parking-search"
         ]
       }
     }

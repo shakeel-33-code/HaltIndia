@@ -33,7 +33,9 @@ def test_exceeded_constraint_is_incompatible_even_when_other_data_is_unknown() -
         ),
     )
     assert result.status is CompatibilityStatus.INCOMPATIBLE
-    assert any(reason.constraint == "height" and reason.outcome == "exceeded" for reason in result.reasons)
+    assert any(
+        reason.constraint == "height" and reason.outcome == "exceeded" for reason in result.reasons
+    )
 
 
 def test_missing_listing_limit_is_unknown_not_unlimited() -> None:
