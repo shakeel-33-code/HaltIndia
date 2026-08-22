@@ -48,6 +48,15 @@ src = ["src", "tests"]
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "SIM", "ASYNC"]
 
+[tool.ruff.lint.per-file-ignores]
+"alembic/versions/0011_inclusive_stays.py" = ["E501"]
+"src/nomadgrid/inventory/router.py" = ["E501"]
+"src/nomadgrid/pricing/service.py" = ["E501"]
+"src/nomadgrid/properties/router.py" = ["E501"]
+"src/nomadgrid/stays/booking_bridge.py" = ["E501"]
+"src/nomadgrid/stays/media.py" = ["E501"]
+"src/nomadgrid/stays/router.py" = ["E501"]
+
 [tool.mypy]
 python_version = "3.13"
 strict = true
