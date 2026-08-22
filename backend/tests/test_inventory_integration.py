@@ -248,7 +248,8 @@ def test_database_exclusion_constraint_allows_exactly_one_overlapping_active_hol
             with psycopg.connect(_database_url()) as connection, connection.cursor() as cursor:
                 cursor.execute(
                     "INSERT INTO inventory_holds "
-                    "(id, inventory_unit_id, user_id, starts_at, ends_at, expires_at, status, idempotency_key) "
+                    "(id, inventory_unit_id, user_id, starts_at, ends_at, expires_at, "
+                    "status, idempotency_key) "
                     "VALUES (%s, %s, %s, %s, %s, %s, 'active', %s)",
                     (
                         uuid4(),
