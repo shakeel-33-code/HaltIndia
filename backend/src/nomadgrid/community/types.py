@@ -4,7 +4,7 @@ from datetime import datetime
 from enum import StrEnum
 from uuid import UUID
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field
 
 
 class CommunityScopeType(StrEnum):
@@ -57,11 +57,6 @@ class CommunityCreate(BaseModel):
     longitude: float | None = Field(default=None, ge=-180, le=180)
     radius_km: float | None = Field(default=None, ge=0.1, le=250)
 
-    @field_validator("radius_km")
-    @classmethod
-    def radius_requires_location(cls, value: float | None, info: object) -> float | None:
-        return value
-
 
 class CommunityResponse(BaseModel):
     id: UUID
@@ -92,6 +87,10 @@ class CommunityThreadResponse(BaseModel):
     title: str
     body: str
     created_at: datetime
+
+
+class CommunityMemberCreate(BaseModel):
+    role: str = Field(default="member", pattern=r"^(moderator|member)$")
 
 
 class CommunityMembershipUpdate(BaseModel):
