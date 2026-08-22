@@ -18,6 +18,21 @@ uv run alembic upgrade head
 - `0007` enforces at most one captured payment transaction per payment order and makes booking-price snapshots database-immutable.
 - `0008` adds booking-backed reviews, booking conversations/messages/read receipts, transactional outbox events, in-app notifications and notification delivery/retry state.
 - `0009` adds verified-email state, listing verification/approved revisions, revision-specific verification cases, secure media quarantine/sanitized metadata, durable media-processing jobs and the database verification-invalidation function.
+- `0010` adds typed route-service POIs for water, sanitation, mechanic, fuel and emergency resources, PostGIS location search, independent moderation/operational/seasonal state, provenance and freshness/confidence fields, category-specific detail tables and append-only moderated service observations.
+
+## Milestone 10 rollback proof
+
+CI proves M10 can return to the stable M9 head and be recreated:
+
+```bash
+cd backend
+uv run alembic downgrade 0009
+uv run alembic upgrade head
+```
+
+The `0010` downgrade removes route-service observations, typed detail tables and the route-service core table. It does not modify M0–M9 identity, booking, payment, communication, verification or media state.
+
+This is a development/test rollback proof. Once real traveller-contributed service/provenance history exists, downgrading `0010` destroys that information. Disable the M10 APIs, preserve/export the route-service data, and prefer a forward-fix migration or controlled restore in production.
 
 ## Milestone 9 rollback proof
 
