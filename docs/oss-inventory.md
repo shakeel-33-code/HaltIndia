@@ -25,7 +25,11 @@ The entries below are dependencies or external runtimes, not copied third-party 
 | Docker PostGIS image | `postgis/postgis:18-3.6-alpine` | upstream image/project notices apply | local DB container | No |
 | GitHub Actions checkout/setup-python/setup-node | workflow action major tags | upstream licenses apply | CI bootstrap | No |
 
-## Engineering references — no copied code through Milestone 1
+## Milestone 2 reuse
+
+Milestone 2 introduces no new runtime dependency and copies no third-party source code. The authentication boundary, one-identity/multi-role model, profile APIs, vehicle APIs, audit writer and migration are NomadGrid implementation code built on the already-approved framework dependencies above. No identity-provider SDK is added because the concrete managed OIDC provider remains intentionally undecided.
+
+## Engineering references — no copied code through Milestone 2
 
 | Repository | Role | License / restriction note |
 | --- | --- | --- |
