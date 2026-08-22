@@ -8,6 +8,9 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
+from nomadgrid.community.router import admin_router as community_admin_router
+from nomadgrid.community.router import me_router as community_me_router
+from nomadgrid.community.router import public_router as community_public_router
 from nomadgrid.identity.auth import (
     Authenticator,
     DevelopmentHeaderAuthenticator,
@@ -159,7 +162,7 @@ def create_app(
 
     app = FastAPI(
         title="NomadGrid API",
-        version="0.11.0",
+        version="0.12.0",
         description="Production-oriented API foundation for NomadGrid.",
         lifespan=lifespan,
     )
@@ -218,6 +221,9 @@ def create_app(
     app.include_router(route_service_public_router)
     app.include_router(route_service_me_router)
     app.include_router(route_service_admin_router)
+    app.include_router(community_public_router)
+    app.include_router(community_me_router)
+    app.include_router(community_admin_router)
     app.include_router(stay_public_router)
     app.include_router(stay_host_router)
     app.include_router(stay_admin_router)
