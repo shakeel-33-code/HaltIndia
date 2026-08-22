@@ -22,41 +22,28 @@ jobs:
         with: {python-version: "3.13"}
       - run: python scripts/repo_check.py
 
-  generated-artifacts:
+  generated-contract:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
-    permissions:
-      contents: write
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event.pull_request.head.ref || github.ref_name }}
       - uses: actions/setup-python@v5
         with: {python-version: "3.13"}
       - uses: actions/setup-node@v4
         with: {node-version: "22.23.2"}
-      - name: Generate backend lock and OpenAPI client
+      - name: Verify backend lock and generated OpenAPI client
         run: |
           pip install uv
           cd backend
-          uv lock
-          uv sync
+          uv sync --frozen
           uv run python ../scripts/generate_api_client.py
-      - name: Generate pnpm lock
+      - name: Verify pnpm lock
         run: |
           corepack enable
           corepack prepare pnpm@11.9.0 --activate
-          pnpm install --lockfile-only
-      - name: Commit reproducibility artifacts when missing or stale
-        if: github.event_name == 'pull_request'
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add backend/uv.lock pnpm-lock.yaml packages/api-client/openapi.json packages/api-client/src/generated/client.ts
-          if ! git diff --cached --quiet; then
-            git commit -m "build: lock milestone 1 dependencies"
-            git push origin HEAD:${{ github.event.pull_request.head.ref }}
-          fi
+          pnpm install --frozen-lockfile
+      - name: Reject generated-artifact drift
+        run: git diff --exit-code -- backend/uv.lock pnpm-lock.yaml packages/api-client/openapi.json packages/api-client/src/generated/client.ts
 
   backend-quality:
     runs-on: ubuntu-latest
@@ -66,7 +53,7 @@ jobs:
       - uses: actions/setup-python@v5
         with: {python-version: "3.13"}
       - name: Install
-        run: pip install uv && cd backend && uv sync
+        run: pip install uv && cd backend && uv sync --frozen
       - name: Ruff format
         run: cd backend && uv run ruff format --check .
       - name: Ruff lint
@@ -86,7 +73,7 @@ jobs:
       - name: Start database
         run: docker compose up -d --wait postgres valkey
       - name: Install backend
-        run: pip install uv && cd backend && uv sync
+        run: pip install uv && cd backend && uv sync --frozen
       - name: Migrate empty database
         env:
           DATABASE_URL: postgresql+psycopg://nomadgrid:nomadgrid_local_only@localhost:5432/nomadgrid
@@ -114,7 +101,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: {node-version: "22.23.2"}
       - name: Install
-        run: corepack enable && corepack prepare pnpm@11.9.0 --activate && pnpm install
+        run: corepack enable && corepack prepare pnpm@11.9.0 --activate && pnpm install --frozen-lockfile
       - run: pnpm --filter @nomadgrid/web lint
       - run: pnpm --filter @nomadgrid/web typecheck
       - run: pnpm --filter @nomadgrid/web test

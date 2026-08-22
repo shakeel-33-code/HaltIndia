@@ -1,7 +1,7 @@
 SHELL := /bin/bash
 COMPOSE := docker compose
 
-.PHONY: doctor bootstrap infra-up infra-status infra-down backend-sync backend-check migrate api-client web-install web-check check ci
+.PHONY: doctor bootstrap infra-up infra-status infra-down backend-sync backend-check migrate api-client web-install web-check web-e2e check ci
 
 doctor:
 	python scripts/doctor.py
@@ -20,7 +20,7 @@ infra-down:
 	$(COMPOSE) down
 
 backend-sync:
-	cd backend && uv sync
+	cd backend && uv sync --frozen
 
 backend-check:
 	cd backend && uv run ruff format --check . && uv run ruff check . && uv run mypy src && uv run pytest
@@ -32,10 +32,13 @@ api-client:
 	cd backend && uv run python ../scripts/generate_api_client.py
 
 web-install:
-	corepack pnpm install
+	corepack pnpm install --frozen-lockfile
 
 web-check:
 	corepack pnpm lint && corepack pnpm typecheck && corepack pnpm test && corepack pnpm build
+
+web-e2e:
+	corepack pnpm --filter @nomadgrid/web e2e
 
 check:
 	python scripts/repo_check.py

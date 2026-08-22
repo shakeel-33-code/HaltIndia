@@ -2,8 +2,8 @@ FROM python:3.13.15-slim AS runtime
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 WORKDIR /app
 RUN pip install --no-cache-dir uv
-COPY backend/pyproject.toml backend/uv.lock* ./
-RUN if [ -f uv.lock ]; then uv sync --frozen --no-dev; else uv sync --no-dev; fi
+COPY backend/pyproject.toml backend/uv.lock ./
+RUN uv sync --frozen --no-dev
 COPY backend/src ./src
 COPY backend/alembic ./alembic
 COPY backend/alembic.ini ./alembic.ini
