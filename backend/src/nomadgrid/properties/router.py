@@ -134,7 +134,8 @@ async def create_property(
     await session.execute(
         text(
             "INSERT INTO properties (id, owner_user_id, name, property_type, address_line1, "
-            "address_line2, locality, city, region, postal_code, country_code, location, timezone, status) "
+            "address_line2, locality, city, region, postal_code, country_code, "
+            "location, timezone, status) "
             "VALUES (:id, :owner_user_id, :name, :property_type, :address_line1, :address_line2, "
             ":locality, :city, :region, :postal_code, :country_code, "
             "ST_SetSRID(ST_MakePoint(:longitude, :latitude), 4326)::geography, :timezone, 'active')"
