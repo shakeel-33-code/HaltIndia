@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from datetime import UTC, datetime, time, timedelta
 from enum import StrEnum
+from typing import Annotated
 from uuid import UUID, uuid4
 from zoneinfo import ZoneInfoNotFoundError
 
@@ -400,8 +401,8 @@ async def delete_exception(
 async def get_public_availability(
     listing_id: UUID,
     session: SessionDep,
-    starts_at: datetime = Query(),
-    ends_at: datetime = Query(),
+    starts_at: Annotated[datetime, Query()],
+    ends_at: Annotated[datetime, Query()],
 ) -> list[AvailabilityResponse]:
     if starts_at.tzinfo is None or ends_at.tzinfo is None:
         raise ApiError(
@@ -481,8 +482,9 @@ async def create_hold(
         await session.execute(
             text(
                 "INSERT INTO inventory_holds "
-                "(id, inventory_unit_id, user_id, starts_at, ends_at, expires_at, status, idempotency_key) "
-                "VALUES (:id, :inventory_id, :user_id, :starts_at, :ends_at, :expires_at, 'active', :key)"
+                "(id, inventory_unit_id, user_id, starts_at, ends_at, expires_at, "
+                "status, idempotency_key) VALUES (:id, :inventory_id, :user_id, "
+                ":starts_at, :ends_at, :expires_at, 'active', :key)"
             ),
             {
                 "id": hold_id,
