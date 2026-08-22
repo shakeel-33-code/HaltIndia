@@ -6,101 +6,13 @@ on:
     branches: [main]
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  milestone-sync:
-    if: github.event_name == 'pull_request' && github.actor != 'github-actions[bot]'
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: milestone/6-booking-engine
-      - uses: actions/setup-python@v5
-        with: {python-version: "3.13"}
-      - name: Synchronize booking-aware availability, formatting and generated client
-        run: |
-          python - <<'PY'
-          from pathlib import Path
-          p = Path('backend/src/nomadgrid/inventory/router.py')
-          s = p.read_text()
-          old = '''    await session.execute(
-        text(
-            "UPDATE inventory_holds SET status='expired' "
-            "WHERE inventory_unit_id=:inventory_id AND status='active' AND expires_at <= now()"
-        ),
-        {"inventory_id": inventory["id"]},
-    )
-    conflict = await session.execute(
-        text(
-            "SELECT 1 FROM inventory_holds "
-            "WHERE inventory_unit_id=:inventory_id AND status='active' AND expires_at > now() "
-            "AND occupied_period && tstzrange(:starts_at, :ends_at, '[)') LIMIT 1"
-        ),
-        {
-            "inventory_id": inventory["id"],
-            "starts_at": starts_at,
-            "ends_at": ends_at,
-        },
-    )
-'''
-          new = '''    await session.execute(
-        text(
-            "UPDATE inventory_holds SET status='expired' "
-            "WHERE inventory_unit_id=:inventory_id AND status='active' AND expires_at <= now()"
-        ),
-        {"inventory_id": inventory["id"]},
-    )
-    await session.execute(
-        text(
-            "UPDATE bookings SET status='expired', updated_at=now() "
-            "WHERE status='pending_payment' AND expires_at <= now()"
-        )
-    )
-    await session.execute(
-        text(
-            "UPDATE inventory_allocations a SET state='released' FROM bookings b "
-            "WHERE b.allocation_id=a.id AND b.status='expired' AND a.state='active'"
-        )
-    )
-    conflict = await session.execute(
-        text(
-            "SELECT 1 FROM inventory_allocations "
-            "WHERE inventory_unit_id=:inventory_id AND state='active' "
-            "AND occupied_period && tstzrange(:starts_at, :ends_at, '[)') LIMIT 1"
-        ),
-        {
-            "inventory_id": inventory["id"],
-            "starts_at": starts_at,
-            "ends_at": ends_at,
-        },
-    )
-'''
-          if old in s:
-              p.write_text(s.replace(old, new, 1))
-          elif 'SELECT 1 FROM inventory_allocations' not in s:
-              raise SystemExit('inventory availability block not found')
-          PY
-          pip install uv
-          cd backend
-          uv sync --frozen
-          uv run ruff format .
-          uv run ruff check --fix .
-          uv run python ../scripts/generate_api_client.py
-          cd ..
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add backend packages/api-client/openapi.json packages/api-client/src/generated/client.ts
-          if ! git diff --cached --quiet; then
-            git commit -m 'build: synchronize milestone 6 source and API contracts'
-            git push origin HEAD:milestone/6-booking-engine
-          fi
-
   repository-contract:
     runs-on: ubuntu-latest
     timeout-minutes: 10
