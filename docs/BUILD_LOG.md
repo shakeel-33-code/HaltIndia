@@ -198,3 +198,12 @@ Added revision-bound operator verification and typed travel programs with explic
 Introduced owner-scoped trips with provider-derived route snapshots, ordered waypoints, optional owned vehicles, route revision/expiry semantics and a replaceable routing-provider boundary. PostGIS route-corridor discovery composes existing parking, stay, route-service, safety-alert and travel-program truth without copying domain ownership. Parking results reuse deterministic vehicle compatibility, while route-service and safety projections retain freshness/confidence signals and all results expose explainable route-distance facts.
 
 Added moderated route-correction evidence for closures, private roads, clearance, width, surface, seasonal access and vehicle restrictions. Reports remain non-authoritative until moderator/admin review. Added revision-bound offline trip-pack snapshots containing route/corridor data and safe booking identifiers while excluding private-message bodies and payment credentials. The deterministic fake routing provider is non-production only; production remains fail-closed until a reviewed routing adapter is configured. Alembic `0015` carries the journey schema and CI proves `0015 -> 0014 -> 0015`.
+
+
+---
+
+## 2026-08-23 — Milestone 15 pilot web app and corridor launch readiness
+
+Converted the M0–M14 backend-heavy platform into a supervised corridor-pilot workflow. Added environment-driven pilot configuration that is disabled by default and fails closed in production unless a complete, valid corridor is configured. Added privacy-minimal constrained funnel events, authenticated concierge cases and moderator/admin stage-gate metrics without making pilot telemetry authoritative for marketplace, trust, routing, booking or payment state.
+
+Added traveller onboarding, measured vehicle setup, route-corridor journey discovery, anchor parking supply onboarding through the existing host/property/listing verification flow, and a concierge operations console. Development identity headers are explicit opt-in for local pilot testing only; production remains governed by OIDC, non-fake routing/payments and private object-storage gates. Alembic `0016` carries pilot telemetry/case tables and CI proves `0016 -> 0015 -> 0016` alongside the full M0–M15 regression suite. A real launch corridor remains a field/business decision rather than a code default.

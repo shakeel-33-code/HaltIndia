@@ -664,6 +664,93 @@ export type PaymentOrderResponse = {
 
 export type PaymentOrderStatus = "created" | "attempted" | "paid" | "closed";
 
+export type PilotBounds = {
+  min_latitude: number;
+  min_longitude: number;
+  max_latitude: number;
+  max_longitude: number;
+};
+
+export type PilotCaseCreate = {
+  case_type: PilotCaseType;
+  severity: PilotCaseSeverity;
+  summary: string;
+  resource_type?: string | null;
+  resource_id?: string | null;
+};
+
+export type PilotCaseResponse = {
+  id: string;
+  case_type: PilotCaseType;
+  severity: PilotCaseSeverity;
+  state: PilotCaseState;
+  summary: string;
+  resource_type: string | null;
+  resource_id: string | null;
+  resolution_note: string | null;
+  opened_by_user_id: string;
+  created_at: string;
+  updated_at: string;
+  resolved_at: string | null;
+};
+
+export type PilotCaseSeverity = "low" | "medium" | "high" | "critical";
+
+export type PilotCaseState = "open" | "in_review" | "resolved" | "dismissed";
+
+export type PilotCaseType = "search_gap" | "supply" | "booking" | "payment" | "support" | "trust" | "safety" | "routing" | "data_freshness" | "other";
+
+export type PilotCaseUpdate = {
+  state: PilotCaseState;
+  resolution_note?: string | null;
+};
+
+export type PilotConfigResponse = {
+  enabled: boolean;
+  configured: boolean;
+  corridor_code: string | null;
+  corridor_name: string | null;
+  bounds: PilotBounds | null;
+  support_mode: string;
+  stage: string;
+};
+
+export type PilotEventCreate = {
+  anonymous_session_id: string;
+  event_type: PilotEventType;
+  screen?: string | null;
+  resource_type?: string | null;
+  resource_id?: string | null;
+  outcome?: PilotOutcome | null;
+  latency_ms?: number | null;
+};
+
+export type PilotEventResponse = {
+  id: string;
+  accepted_at: string;
+};
+
+export type PilotEventType = "landing_view" | "onboarding_started" | "onboarding_completed" | "vehicle_completed" | "trip_created" | "corridor_search_completed" | "booking_started" | "booking_confirmed" | "booking_cancelled" | "support_opened" | "review_submitted";
+
+export type PilotMetricBucket = {
+  key: string;
+  count: number;
+};
+
+export type PilotMetricsResponse = {
+  window_days: number;
+  unique_sessions: number;
+  total_events: number;
+  event_counts: Array<PilotMetricBucket>;
+  corridor_searches: number;
+  corridor_zero_results: number;
+  search_success_rate: number | null;
+  open_cases: number;
+  critical_open_cases: number;
+};
+
+export type PilotOutcome = "success" | "results" | "zero_results" | "error" | "abandoned";
+
 export type PricingStatus = "active" | "inactive";
 
 export type ProfileResponse = {
@@ -1490,6 +1577,28 @@ export class NomadGridApiClient {
     return this.request<ReconciliationResponse>("GET", `/v1/admin/payments/reconciliation/${encodeURIComponent(String(bookingId))}`, undefined, options);
   }
 
+  listPilotCases(state?: PilotCaseState | null, options: ApiRequestOptions = {}): Promise<Array<PilotCaseResponse>> {
+    const path = "/v1/admin/pilot/cases";
+    const query = new URLSearchParams();
+    if (state !== undefined && state !== null) query.set("state", String(state));
+    const suffix = query.toString();
+    const requestPath = suffix ? `${path}?${suffix}` : path;
+    return this.request<Array<PilotCaseResponse>>("GET", requestPath, undefined, options);
+  }
+
+  updatePilotCase(caseId: string, body: PilotCaseUpdate, options: ApiRequestOptions = {}): Promise<PilotCaseResponse> {
+    return this.request<PilotCaseResponse>("PATCH", `/v1/admin/pilot/cases/${encodeURIComponent(String(caseId))}`, body, options);
+  }
+
+  getPilotMetrics(windowDays?: number, options: ApiRequestOptions = {}): Promise<PilotMetricsResponse> {
+    const path = "/v1/admin/pilot/metrics";
+    const query = new URLSearchParams();
+    if (windowDays !== undefined && windowDays !== null) query.set("window_days", String(windowDays));
+    const suffix = query.toString();
+    const requestPath = suffix ? `${path}?${suffix}` : path;
+    return this.request<PilotMetricsResponse>("GET", requestPath, undefined, options);
+  }
+
   listProgramIncidents(state?: string, limit?: number, options: ApiRequestOptions = {}): Promise<Array<IncidentResponse>> {
     const path = "/v1/admin/programs/incidents";
     const query = new URLSearchParams();
@@ -1932,6 +2041,10 @@ export class NomadGridApiClient {
     return this.request<PaymentOrderResponse>("POST", `/v1/me/payment-orders/${encodeURIComponent(String(paymentOrderId))}/verify-checkout`, body, options);
   }
 
+  createMyPilotCase(body: PilotCaseCreate, options: ApiRequestOptions = {}): Promise<PilotCaseResponse> {
+    return this.request<PilotCaseResponse>("POST", "/v1/me/pilot/cases", body, options);
+  }
+
   getMyProfile(options: ApiRequestOptions = {}): Promise<ProfileResponse> {
     return this.request<ProfileResponse>("GET", "/v1/me/profile", undefined, options);
   }
@@ -2145,6 +2258,14 @@ export class NomadGridApiClient {
 
   receivePaymentWebhook(providerName: string, options: ApiRequestOptions = {}): Promise<void> {
     return this.request<void>("POST", `/v1/payments/webhooks/${encodeURIComponent(String(providerName))}`, undefined, options);
+  }
+
+  getPilotConfig(options: ApiRequestOptions = {}): Promise<PilotConfigResponse> {
+    return this.request<PilotConfigResponse>("GET", "/v1/pilot/config", undefined, options);
+  }
+
+  recordPilotEvent(body: PilotEventCreate, options: ApiRequestOptions = {}): Promise<PilotEventResponse> {
+    return this.request<PilotEventResponse>("POST", "/v1/pilot/events", body, options);
   }
 
   listPublicTravelPrograms(lat?: number | null, lon?: number | null, radiusKm?: number | null, limit?: number, options: ApiRequestOptions = {}): Promise<Array<ProgramResponse>> {

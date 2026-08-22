@@ -47,6 +47,24 @@ class Settings(BaseSettings):
 
     routing_provider: str = Field(default="fake", alias="ROUTING_PROVIDER")
 
+    pilot_enabled: bool = Field(default=False, alias="PILOT_ENABLED")
+    pilot_corridor_code: str | None = Field(default=None, alias="PILOT_CORRIDOR_CODE")
+    pilot_corridor_name: str | None = Field(default=None, alias="PILOT_CORRIDOR_NAME")
+    pilot_min_latitude: float | None = Field(
+        default=None, alias="PILOT_MIN_LATITUDE", ge=-90, le=90
+    )
+    pilot_min_longitude: float | None = Field(
+        default=None, alias="PILOT_MIN_LONGITUDE", ge=-180, le=180
+    )
+    pilot_max_latitude: float | None = Field(
+        default=None, alias="PILOT_MAX_LATITUDE", ge=-90, le=90
+    )
+    pilot_max_longitude: float | None = Field(
+        default=None, alias="PILOT_MAX_LONGITUDE", ge=-180, le=180
+    )
+    pilot_support_mode: str = Field(default="concierge", alias="PILOT_SUPPORT_MODE")
+    pilot_stage: str = Field(default="prelaunch", alias="PILOT_STAGE")
+
     valkey_url: str = Field(default="redis://localhost:6379/0", alias="VALKEY_URL")
     trusted_proxy_cidrs: str = Field(default="", alias="TRUSTED_PROXY_CIDRS")
     rate_limit_enabled: bool = Field(default=True, alias="RATE_LIMIT_ENABLED")
