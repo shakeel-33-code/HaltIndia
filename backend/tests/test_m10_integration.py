@@ -26,7 +26,8 @@ def _database_url() -> str:
 def _grant_role(user_id: str, role: str) -> None:
     with psycopg.connect(_database_url()) as connection, connection.cursor() as cursor:
         cursor.execute(
-            "INSERT INTO user_roles (user_id,role) VALUES (%s,%s) ON CONFLICT DO NOTHING",
+            "INSERT INTO user_roles (user_id,role) "
+            "VALUES (%s,%s) ON CONFLICT DO NOTHING",
             (user_id, role),
         )
         connection.commit()
@@ -39,9 +40,18 @@ def test_route_service_moderation_freshness_and_observations() -> None:
     traveller = _headers("m10-traveller")
 
     with TestClient(app) as client:
-        contributor_user = client.post("/v1/me/bootstrap", headers=contributor).json()
-        moderator_user = client.post("/v1/me/bootstrap", headers=moderator).json()
-        assert client.post("/v1/me/bootstrap", headers=traveller).status_code == 200
+        contributor_user = client.post(
+            "/v1/me/bootstrap",
+            headers=contributor,
+        ).json()
+        moderator_user = client.post(
+            "/v1/me/bootstrap",
+            headers=moderator,
+        ).json()
+        assert client.post(
+            "/v1/me/bootstrap",
+            headers=traveller,
+        ).status_code == 200
         _grant_role(contributor_user["id"], "contributor")
         _grant_role(moderator_user["id"], "moderator")
 
@@ -95,7 +105,10 @@ def test_route_service_moderation_freshness_and_observations() -> None:
         assert hidden.status_code == 200
         assert hidden.json()["items"] == []
 
-        queue = client.get("/v1/admin/route-services/review-queue", headers=moderator)
+        queue = client.get(
+            "/v1/admin/route-services/review-queue",
+            headers=moderator,
+        )
         assert queue.status_code == 200
         assert any(item["id"] == service_id for item in queue.json())
 
@@ -110,16 +123,21 @@ def test_route_service_moderation_freshness_and_observations() -> None:
         assert approved.json()["confidence_level"] == "medium"
 
         visible = client.get(
-            "/v1/search/services/nearby?lat=18.5204&lon=73.8567&radius_km=2&category=water"
+            "/v1/search/services/nearby"
+            "?lat=18.5204&lon=73.8567&radius_km=2&category=water"
         )
         assert visible.status_code == 200
         assert [item["id"] for item in visible.json()["items"]] == [service_id]
         assert visible.json()["items"][0]["country_code"] == "IN"
         assert visible.json()["items"][0]["water"]["potable"] is True
+        assert "created_by_user_id" not in visible.json()["items"][0]
+        assert "reviewed_by_user_id" not in visible.json()["items"][0]
 
         with psycopg.connect(_database_url()) as connection, connection.cursor() as cursor:
             cursor.execute(
-                "UPDATE route_services SET freshness_expires_at=now()-interval '1 second' WHERE id=%s",
+                "UPDATE route_services "
+                "SET freshness_expires_at=now()-interval '1 second' "
+                "WHERE id=%s",
                 (service_id,),
             )
             connection.commit()
@@ -129,18 +147,38 @@ def test_route_service_moderation_freshness_and_observations() -> None:
         )
         assert fresh_only.json()["items"] == []
         stale_allowed = client.get(
-            "/v1/search/services/nearby?lat=18.5204&lon=73.8567&radius_km=2&fresh_only=false"
+            "/v1/search/services/nearby"
+            "?lat=18.5204&lon=73.8567&radius_km=2&fresh_only=false"
         )
         assert stale_allowed.status_code == 200
         assert stale_allowed.json()["items"][0]["freshness_state"] == "stale"
 
+        observation_headers = {
+            **contributor,
+            "X-Idempotency-Key": "m10-confirm-water-1",
+        }
         observation = client.post(
             f"/v1/me/route-services/{service_id}/observations",
-            headers={**contributor, "X-Idempotency-Key": "m10-confirm-water-1"},
-            json={"observation_type": "confirm_open", "note": "Confirmed today."},
+            headers=observation_headers,
+            json={
+                "observation_type": "confirm_open",
+                "note": "Confirmed today.",
+            },
         )
         assert observation.status_code == 201
         observation_id = observation.json()["id"]
+
+        repeated = client.post(
+            f"/v1/me/route-services/{service_id}/observations",
+            headers=observation_headers,
+            json={
+                "observation_type": "confirm_open",
+                "note": "Confirmed today.",
+            },
+        )
+        assert repeated.status_code == 201
+        assert repeated.json()["id"] == observation_id
+        assert repeated.json()["state"] == "pending"
 
         accepted = client.post(
             f"/v1/admin/route-services/observations/{observation_id}/review",
@@ -149,6 +187,20 @@ def test_route_service_moderation_freshness_and_observations() -> None:
         )
         assert accepted.status_code == 200
         assert accepted.json()["state"] == "accepted"
+
+        replay_after_review = client.post(
+            f"/v1/me/route-services/{service_id}/observations",
+            headers=observation_headers,
+            json={
+                "observation_type": "confirm_open",
+                "note": "Confirmed today.",
+            },
+        )
+        assert replay_after_review.status_code == 201
+        assert replay_after_review.json() == {
+            "id": observation_id,
+            "state": "accepted",
+        }
 
         refreshed = client.get(
             "/v1/search/services/nearby?lat=18.5204&lon=73.8567&radius_km=2"
