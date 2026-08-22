@@ -24,7 +24,9 @@ class ActivateRoleRequest(BaseModel):
 
 
 def _response(user: CurrentUser) -> MeResponse:
-    return MeResponse(id=str(user.id), email=user.email, roles=sorted(role.value for role in user.roles))
+    return MeResponse(
+        id=str(user.id), email=user.email, roles=sorted(role.value for role in user.roles)
+    )
 
 
 @router.post("/bootstrap", response_model=MeResponse, operation_id="bootstrapMe")
