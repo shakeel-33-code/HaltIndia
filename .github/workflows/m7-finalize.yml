@@ -1,0 +1,44 @@
+name: M7 Finalize
+
+on:
+  push:
+    branches: [milestone/7-payments-foundation]
+
+permissions:
+  contents: write
+
+jobs:
+  finalize:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: milestone/7-payments-foundation
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.13"}
+      - name: Finalize source and generated artifacts
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          path = Path('backend/src/nomadgrid/payments/router.py')
+          source = path.read_text()
+          source = source.replace(
+              '            message="Payment was captured but the booking could not be confirmed; reconciliation is required.",\n',
+              '            message=(\n                "Payment was captured but the booking could not be confirmed; "\n                "reconciliation is required."\n            ),\n',
+          )
+          path.write_text(source)
+          PY
+          pip install uv
+          cd backend
+          uv sync --frozen
+          uv run ruff format .
+          uv run python ../scripts/generate_api_client.py
+      - name: Commit finalized files
+        run: |
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add backend packages/api-client
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "chore: finalize M7 formatting and generated contract"
+          git push origin HEAD:milestone/7-payments-foundation
