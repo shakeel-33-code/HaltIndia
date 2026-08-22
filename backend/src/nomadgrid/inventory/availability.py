@@ -79,6 +79,4 @@ def is_available(
         if item.is_available:
             windows.append((item.starts_at.astimezone(timezone), item.ends_at.astimezone(timezone)))
 
-    return any(
-        start <= local_start and end >= local_end for start, end in _merge_windows(windows)
-    )
+    return any(start <= local_start and end >= local_end for start, end in _merge_windows(windows))
