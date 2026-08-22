@@ -66,10 +66,7 @@ async def bootstrap_user(session: AsyncSession, principal: AuthPrincipal) -> Cur
         user_id = UUID(str(created_id))
     else:
         existing = await session.execute(
-            text(
-                "SELECT id FROM users "
-                "WHERE auth_issuer = :issuer AND auth_subject = :subject"
-            ),
+            text("SELECT id FROM users WHERE auth_issuer = :issuer AND auth_subject = :subject"),
             {"issuer": principal.issuer, "subject": principal.subject},
         )
         user_id = UUID(str(existing.scalar_one()))
