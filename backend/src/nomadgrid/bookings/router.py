@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-from collections.abc import Mapping
 from datetime import UTC, datetime, timedelta
 from enum import StrEnum
 from typing import Any
@@ -24,7 +23,6 @@ from nomadgrid.shared.errors import ApiError
 
 router = APIRouter(prefix="/v1/me/bookings", tags=["bookings"])
 host_router = APIRouter(prefix="/v1/me/host/bookings", tags=["host-bookings"])
-
 BOOKING_PAYMENT_TTL = timedelta(minutes=30)
 
 
@@ -54,8 +52,8 @@ class BookingResponse(BaseModel):
     unknown_compatibility_acknowledged: bool
 
 
-def _booking_from_row(row: Mapping[str, Any]) -> BookingResponse:
-    return BookingResponse(**dict(row))
+def _booking_from_row(row: Any) -> BookingResponse:
+    return BookingResponse.model_validate(dict(row))
 
 
 def _require_host(current_user: CurrentUserDep) -> None:
@@ -151,21 +149,14 @@ async def _compatibility_status(
             "WHERE v.id=:vehicle_id AND v.user_id=:user_id AND v.status='active' "
             "AND i.id=:inventory_id"
         ),
-        {
-            "vehicle_id": vehicle_id,
-            "user_id": user_id,
-            "inventory_id": inventory_unit_id,
-        },
+        {"vehicle_id": vehicle_id, "user_id": user_id, "inventory_id": inventory_unit_id},
     )
     row = result.mappings().one_or_none()
     if row is None:
         raise ApiError(status_code=404, code="VEHICLE_NOT_FOUND", message="Vehicle not found.")
     compatibility = evaluate_compatibility(
         VehicleDimensions(
-            row["height_cm"],
-            row["width_cm"],
-            row["length_cm"],
-            row["weight_kg"],
+            row["height_cm"], row["width_cm"], row["length_cm"], row["weight_kg"]
         ),
         ParkingConstraints(
             row["max_height_cm"],
@@ -190,8 +181,8 @@ async def create_booking(
         text(
             "SELECT b.id, b.allocation_id, b.hold_id, b.traveller_user_id, b.vehicle_id, "
             "a.inventory_unit_id, a.starts_at, a.ends_at, b.status, b.expires_at, "
-            "b.unknown_compatibility_acknowledged "
-            "FROM bookings b JOIN inventory_allocations a ON a.id=b.allocation_id "
+            "b.unknown_compatibility_acknowledged FROM bookings b "
+            "JOIN inventory_allocations a ON a.id=b.allocation_id "
             "WHERE b.traveller_user_id=:user_id AND b.idempotency_key=:key"
         ),
         {"user_id": current_user.id, "key": idempotency_key},
@@ -226,17 +217,10 @@ async def create_booking(
                 {"id": payload.hold_id},
             )
         await session.commit()
-        raise ApiError(
-            status_code=409,
-            code="HOLD_NOT_ACTIVE",
-            message="Hold is no longer active.",
-        )
+        raise ApiError(status_code=409, code="HOLD_NOT_ACTIVE", message="Hold is no longer active.")
 
     compatibility = await _compatibility_status(
-        session,
-        current_user.id,
-        payload.vehicle_id,
-        hold["inventory_unit_id"],
+        session, current_user.id, payload.vehicle_id, hold["inventory_unit_id"]
     )
     if compatibility is CompatibilityStatus.INCOMPATIBLE:
         raise ApiError(
@@ -244,10 +228,7 @@ async def create_booking(
             code="VEHICLE_INCOMPATIBLE",
             message="Vehicle is incompatible with this parking listing.",
         )
-    if (
-        compatibility is CompatibilityStatus.UNKNOWN
-        and not payload.acknowledge_unknown_compatibility
-    ):
+    if compatibility is CompatibilityStatus.UNKNOWN and not payload.acknowledge_unknown_compatibility:
         raise ApiError(
             status_code=409,
             code="COMPATIBILITY_ACK_REQUIRED",
@@ -345,9 +326,8 @@ async def get_booking(
 ) -> BookingResponse:
     await _expire_due_bookings(session)
     await session.commit()
-    return BookingResponse(
-        **await _load_booking_for_traveller(session, current_user.id, booking_id)
-    )
+    row = await _load_booking_for_traveller(session, current_user.id, booking_id)
+    return _booking_from_row(row)
 
 
 @router.post("/{booking_id}/cancel", status_code=204, operation_id="cancelMyBooking")
@@ -411,16 +391,13 @@ async def list_host_bookings(
 
 
 @host_router.get(
-    "/{booking_id}",
-    response_model=BookingResponse,
-    operation_id="getMyHostBooking",
+    "/{booking_id}", response_model=BookingResponse, operation_id="getMyHostBooking"
 )
 async def get_host_booking(
-    booking_id: UUID,
-    session: SessionDep,
-    current_user: CurrentUserDep,
+    booking_id: UUID, session: SessionDep, current_user: CurrentUserDep
 ) -> BookingResponse:
     _require_host(current_user)
     await _expire_due_bookings(session)
     await session.commit()
-    return BookingResponse(**await _load_booking_for_host(session, current_user.id, booking_id))
+    row = await _load_booking_for_host(session, current_user.id, booking_id)
+    return _booking_from_row(row)
