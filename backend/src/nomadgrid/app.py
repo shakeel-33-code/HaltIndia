@@ -38,6 +38,9 @@ from nomadgrid.payments.router import router as payments_router
 from nomadgrid.payments.router import webhook_router as payment_webhook_router
 from nomadgrid.pricing.router import router as pricing_router
 from nomadgrid.profiles.router import router as profiles_router
+from nomadgrid.programs.router import admin_router as program_admin_router
+from nomadgrid.programs.router import me_router as program_me_router
+from nomadgrid.programs.router import public_router as program_public_router
 from nomadgrid.properties.router import router as properties_router
 from nomadgrid.reviews.router import admin_router as review_admin_router
 from nomadgrid.reviews.router import host_router as review_host_router
@@ -163,7 +166,7 @@ def create_app(
 
     app = FastAPI(
         title="NomadGrid API",
-        version="0.12.0",
+        version="0.13.0",
         description="Production-oriented API foundation for NomadGrid.",
         lifespan=lifespan,
     )
@@ -226,6 +229,9 @@ def create_app(
     app.include_router(community_me_router)
     app.include_router(community_membership_router)
     app.include_router(community_admin_router)
+    app.include_router(program_public_router)
+    app.include_router(program_me_router)
+    app.include_router(program_admin_router)
     app.include_router(stay_public_router)
     app.include_router(stay_host_router)
     app.include_router(stay_admin_router)
