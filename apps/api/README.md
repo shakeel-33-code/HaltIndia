@@ -4,7 +4,7 @@ The runtime entry point is `nomadgrid.app:app`; implementation code lives under 
 
 ## Local development
 
-Use the root quick-start and `docs/runbooks/local-development.md`. Local/test environments may use the development identity adapter and deterministic fake payment/notification providers. They are blocked from acting as production credentials/providers.
+Use the root quick-start and `docs/runbooks/local-development.md`. Local/test environments may use the development identity adapter and deterministic fake payment/notification/object-storage providers. Production configuration fails closed if those development trust boundaries are selected.
 
 ```bash
 cd backend
@@ -13,77 +13,50 @@ uv run alembic upgrade head
 uv run uvicorn nomadgrid.app:app --reload
 ```
 
+## Managed OIDC
+
+Production authentication uses `AUTH_MODE=oidc` with `OIDC_ISSUER`, `OIDC_AUDIENCE` and an HTTPS `OIDC_JWKS_URL`. Bearer JWT signature, issuer, audience and expiry are verified server-side with the reviewed RS256 allowlist. Unknown `kid` values force one JWKS refresh to support provider key rotation. Only provider-verified email claims are persisted; email is never an implicit account-link key. See `docs/runbooks/managed-oidc.md`.
+
+## Verification freshness
+
+Listings carry `verification_revision` and `approved_revision`. Publication and public discovery require an approval for the current revision. Material listing edits, property address/location/timezone edits and ready-media additions/deletions invalidate the previous approval and supersede stale pending verification cases.
+
+## Secure media APIs
+
+The metadata-only media registration endpoint is deprecated. Use:
+
+- `POST /v1/me/listings/{listing_id}/media/uploads`
+- `POST /v1/me/listings/{listing_id}/media/{media_id}/complete`
+- `GET /v1/me/listings/{listing_id}/media`
+- `DELETE /v1/me/listings/{listing_id}/media/{media_id}`
+- `GET /v1/search/parking/{listing_id}/media`
+
+Uploads target private quarantine storage. Completion creates durable PostgreSQL processing intent. Workers decode JPEG/PNG/WebP, enforce encoded and decoded limits, re-encode metadata-free WebP primary/thumbnail objects and mark only sanitized objects `ready`. Production uses private S3-compatible storage. See `docs/runbooks/media-processing.md`.
+
 ## Payment configuration
 
-Default local configuration:
+Local configuration uses the deterministic fake provider. Razorpay Test Mode uses `PAYMENT_PROVIDER=razorpay` plus secrets from an untracked local environment or deployment secret store. NomadGrid never trusts client-supplied money: server pricing freezes an immutable booking-price snapshot and confirmation requires verified captured-provider evidence with matching order, amount and currency.
 
-```text
-PAYMENT_PROVIDER=fake
-FAKE_PAYMENT_SECRET=local-fake-payment-secret
-```
+Signed provider webhooks enter through `POST /v1/payments/webhooks/{provider_name}`. Signatures are verified against raw request bytes before parsing and provider event IDs are deduplicated.
 
-Razorpay Test Mode can be exercised locally by setting `PAYMENT_PROVIDER=razorpay` and providing `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, and `RAZORPAY_WEBHOOK_SECRET` through an untracked local environment or deployment secret store. Never commit provider credentials.
+## Reviews, booking chat and notifications
 
-NomadGrid does not accept a client-supplied amount for provider order creation. Host listing pricing is stored server-side; payment preparation freezes an immutable booking-price snapshot. Checkout confirmation requires provider signature verification plus a provider-fetched captured payment with matching order, amount and currency.
+Reviews are transaction-backed. Booking chat is private and participant-scoped, with message idempotency/read state and a PostgreSQL-backed message abuse limit. Private message bodies are not copied into audit/outbox/notification payloads.
 
-Signed provider webhooks enter through `POST /v1/payments/webhooks/{provider_name}`. Signatures are verified against raw request bytes before parsing. Event IDs are deduplicated and only normalized metadata plus a SHA-256 body hash is retained.
+PostgreSQL `outbox_events` is durable notification intent. Celery/Valkey coordinates projection/retry only. M9 uses the same worker application for notification cycles and durable media-processing cycles; media scheduling is a no-op under local process-only storage.
 
-## Milestone 8 booking communication
+## Platform rate limiting
 
-Reviews are transaction-backed:
+Valkey-backed request throttling applies separate public, authenticated read/write and financial classes. Authenticated limiter keys are derived from a SHA-256 digest of the Authorization value rather than storing the token. Anonymous client IP honors `X-Forwarded-For` only when the direct peer is inside configured trusted-proxy CIDRs. Valkey outage fails the limiter open with telemetry/logging; database/domain correctness does not depend on cache health.
 
-- `POST /v1/me/bookings/{booking_id}/review`
-- `POST /v1/me/host/bookings/{booking_id}/review`
-- `GET /v1/search/parking/{listing_id}/reviews`
-- `GET /v1/me/reviews/received`
-- `POST /v1/admin/reviews/{review_id}/hide`
-- `POST /v1/admin/reviews/{review_id}/restore`
+## Observability
 
-Traveller-to-listing and host-to-traveller reviews require a confirmed booking whose allocation has ended. Public listing review responses use a privacy-reduced author projection. Host-to-traveller reviews remain private to the reviewed traveller in M8.
+Set `OTEL_ENABLED=true` and a private `OTEL_EXPORTER_OTLP_ENDPOINT` to enable FastAPI/HTTPX/SQLAlchemy tracing. Sensitive credentials, private messages and exact host-location data must not be captured. See `docs/runbooks/observability.md`.
 
-Booking chat is private and booking-scoped:
+## Production validation
 
-- `GET /v1/me/booking-conversations`
-- `GET /v1/me/booking-conversations/{booking_id}/messages`
-- `POST /v1/me/booking-conversations/{booking_id}/messages`
-- `POST /v1/me/booking-conversations/{booking_id}/read`
-
-Participants are derived from the booking traveller and property owner. New messages require a confirmed booking. Message creation requires `X-Idempotency-Key`, is text-only up to 2,000 characters, and has a PostgreSQL-backed per-booking rate limit. Private message bodies are not copied to audit or outbox notification payloads.
-
-## Notifications and workers
-
-In-app notification endpoints:
-
-- `GET /v1/me/notifications`
-- `GET /v1/me/notifications/unread-count`
-- `POST /v1/me/notifications/{notification_id}/read`
-- `POST /v1/me/notifications/read-all`
-
-PostgreSQL `outbox_events` is the durable source of notification intent. Celery and Valkey coordinate projection/retry only; the API does not depend on Valkey health. Local Docker starts `notification-worker` and `notification-beat`. See `docs/runbooks/notifications-worker.md`.
-
-The worker currently uses a deterministic fake notification provider. Production email, SMS and push providers are intentionally deferred.
-
-## Existing payment endpoints
-
-Traveller payment endpoints:
-
-- `POST /v1/me/bookings/{booking_id}/payment-order`
-- `GET /v1/me/bookings/{booking_id}/payment-order`
-- `POST /v1/me/payment-orders/{payment_order_id}/verify-checkout`
-- `POST /v1/me/bookings/{booking_id}/refunds`
-- `GET /v1/me/bookings/{booking_id}/refunds`
-
-Host pricing endpoints:
-
-- `GET /v1/me/listings/{listing_id}/pricing`
-- `PUT /v1/me/listings/{listing_id}/pricing`
-
-Admin reconciliation:
-
-- `GET /v1/admin/payments/reconciliation/{booking_id}`
-
-Payment-order and refund mutations require `X-Idempotency-Key`. All IDs, amounts, currencies and lifecycle transitions are validated server-side; idempotency does not authorize a caller or make untrusted data authoritative.
+Production startup rejects development auth, fake payments, local object storage, incomplete/insecure OIDC configuration, wildcard CORS and incomplete reviewed payment configuration. Secrets must be supplied through deployment secret storage.
 
 ## Quality
 
-Run `make backend-check` from the repository root. CI additionally starts PostgreSQL/PostGIS + Valkey, migrates an empty database to head, executes all prior integration suites plus M8 reviews/messaging/notification coverage, proves `0008 -> 0007 -> 0008`, regenerates OpenAPI/TypeScript artifacts with zero drift, and runs web, Playwright, Celery worker/beat and Docker smoke contracts.
+Run `make backend-check` from the repository root. CI migrates PostgreSQL/PostGIS to head, executes all prior integration suites plus M9 OIDC/verification/media/rate-limit/config tests, proves `0009 -> 0008 -> 0009`, regenerates OpenAPI/TypeScript artifacts with zero drift, and runs web, Playwright, Celery worker/beat and Docker smoke contracts. GitHub Actions and the CI `uv` installer are pinned; the repository contract rejects mutable remote Action references.
