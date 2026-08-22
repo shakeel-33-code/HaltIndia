@@ -2,7 +2,7 @@
 
 ## Assets
 
-High-value assets now include external-identity mappings, user role assignments, profile data, vehicle dimensions/registration fragments, host property addresses and exact coordinates, parking constraints, listing media metadata, verification decisions, reviewer actions, public-search location projections, and audit records. Future assets include trip context, booking inventory, payment/refund/payout state, private messages, moderation evidence, and additional privileged admin actions.
+High-value assets include external-identity mappings, roles, profile data, vehicle dimensions/registration fragments, host addresses/exact coordinates, parking constraints, listing media metadata, verification decisions, inventory schedules, temporary hold ownership/time ranges/idempotency keys, public-search projections and audit records. Future assets include confirmed bookings, payment/refund/payout state, private messages and incident evidence.
 
 ## Trust boundaries
 
@@ -17,76 +17,63 @@ NomadGrid authorization / ownership checks
   | application-owned decisions
 Property / listing / verification domains
   | host and reviewer policy
-Public geo/search projection
-  | published + approved only, privacy reduced
-Compatibility engine
-  | owned vehicle + public parking constraints
-PostgreSQL / Valkey / object storage
-  | service credentials
+Search / compatibility
+  | public supply projection + owned vehicle
+Inventory / availability / holds
+  | host schedule policy + traveller allocation
+PostgreSQL
+  | authoritative geo + transaction + allocation state
+Valkey
+  | ephemeral coordination only
 External providers
   | signed/authenticated integrations
 Admin/trust operations
-  | privileged human actions + audit
+  | privileged actions + audit
 ```
 
-## Implemented identity threats and mitigations
+## Implemented identity/supply/search controls
 
-- NomadGrid does not implement a custom password/token protocol; production fails closed until an approved managed-auth adapter is configured.
-- Identity is keyed by `(auth_issuer, auth_subject)` so subjects from different issuers cannot collide.
-- The fake development authenticator is restricted to local/test/development environments.
-- Only traveller and host roles are self-activatable; privileged roles require administrative assignment.
-- User-owned resources are queried through the authenticated NomadGrid user ID and cross-user vehicle/property/listing lookups use not-found semantics.
-- Full vehicle registration identifiers are not stored.
-- Audit records must not contain secrets, tokens, identity documents or private message bodies.
+- Production identity fails closed until an approved managed-auth adapter exists; development authentication is non-production only.
+- Identity is keyed by `(auth_issuer, auth_subject)` and privileged roles are not self-activatable.
+- User/host resources use authenticated ownership scoping and not-found semantics across ownership boundaries.
+- Listing publication and verification are separate state machines; public search exposes only active-property, published, approved supply.
+- Public pre-booking search omits exact address fields and coarsens coordinates.
+- Spatial requests are bounded and use PostGIS indexing; malformed cursors fail safely.
+- Vehicle compatibility is deterministic and conservative: missing hard-constraint data yields `unknown`, never unlimited capacity.
+- Media storage keys are generated server-side; actual upload scanning/EXIF removal/moderation remains a future provider pipeline.
 
-## Milestone 3 supply threats and mitigations
+## Milestone 5 inventory and hold threats
 
-- IDOR access to another host's property or listing is mitigated by host-role and SQL ownership scoping with not-found semantics.
-- Publication is permitted only from approved or paused lifecycle states; submission atomically moves verification to pending and records a pending review case.
-- Listing approval is separate from host/property/vehicle/KYC verification and never becomes a universal `is_verified` flag.
-- Parking dimensions and coordinate ranges are validated at the API and constrained/indexed in PostgreSQL where appropriate.
-- NomadGrid generates media storage keys server-side; concrete upload scanning, signature validation, EXIF stripping and moderation remain deliberately incomplete.
-- Moderator/admin role checks protect review actions, which are recorded in verification history and audit records.
+- Double allocation caused by concurrent `check available -> insert` requests.
+- A host changing inventory or availability belonging to another host.
+- A traveller reading/releasing another traveller's hold.
+- Retry storms creating duplicate holds after a network timeout.
+- Expired holds continuing to block capacity because a worker is down.
+- Incorrect timezone handling making a host's local schedule available at the wrong instant.
+- Closed/blackout periods being bypassed by the hold endpoint.
+- Unbounded hold durations tying up inventory or creating denial-of-service pressure.
+- Availability responses leaking who currently holds a resource.
 
-## Milestone 4 geo/search and compatibility threats
+## Milestone 5 mitigations and boundaries
 
-- Public discovery accidentally returning draft, rejected, unapproved, paused, or archived supply.
-- Exact household street addresses or exact stored coordinates leaking before a booking policy permits disclosure.
-- Large/unbounded spatial queries creating database resource exhaustion.
-- Invalid or manipulated cursors causing unstable pagination, SQL errors, or information leakage.
-- Cross-user access to a traveller's vehicle through compatibility endpoints.
-- Treating absent parking clearance data as unlimited capacity and presenting an unsafe vehicle fit as compatible.
-- Ranking incompatible supply ahead of safety constraints.
-- Spatial-query implementation bypassing the PostGIS index and degrading as supply grows.
-
-## Milestone 4 mitigations and boundaries
-
-- Public search joins active properties only to parking listings whose lifecycle is `published` and verification state is `approved`; non-public listing detail returns not-found semantics.
-- Public pre-booking responses omit exact address fields and round coordinates to three decimal places. PostgreSQL retains the exact authoritative point for internal spatial calculations.
-- Nearby search validates coordinates, caps radius at 100 km, caps page size at 100 and uses the existing GiST geography index through `ST_DWithin`.
-- Bounding-box search validates north/south/east/west ordering, caps page size and uses a PostGIS geography intersection query. Antimeridian-wrapping viewports remain explicitly unsupported in this milestone.
-- Search collections use opaque cursors with deterministic ordering. Cursor parsing rejects malformed structures instead of interpolating client-controlled SQL.
-- Cursor SQL predicates are emitted only when a cursor is present, avoiding untyped/null prepared-parameter ambiguity and keeping the non-cursor query plan simple.
-- Compatibility requests scope the vehicle by both authenticated `user_id` and vehicle ID before any fit result is returned.
-- Hard compatibility is deterministic. Any exceeded known constraint yields `incompatible`; missing vehicle or listing data yields `unknown`; only fully known passing constraints yield `compatible`.
-- Search does not use ML/LLM ranking for safety eligibility. Publication/verification eligibility and hard physical fit remain explicit gates.
-- Integration tests verify the expected GiST index exists; production-scale query-plan/load validation remains a later hardening responsibility.
+- Inventory belongs to a parking listing and host mutations resolve ownership through the owning property before changing schedules or units.
+- Traveller hold reads/releases are scoped by authenticated user ID and return not-found semantics across users.
+- PostgreSQL is the final allocation arbiter. `inventory_holds` stores a generated half-open `tstzrange` period and a partial GiST exclusion constraint rejects overlapping `active` holds for the same inventory unit, including under concurrent requests.
+- Availability checks are advisory; successful allocation still requires the database constraint to accept the transaction.
+- Hold creation requires a user-scoped idempotency key. Reusing a key for different input returns a conflict rather than creating a second allocation.
+- Hold duration is bounded and hold start must be in the future.
+- Stale `active` holds are transitioned to `expired` before availability/conflict evaluation. Correctness therefore does not depend on Celery, Valkey or a scheduled cleanup process.
+- Recurring availability is interpreted with the property's validated IANA timezone; allocation timestamps are timezone-aware absolute instants.
+- Explicit unavailable exceptions override normal recurring availability.
+- Public availability returns inventory IDs and availability booleans only; it does not disclose the identity of the current holder.
+- A 50-way integration race verifies exactly one overlapping active allocation can commit for one inventory/time range.
 
 ## Broader priority threats
 
-- Account takeover and authorization bypass.
-- Host/traveller impersonation or fraudulent verification evidence.
-- Double booking/race conditions.
-- Payment webhook forgery/replay and refund/payout abuse.
-- SSRF/injection/malicious upload paths.
-- Secrets or sensitive data leaked through logs/metrics/errors.
-- Abuse/harassment through messaging/community features.
-- Stale/incorrect facility or vehicle-compatibility data causing physical safety risk.
-- Privileged admin misuse without audit trail.
-- Provider outage/timeout causing inconsistent state.
+Account takeover, fraudulent verification evidence, booking-state races, payment webhook forgery/replay, refund/payout abuse, malicious uploads, sensitive logging, abuse through messaging/community features, stale physical compatibility data, privileged admin misuse, and provider outages remain later hardening areas.
 
 ## Baseline mitigations
 
-Managed OIDC authentication, application-owned authorization, input validation, least privilege, durable audit events, database constraints, idempotency, signed webhooks, safe upload architecture, structured/redacted logging, rate limits, provider abstraction, retention rules, backups/restore drills, dependency/container scanning, and incident runbooks.
+Managed OIDC authentication, application-owned authorization, input validation, least privilege, durable audit events, PostgreSQL constraints, idempotency, signed webhooks, safe upload architecture, structured/redacted logging, bounded queries, provider abstraction, retention rules, backups/restore drills, dependency/container scanning and incident runbooks.
 
-Each product milestone extends this model before merge when it introduces new assets, entry points, or trust boundaries.
+Each milestone extends this model when it introduces new assets, entry points or trust boundaries.
