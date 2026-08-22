@@ -50,11 +50,15 @@ class Settings(BaseSettings):
     pilot_enabled: bool = Field(default=False, alias="PILOT_ENABLED")
     pilot_corridor_code: str | None = Field(default=None, alias="PILOT_CORRIDOR_CODE")
     pilot_corridor_name: str | None = Field(default=None, alias="PILOT_CORRIDOR_NAME")
-    pilot_min_latitude: float | None = Field(default=None, alias="PILOT_MIN_LATITUDE", ge=-90, le=90)
+    pilot_min_latitude: float | None = Field(
+        default=None, alias="PILOT_MIN_LATITUDE", ge=-90, le=90
+    )
     pilot_min_longitude: float | None = Field(
         default=None, alias="PILOT_MIN_LONGITUDE", ge=-180, le=180
     )
-    pilot_max_latitude: float | None = Field(default=None, alias="PILOT_MAX_LATITUDE", ge=-90, le=90)
+    pilot_max_latitude: float | None = Field(
+        default=None, alias="PILOT_MAX_LATITUDE", ge=-90, le=90
+    )
     pilot_max_longitude: float | None = Field(
         default=None, alias="PILOT_MAX_LONGITUDE", ge=-180, le=180
     )

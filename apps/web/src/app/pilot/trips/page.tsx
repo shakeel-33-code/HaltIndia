@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useState } from "react";
 
 import {
   api,
@@ -29,10 +29,6 @@ export default function PilotTripsPage() {
   const [loading, setLoading] = useState(false);
   const devAuth = isPilotDevAuthEnabled();
 
-  useEffect(() => {
-    const saved = window.localStorage.getItem(subjectKey);
-    if (saved) setSubject(saved);
-  }, []);
 
   async function loadVehicles() {
     setError(null);

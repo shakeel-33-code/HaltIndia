@@ -123,7 +123,9 @@ async def _load_case(session: SessionDep, case_id: UUID) -> PilotCaseResponse:
     )
     row = result.mappings().one_or_none()
     if row is None:
-        raise ApiError(status_code=404, code="PILOT_CASE_NOT_FOUND", message="Pilot case not found.")
+        raise ApiError(
+            status_code=404, code="PILOT_CASE_NOT_FOUND", message="Pilot case not found."
+        )
     return PilotCaseResponse.model_validate(dict(row))
 
 
@@ -216,7 +218,9 @@ async def update_pilot_case(
         },
     )
     if result.scalar_one_or_none() is None:
-        raise ApiError(status_code=404, code="PILOT_CASE_NOT_FOUND", message="Pilot case not found.")
+        raise ApiError(
+            status_code=404, code="PILOT_CASE_NOT_FOUND", message="Pilot case not found."
+        )
     await append_audit_record(
         session,
         actor_user_id=current_user.id,
@@ -246,8 +250,7 @@ async def get_pilot_metrics(
         {"since": since},
     )
     buckets = [
-        PilotMetricBucket(key=row["event_type"], count=row["count"])
-        for row in result.mappings()
+        PilotMetricBucket(key=row["event_type"], count=row["count"]) for row in result.mappings()
     ]
     counts = {bucket.key: bucket.count for bucket in buckets}
     sessions = await session.execute(

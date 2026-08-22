@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useState } from "react";
 
 import { api, isPilotDevAuthEnabled, PilotMetrics } from "@/lib/pilot-api";
 
@@ -26,10 +26,6 @@ export default function PilotOpsPage() {
   const [loading, setLoading] = useState(false);
   const devAuth = isPilotDevAuthEnabled();
 
-  useEffect(() => {
-    const saved = window.localStorage.getItem(subjectKey);
-    if (saved) setSubject(saved);
-  }, []);
 
   async function load(event?: FormEvent) {
     event?.preventDefault();

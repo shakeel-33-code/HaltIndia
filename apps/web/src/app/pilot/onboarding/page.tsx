@@ -22,8 +22,6 @@ export default function PilotOnboardingPage() {
   const devAuth = isPilotDevAuthEnabled();
 
   useEffect(() => {
-    const saved = window.localStorage.getItem(subjectKey);
-    if (saved) setSubject(saved);
     void recordPilotEvent("onboarding_started", "success", "pilot_onboarding");
   }, []);
 

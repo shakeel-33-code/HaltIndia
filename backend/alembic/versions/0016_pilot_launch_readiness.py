@@ -84,9 +84,7 @@ def upgrade() -> None:
         )
         """
     )
-    op.execute(
-        "CREATE INDEX ix_pilot_cases_state_created ON pilot_cases (state, created_at DESC)"
-    )
+    op.execute("CREATE INDEX ix_pilot_cases_state_created ON pilot_cases (state, created_at DESC)")
 
 
 def downgrade() -> None:

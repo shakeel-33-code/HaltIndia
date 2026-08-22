@@ -126,3 +126,12 @@ Platform rate limiting and telemetry are cross-cutting infrastructure. They may 
 - Corridor discovery reads existing domain truth through PostGIS and preserves each domain's publication, verification, freshness and privacy rules.
 - Route corrections are evidence until moderation accepts them; a correction never silently mutates provider geometry or public truth.
 - Offline trip packs are owner-scoped derived snapshots and must not contain private-message bodies, credentials, payment secrets or unconfirmed residential arrival instructions.
+
+
+## Pilot readiness
+
+- The `pilot` module owns bounded launch configuration, privacy-minimal funnel evidence and concierge operational cases; it does not own bookings, payments, trust, supply or route truth.
+- A pilot event accepts only a constrained event type, anonymous session ID, coarse screen/resource reference, outcome and latency. Arbitrary analytics properties, messages, addresses, email and payment data are outside the contract.
+- Pilot cases are authenticated operational evidence. Moderator/admin access is required for case queues and aggregate metrics. Critical issues must be resolved in the authoritative owning domain.
+- Anchor supply uses existing host/property/listing APIs and verification states. Pilot tooling never auto-approves or auto-publishes resources.
+- Launch geography is runtime configuration and remains disabled until field validation. Browser development identity headers are opt-in non-production tooling, never a production authentication path.
