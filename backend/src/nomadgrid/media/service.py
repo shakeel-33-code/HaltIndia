@@ -39,7 +39,7 @@ def _open_image(body: bytes, *, max_pixels: int) -> Image.Image:
                     message="Uploaded media dimensions are not allowed.",
                 )
             probe.verify()
-        image = Image.open(io.BytesIO(body))
+        image: Image.Image = Image.open(io.BytesIO(body))
         image.load()
         if image.mode not in {"RGB", "RGBA"}:
             image = image.convert("RGB")
