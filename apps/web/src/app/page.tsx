@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 import { DomainCard } from "@/components/domain-card";
 
 const domains = [
@@ -18,9 +20,9 @@ export default function HomePage() {
             NOMAD<span className="text-[var(--ng-accent-strong)]">GRID</span>
           </a>
           <div className="flex items-center gap-4">
-            <a href="/stays" className="text-sm font-semibold underline-offset-4 hover:underline">
+            <Link href="/stays" className="text-sm font-semibold underline-offset-4 hover:underline">
               Explore stays
-            </a>
+            </Link>
             <span className="rounded-full border border-[var(--ng-border)] px-3 py-1 text-xs text-[var(--ng-muted)]">
               Milestone 11
             </span>
@@ -41,12 +43,12 @@ export default function HomePage() {
           Household stays deliberately disclose quality while keeping exact residential arrival
           details private until a booking is confirmed.
         </p>
-        <a
+        <Link
           href="/stays"
           className="mt-8 inline-flex rounded-lg bg-black px-5 py-3 text-sm font-bold text-white"
         >
           Browse inclusive stays
-        </a>
+        </Link>
       </section>
 
       <section
