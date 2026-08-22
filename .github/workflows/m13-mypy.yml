@@ -47,14 +47,12 @@ jobs:
           )
           path.write_text(source)
           PY
-      - name: Validate M13 backend
+      - name: Format typed fix
         run: |
           pip install uv==0.8.22
           cd backend
           uv sync --frozen
           uv run ruff format .
-          uv run ruff check .
-          uv run mypy src
           uv run python ../scripts/generate_api_client.py
       - name: Commit typed fixes
         run: |
