@@ -18,6 +18,7 @@ NomadGrid's community layer exists to strengthen travel utility and trust: local
 7. Community confirmations/disputes/resolution observations are append-oriented, reporter-idempotent evidence. They affect alert confidence or expiry only after moderator/admin acceptance.
 8. PostgreSQL/PostGIS is authoritative for community membership, messages, reports, moderation and safety-alert state. Valkey may provide cross-cutting request throttling but is not a trust source of truth.
 9. Initial abuse controls include bounded text, database-backed per-context creation rates, user blocking, community bans, reports, hide actions and audit records. Attachments, live location sharing, follower graphs and engagement ranking remain out of scope.
+10. Milestone acceptance requires the complete M0–M12 regression suite and an explicit `0012 -> 0011 -> 0012` rollback/re-upgrade proof; moderation or privacy gates must not be disabled to obtain green CI.
 
 ## Consequences
 
