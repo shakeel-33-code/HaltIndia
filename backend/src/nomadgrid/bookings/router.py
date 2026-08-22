@@ -155,9 +155,7 @@ async def _compatibility_status(
     if row is None:
         raise ApiError(status_code=404, code="VEHICLE_NOT_FOUND", message="Vehicle not found.")
     compatibility = evaluate_compatibility(
-        VehicleDimensions(
-            row["height_cm"], row["width_cm"], row["length_cm"], row["weight_kg"]
-        ),
+        VehicleDimensions(row["height_cm"], row["width_cm"], row["length_cm"], row["weight_kg"]),
         ParkingConstraints(
             row["max_height_cm"],
             row["max_width_cm"],
@@ -228,7 +226,10 @@ async def create_booking(
             code="VEHICLE_INCOMPATIBLE",
             message="Vehicle is incompatible with this parking listing.",
         )
-    if compatibility is CompatibilityStatus.UNKNOWN and not payload.acknowledge_unknown_compatibility:
+    if (
+        compatibility is CompatibilityStatus.UNKNOWN
+        and not payload.acknowledge_unknown_compatibility
+    ):
         raise ApiError(
             status_code=409,
             code="COMPATIBILITY_ACK_REQUIRED",
@@ -390,9 +391,7 @@ async def list_host_bookings(
     return [_booking_from_row(row) for row in result.mappings().all()]
 
 
-@host_router.get(
-    "/{booking_id}", response_model=BookingResponse, operation_id="getMyHostBooking"
-)
+@host_router.get("/{booking_id}", response_model=BookingResponse, operation_id="getMyHostBooking")
 async def get_host_booking(
     booking_id: UUID, session: SessionDep, current_user: CurrentUserDep
 ) -> BookingResponse:
