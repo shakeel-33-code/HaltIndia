@@ -5,7 +5,7 @@ from typing import Annotated
 from fastapi import Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from nomadgrid.identity.auth import authenticate_request, AuthPrincipal
+from nomadgrid.identity.auth import AuthPrincipal, authenticate_request
 from nomadgrid.identity.service import resolve_current_user
 from nomadgrid.identity.types import CurrentUser
 from nomadgrid.shared.database import get_session
