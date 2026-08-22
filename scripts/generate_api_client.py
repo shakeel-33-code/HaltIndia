@@ -105,9 +105,11 @@ def request_body_type(operation: dict[str, Any]) -> str | None:
     return ts_type(payload_schema)
 
 
-def path_parameters(path_item: dict[str, Any], operation: dict[str, Any]) -> list[dict[str, Any]]:
+def parameters_for(
+    path_item: dict[str, Any], operation: dict[str, Any], location: str
+) -> list[dict[str, Any]]:
     parameters = [*path_item.get("parameters", []), *operation.get("parameters", [])]
-    return [parameter for parameter in parameters if parameter.get("in") == "path"]
+    return [parameter for parameter in parameters if parameter.get("in") == location]
 
 
 def rendered_path(path: str, parameters: list[dict[str, Any]]) -> str:
@@ -123,33 +125,66 @@ def rendered_path(path: str, parameters: list[dict[str, Any]]) -> str:
     return f"`{rendered}`" if parameters else json.dumps(path)
 
 
+def _parameter_argument(parameter: dict[str, Any], verb: str, path: str) -> str:
+    schema = parameter.get("schema")
+    if not isinstance(schema, dict):
+        raise ValueError(f"Parameter missing schema: {verb.upper()} {path}")
+    name = argument_name(str(parameter["name"]))
+    optional = "" if parameter.get("required") else "?"
+    return f"{name}{optional}: {ts_type(schema)}"
+
+
 def render_method(path: str, path_item: dict[str, Any], verb: str, operation: dict[str, Any]) -> str:
     operation_id = operation.get("operationId")
     if not operation_id:
         raise ValueError(f"Operation missing operationId: {verb.upper()} {path}")
     operation_name = method_name(str(operation_id))
-    parameters = path_parameters(path_item, operation)
-    arguments: list[str] = []
-    for parameter in parameters:
-        schema = parameter.get("schema")
-        if not isinstance(schema, dict):
-            raise ValueError(f"Path parameter missing schema: {verb.upper()} {path}")
-        arguments.append(f"{argument_name(str(parameter['name']))}: {ts_type(schema)}")
+    path_params = parameters_for(path_item, operation, "path")
+    query_params = parameters_for(path_item, operation, "query")
+    required_query = [parameter for parameter in query_params if parameter.get("required")]
+    optional_query = [parameter for parameter in query_params if not parameter.get("required")]
+
+    arguments = [_parameter_argument(parameter, verb, path) for parameter in path_params]
+    arguments.extend(_parameter_argument(parameter, verb, path) for parameter in required_query)
 
     body_type = request_body_type(operation)
     if body_type is not None:
         arguments.append(f"body: {body_type}")
+    arguments.extend(_parameter_argument(parameter, verb, path) for parameter in optional_query)
     arguments.append("options: ApiRequestOptions = {}")
 
     result_type = response_type(operation)
     body_expression = "body" if body_type is not None else "undefined"
-    url_expression = rendered_path(path, parameters)
-    return (
-        f"  {operation_name}({', '.join(arguments)}): Promise<{result_type}> {{\n"
-        f"    return this.request<{result_type}>({json.dumps(verb.upper())}, "
-        f"{url_expression}, {body_expression}, options);\n"
-        "  }"
-    )
+    url_expression = rendered_path(path, path_params)
+
+    lines = [f"  {operation_name}({', '.join(arguments)}): Promise<{result_type}> {{"]
+    if query_params:
+        lines.append(f"    const path = {url_expression};")
+        lines.append("    const query = new URLSearchParams();")
+        for parameter in required_query:
+            raw_name = str(parameter["name"])
+            arg = argument_name(raw_name)
+            lines.append(f"    query.set({json.dumps(raw_name)}, String({arg}));")
+        for parameter in optional_query:
+            raw_name = str(parameter["name"])
+            arg = argument_name(raw_name)
+            lines.append(
+                f"    if ({arg} !== undefined && {arg} !== null) "
+                f"query.set({json.dumps(raw_name)}, String({arg}));"
+            )
+        lines.append("    const suffix = query.toString();")
+        lines.append("    const requestPath = suffix ? `${path}?${suffix}` : path;")
+        lines.append(
+            f"    return this.request<{result_type}>({json.dumps(verb.upper())}, "
+            f"requestPath, {body_expression}, options);"
+        )
+    else:
+        lines.append(
+            f"    return this.request<{result_type}>({json.dumps(verb.upper())}, "
+            f"{url_expression}, {body_expression}, options);"
+        )
+    lines.append("  }")
+    return "\n".join(lines)
 
 
 def main() -> int:
