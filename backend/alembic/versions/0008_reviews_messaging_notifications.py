@@ -25,16 +25,27 @@ def upgrade() -> None:
           target_user_id uuid NULL REFERENCES users(id) ON DELETE RESTRICT,
           rating smallint NOT NULL CHECK (rating BETWEEN 1 AND 5),
           body text NULL CHECK (body IS NULL OR char_length(body) <= 2000),
-          visibility varchar(16) NOT NULL DEFAULT 'visible' CHECK (visibility IN ('visible','hidden')),
+          visibility varchar(16) NOT NULL DEFAULT 'visible'
+            CHECK (visibility IN ('visible','hidden')),
           created_at timestamptz NOT NULL DEFAULT now(),
           moderated_at timestamptz NULL,
           moderated_by_user_id uuid NULL REFERENCES users(id) ON DELETE RESTRICT,
-          CHECK ((target_type='listing' AND target_listing_id IS NOT NULL AND target_user_id IS NULL)
-              OR (target_type='traveller' AND target_listing_id IS NULL AND target_user_id IS NOT NULL))
+          CHECK (
+            (target_type='listing' AND target_listing_id IS NOT NULL
+              AND target_user_id IS NULL)
+            OR
+            (target_type='traveller' AND target_listing_id IS NULL
+              AND target_user_id IS NOT NULL)
+          )
         );
-        CREATE UNIQUE INDEX uq_reviews_booking_target_type ON reviews (booking_id, target_type);
-        CREATE INDEX ix_reviews_listing_created ON reviews (target_listing_id, created_at DESC, id DESC) WHERE target_type='listing';
-        CREATE INDEX ix_reviews_user_created ON reviews (target_user_id, created_at DESC, id DESC) WHERE target_type='traveller';
+        CREATE UNIQUE INDEX uq_reviews_booking_target_type
+          ON reviews (booking_id, target_type);
+        CREATE INDEX ix_reviews_listing_created
+          ON reviews (target_listing_id, created_at DESC, id DESC)
+          WHERE target_type='listing';
+        CREATE INDEX ix_reviews_user_created
+          ON reviews (target_user_id, created_at DESC, id DESC)
+          WHERE target_type='traveller';
 
         CREATE TABLE booking_conversations (
           id uuid PRIMARY KEY,
@@ -50,7 +61,8 @@ def upgrade() -> None:
           created_at timestamptz NOT NULL DEFAULT now(),
           UNIQUE (conversation_id, sender_user_id, idempotency_key)
         );
-        CREATE INDEX ix_booking_messages_conversation_created ON booking_messages (conversation_id, created_at DESC, id DESC);
+        CREATE INDEX ix_booking_messages_conversation_created
+          ON booking_messages (conversation_id, created_at DESC, id DESC);
         CREATE TABLE conversation_read_receipts (
           conversation_id uuid NOT NULL REFERENCES booking_conversations(id) ON DELETE CASCADE,
           user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -66,7 +78,8 @@ def upgrade() -> None:
           aggregate_id uuid NOT NULL,
           recipient_user_id uuid NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
           payload jsonb NOT NULL DEFAULT '{}'::jsonb,
-          status varchar(16) NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','processing','processed','failed')),
+          status varchar(16) NOT NULL DEFAULT 'pending'
+            CHECK (status IN ('pending','processing','processed','failed')),
           attempts integer NOT NULL DEFAULT 0 CHECK (attempts >= 0),
           available_at timestamptz NOT NULL DEFAULT now(),
           locked_at timestamptz NULL,
@@ -75,7 +88,9 @@ def upgrade() -> None:
           processed_at timestamptz NULL,
           UNIQUE (event_type, aggregate_id, recipient_user_id)
         );
-        CREATE INDEX ix_outbox_pending ON outbox_events (available_at, created_at, id) WHERE status IN ('pending','failed');
+        CREATE INDEX ix_outbox_pending
+          ON outbox_events (available_at, created_at, id)
+          WHERE status IN ('pending','failed');
 
         CREATE TABLE notifications (
           id uuid PRIMARY KEY,
@@ -89,8 +104,11 @@ def upgrade() -> None:
           created_at timestamptz NOT NULL DEFAULT now(),
           read_at timestamptz NULL
         );
-        CREATE INDEX ix_notifications_user_created ON notifications (user_id, created_at DESC, id DESC);
-        CREATE INDEX ix_notifications_user_unread ON notifications (user_id, created_at DESC, id DESC) WHERE read_at IS NULL;
+        CREATE INDEX ix_notifications_user_created
+          ON notifications (user_id, created_at DESC, id DESC);
+        CREATE INDEX ix_notifications_user_unread
+          ON notifications (user_id, created_at DESC, id DESC)
+          WHERE read_at IS NULL;
 
         CREATE TABLE notification_deliveries (
           id uuid PRIMARY KEY,
@@ -104,13 +122,16 @@ def upgrade() -> None:
           created_at timestamptz NOT NULL DEFAULT now(),
           UNIQUE (notification_id, channel)
         );
-        CREATE INDEX ix_notification_deliveries_due ON notification_deliveries (next_attempt_at, id) WHERE status IN ('pending','failed');
+        CREATE INDEX ix_notification_deliveries_due
+          ON notification_deliveries (next_attempt_at, id)
+          WHERE status IN ('pending','failed');
     """)
     op.execute("""
         CREATE OR REPLACE FUNCTION nomadgrid_booking_outbox() RETURNS trigger AS $$
         DECLARE host_id uuid;
         BEGIN
-          IF NEW.status IS DISTINCT FROM OLD.status AND NEW.status IN ('confirmed','cancelled') THEN
+          IF NEW.status IS DISTINCT FROM OLD.status
+             AND NEW.status IN ('confirmed','cancelled') THEN
             SELECT p.owner_user_id INTO host_id
               FROM inventory_allocations a
               JOIN inventory_units i ON i.id=a.inventory_unit_id
