@@ -2,7 +2,7 @@
 
 ## Assets
 
-High-value assets now include the external-identity mapping `(issuer, subject)`, user role assignments, profile data, vehicle dimensions/registration fragments, and audit records. Future assets include precise location/trip context, property evidence, booking inventory, payment/refund/payout state, private messages, verification decisions, moderation evidence, and privileged admin actions.
+High-value assets now include external-identity mappings, user role assignments, profile data, vehicle dimensions/registration fragments, host property addresses and coordinates, parking constraints, listing media metadata, verification decisions, reviewer actions, and audit records. Future assets include trip context, booking inventory, payment/refund/payout state, private messages, moderation evidence, and additional privileged admin actions.
 
 ## Trust boundaries
 
@@ -15,6 +15,8 @@ API authentication boundary
   | AuthPrincipal
 NomadGrid authorization / ownership checks
   | application-owned decisions
+Property / listing / verification domains
+  | host and reviewer policy
 PostgreSQL / Valkey / object storage
   | service credentials
 External providers
@@ -23,27 +25,38 @@ Admin/trust operations
   | privileged human actions + audit
 ```
 
-## Milestone 2 identity threats
+## Implemented identity threats and mitigations
 
-- Account takeover at the external identity provider.
-- Forged or replayed identity assertions.
-- Confusing two providers that issue the same `sub`; NomadGrid therefore keys identity by issuer + subject, not subject alone.
-- Privilege escalation through self-activating moderator/admin/operator roles.
-- Insecure direct-object-reference access to another user's profile or vehicle.
-- Development-auth headers accidentally enabled in production.
-- Sensitive identity/registration data entering logs or audit metadata.
-- Duplicate NomadGrid users created by concurrent first-login/bootstrap requests.
+- NomadGrid does not implement a custom password/token protocol; production fails closed until an approved managed-auth adapter is configured.
+- Identity is keyed by `(auth_issuer, auth_subject)` so subjects from different issuers cannot collide.
+- The fake development authenticator is restricted to local/test/development environments.
+- Only traveller and host roles are self-activatable; privileged roles require administrative assignment.
+- User-owned resources are queried through the authenticated NomadGrid user ID and cross-user vehicle/property/listing lookups use not-found semantics.
+- Full vehicle registration identifiers are not stored.
+- Audit records must not contain secrets, tokens, identity documents or private message bodies.
 
-## Milestone 2 mitigations
+## Milestone 3 supply threats
 
-- No custom password or token protocol is implemented.
-- Production defaults to a fail-closed managed-auth boundary until an approved OIDC adapter is configured.
-- The fake header authenticator is limited to local/test/development environments and startup fails if it is selected elsewhere.
-- External identities are unique on `(auth_issuer, auth_subject)` and bootstrap uses a database conflict boundary so concurrent onboarding cannot create duplicate users.
-- A single user has many role assignments; only traveller and host can currently be self-activated. Privileged roles require future administrative policy.
-- Vehicle reads/writes are always scoped by authenticated `user_id`; cross-user lookups intentionally return `VEHICLE_NOT_FOUND` to avoid resource-existence leakage.
-- Full vehicle registration identifiers are not stored; only country and a short suffix are allowed in this milestone.
-- Audit records store action metadata, not secrets, tokens, raw identity documents, or private message bodies.
+- IDOR access to another host's property or listing.
+- Publishing an unreviewed/rejected listing by manipulating lifecycle endpoints.
+- Treating listing approval as universal host/property/KYC verification.
+- Forged coordinates or misleading physical compatibility constraints.
+- Client-controlled object-storage keys overwriting another user's media.
+- Malicious files, MIME spoofing, oversized uploads, EXIF privacy leakage, malware or unsafe imagery.
+- Reviewer privilege abuse or unaudited listing decisions.
+- Precise private property coordinates leaking before publication.
+
+## Milestone 3 mitigations and boundaries
+
+- Property/listing operations require the host role and are ownership-scoped in SQL; another host receives `PROPERTY_NOT_FOUND` or `LISTING_NOT_FOUND` rather than ownership disclosure.
+- Listing publication is a state-machine transition permitted only from approved or paused state; submission atomically moves verification to `pending` and records a pending review case.
+- Listing lifecycle and verification state remain separate data fields; approval does not set a global user/property/vehicle verification flag.
+- Parking dimensions and coordinate ranges are validated at the API and constrained/indexed in PostgreSQL where appropriate.
+- NomadGrid generates media storage keys server-side; clients supply only declared MIME type, size, purpose and ordering metadata.
+- The current `registered` media state is metadata-only and is not interpreted as a completed, validated or safe upload.
+- Concrete presigned object-storage upload, file-signature validation, malware scanning, EXIF stripping, image validation/compression, moderation and duplicate detection are deliberately not represented as completed until an approved provider/pipeline exists.
+- Moderator/admin role checks protect listing review endpoints and decisions are written to verification history and the audit stream.
+- Public discovery APIs do not exist yet, so property coordinates are not exposed through a public listing-search surface in this milestone.
 
 ## Broader priority threats
 
