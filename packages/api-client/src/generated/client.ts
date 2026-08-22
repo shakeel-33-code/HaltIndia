@@ -79,6 +79,20 @@ export type CompatibilityStatus = "compatible" | "incompatible" | "unknown";
 
 export type ConstraintOutcome = "exceeded" | "unknown_vehicle" | "unknown_listing";
 
+export type ConversationPage = {
+  items: Array<ConversationSummary>;
+};
+
+export type ConversationSummary = {
+  booking_id: string;
+  conversation_id: string | null;
+  booking_status: string;
+  starts_at: string;
+  ends_at: string;
+  unread_count: number;
+  last_message_at?: string | null;
+};
+
 export type HoldCreate = {
   inventory_unit_id: string;
   starts_at: string;
@@ -155,10 +169,43 @@ export type MediaResponse = {
   state: string;
 };
 
+export type MessageCreate = {
+  body: string;
+};
+
+export type MessagePage = {
+  items: Array<MessageResponse>;
+  next_cursor?: string | null;
+};
+
+export type MessageResponse = {
+  id: string;
+  conversation_id: string;
+  sender_user_id: string;
+  body: string;
+  created_at: string;
+};
+
 export type MetaResponse = {
   service: string;
   api_version: string;
   environment: string;
+};
+
+export type NotificationPage = {
+  items: Array<NotificationResponse>;
+  next_cursor?: string | null;
+};
+
+export type NotificationResponse = {
+  id: string;
+  kind: string;
+  title: string;
+  body: string;
+  resource_type: string;
+  resource_id: string;
+  created_at: string;
+  read_at: string | null;
 };
 
 export type ParkingListingCreate = {
@@ -372,8 +419,35 @@ export type RefundResponse = {
 
 export type RefundStatus = "pending" | "processed" | "failed";
 
+export type ReviewCreate = {
+  rating: number;
+  body?: string | null;
+};
+
 export type ReviewDecision = {
   reason?: string | null;
+};
+
+export type ReviewPage = {
+  items: Array<ReviewResponse>;
+  next_cursor?: string | null;
+};
+
+export type ReviewResponse = {
+  id: string;
+  booking_id: string;
+  target_type: ReviewTarget;
+  rating: number;
+  body: string | null;
+  visibility: string;
+  author_display_name?: string | null;
+  created_at: string;
+};
+
+export type ReviewTarget = "listing" | "traveller";
+
+export type UnreadCountResponse = {
+  unread_count: number;
 };
 
 export type UserRole = "traveller" | "host" | "operator" | "contributor" | "moderator" | "admin";
@@ -490,8 +564,38 @@ export class NomadGridApiClient {
     return this.request<ReconciliationResponse>("GET", `/v1/admin/payments/reconciliation/${encodeURIComponent(String(bookingId))}`, undefined, options);
   }
 
+  hide_review_v1_admin_reviews__review_id__hide_post(reviewId: string, options: ApiRequestOptions = {}): Promise<void> {
+    return this.request<void>("POST", `/v1/admin/reviews/${encodeURIComponent(String(reviewId))}/hide`, undefined, options);
+  }
+
+  restore_review_v1_admin_reviews__review_id__restore_post(reviewId: string, options: ApiRequestOptions = {}): Promise<void> {
+    return this.request<void>("POST", `/v1/admin/reviews/${encodeURIComponent(String(reviewId))}/restore`, undefined, options);
+  }
+
   getMe(options: ApiRequestOptions = {}): Promise<MeResponse> {
     return this.request<MeResponse>("GET", "/v1/me", undefined, options);
+  }
+
+  listMyBookingConversations(options: ApiRequestOptions = {}): Promise<ConversationPage> {
+    return this.request<ConversationPage>("GET", "/v1/me/booking-conversations", undefined, options);
+  }
+
+  listMyBookingMessages(bookingId: string, limit?: number, cursor?: string | null, options: ApiRequestOptions = {}): Promise<MessagePage> {
+    const path = `/v1/me/booking-conversations/${encodeURIComponent(String(bookingId))}/messages`;
+    const query = new URLSearchParams();
+    if (limit !== undefined && limit !== null) query.set("limit", String(limit));
+    if (cursor !== undefined && cursor !== null) query.set("cursor", String(cursor));
+    const suffix = query.toString();
+    const requestPath = suffix ? `${path}?${suffix}` : path;
+    return this.request<MessagePage>("GET", requestPath, undefined, options);
+  }
+
+  createMyBookingMessage(bookingId: string, body: MessageCreate, options: ApiRequestOptions = {}): Promise<MessageResponse> {
+    return this.request<MessageResponse>("POST", `/v1/me/booking-conversations/${encodeURIComponent(String(bookingId))}/messages`, body, options);
+  }
+
+  markMyBookingConversationRead(bookingId: string, options: ApiRequestOptions = {}): Promise<void> {
+    return this.request<void>("POST", `/v1/me/booking-conversations/${encodeURIComponent(String(bookingId))}/read`, undefined, options);
   }
 
   listMyBookings(options: ApiRequestOptions = {}): Promise<Array<BookingResponse>> {
@@ -526,6 +630,10 @@ export class NomadGridApiClient {
     return this.request<RefundResponse>("POST", `/v1/me/bookings/${encodeURIComponent(String(bookingId))}/refunds`, body, options);
   }
 
+  create_traveller_review_v1_me_bookings__booking_id__review_post(bookingId: string, body: ReviewCreate, options: ApiRequestOptions = {}): Promise<ReviewResponse> {
+    return this.request<ReviewResponse>("POST", `/v1/me/bookings/${encodeURIComponent(String(bookingId))}/review`, body, options);
+  }
+
   bootstrapMe(options: ApiRequestOptions = {}): Promise<MeResponse> {
     return this.request<MeResponse>("POST", "/v1/me/bootstrap", undefined, options);
   }
@@ -548,6 +656,10 @@ export class NomadGridApiClient {
 
   getMyHostBooking(bookingId: string, options: ApiRequestOptions = {}): Promise<BookingResponse> {
     return this.request<BookingResponse>("GET", `/v1/me/host/bookings/${encodeURIComponent(String(bookingId))}`, undefined, options);
+  }
+
+  create_host_review_v1_me_host_bookings__booking_id__review_post(bookingId: string, body: ReviewCreate, options: ApiRequestOptions = {}): Promise<ReviewResponse> {
+    return this.request<ReviewResponse>("POST", `/v1/me/host/bookings/${encodeURIComponent(String(bookingId))}/review`, body, options);
   }
 
   replaceMyInventoryAvailability(inventoryId: string, body: AvailabilityRulesReplace, options: ApiRequestOptions = {}): Promise<void> {
@@ -606,6 +718,28 @@ export class NomadGridApiClient {
     return this.request<ParkingListingResponse>("POST", `/v1/me/listings/${encodeURIComponent(String(listingId))}/submit`, undefined, options);
   }
 
+  listMyNotifications(limit?: number, cursor?: string | null, options: ApiRequestOptions = {}): Promise<NotificationPage> {
+    const path = "/v1/me/notifications";
+    const query = new URLSearchParams();
+    if (limit !== undefined && limit !== null) query.set("limit", String(limit));
+    if (cursor !== undefined && cursor !== null) query.set("cursor", String(cursor));
+    const suffix = query.toString();
+    const requestPath = suffix ? `${path}?${suffix}` : path;
+    return this.request<NotificationPage>("GET", requestPath, undefined, options);
+  }
+
+  markAllMyNotificationsRead(options: ApiRequestOptions = {}): Promise<void> {
+    return this.request<void>("POST", "/v1/me/notifications/read-all", undefined, options);
+  }
+
+  getMyNotificationUnreadCount(options: ApiRequestOptions = {}): Promise<UnreadCountResponse> {
+    return this.request<UnreadCountResponse>("GET", "/v1/me/notifications/unread-count", undefined, options);
+  }
+
+  markMyNotificationRead(notificationId: string, options: ApiRequestOptions = {}): Promise<void> {
+    return this.request<void>("POST", `/v1/me/notifications/${encodeURIComponent(String(notificationId))}/read`, undefined, options);
+  }
+
   verifyMyPaymentCheckout(paymentOrderId: string, body: CheckoutVerification, options: ApiRequestOptions = {}): Promise<PaymentOrderResponse> {
     return this.request<PaymentOrderResponse>("POST", `/v1/me/payment-orders/${encodeURIComponent(String(paymentOrderId))}/verify-checkout`, body, options);
   }
@@ -636,6 +770,16 @@ export class NomadGridApiClient {
 
   createMyParkingListing(propertyId: string, body: ParkingListingCreate, options: ApiRequestOptions = {}): Promise<ParkingListingResponse> {
     return this.request<ParkingListingResponse>("POST", `/v1/me/properties/${encodeURIComponent(String(propertyId))}/listings`, body, options);
+  }
+
+  list_received_reviews_v1_me_reviews_received_get(limit?: number, cursor?: string | null, options: ApiRequestOptions = {}): Promise<ReviewPage> {
+    const path = "/v1/me/reviews/received";
+    const query = new URLSearchParams();
+    if (limit !== undefined && limit !== null) query.set("limit", String(limit));
+    if (cursor !== undefined && cursor !== null) query.set("cursor", String(cursor));
+    const suffix = query.toString();
+    const requestPath = suffix ? `${path}?${suffix}` : path;
+    return this.request<ReviewPage>("GET", requestPath, undefined, options);
   }
 
   activateMyRole(body: ActivateRoleRequest, options: ApiRequestOptions = {}): Promise<MeResponse> {
@@ -713,6 +857,16 @@ export class NomadGridApiClient {
     const suffix = query.toString();
     const requestPath = suffix ? `${path}?${suffix}` : path;
     return this.request<Array<AvailabilityResponse>>("GET", requestPath, undefined, options);
+  }
+
+  list_listing_reviews_v1_search_parking__listing_id__reviews_get(listingId: string, limit?: number, cursor?: string | null, options: ApiRequestOptions = {}): Promise<ReviewPage> {
+    const path = `/v1/search/parking/${encodeURIComponent(String(listingId))}/reviews`;
+    const query = new URLSearchParams();
+    if (limit !== undefined && limit !== null) query.set("limit", String(limit));
+    if (cursor !== undefined && cursor !== null) query.set("cursor", String(cursor));
+    const suffix = query.toString();
+    const requestPath = suffix ? `${path}?${suffix}` : path;
+    return this.request<ReviewPage>("GET", requestPath, undefined, options);
   }
 
 }

@@ -23,4 +23,6 @@ def decode_time_cursor(cursor: str | None) -> tuple[datetime, UUID] | None:
         payload = json.loads(base64.urlsafe_b64decode(padded.encode()).decode())
         return datetime.fromisoformat(payload["created_at"]), UUID(payload["id"])
     except (ValueError, KeyError, TypeError, json.JSONDecodeError) as exc:
-        raise ApiError(status_code=400, code="INVALID_CURSOR", message="Invalid pagination cursor.") from exc
+        raise ApiError(
+            status_code=400, code="INVALID_CURSOR", message="Invalid pagination cursor."
+        ) from exc

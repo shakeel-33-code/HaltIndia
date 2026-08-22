@@ -50,8 +50,9 @@ async def list_notifications(
     result = await session.execute(
         text(
             "SELECT id, kind, title, body, resource_type, resource_id, created_at, read_at "
-            "FROM notifications WHERE user_id=:user_id" + predicate +
-            " ORDER BY created_at DESC, id DESC LIMIT :limit"
+            "FROM notifications WHERE user_id=:user_id"
+            + predicate
+            + " ORDER BY created_at DESC, id DESC LIMIT :limit"
         ),
         params,
     )
@@ -67,7 +68,9 @@ async def list_notifications(
     )
 
 
-@router.get("/unread-count", response_model=UnreadCountResponse, operation_id="getMyNotificationUnreadCount")
+@router.get(
+    "/unread-count", response_model=UnreadCountResponse, operation_id="getMyNotificationUnreadCount"
+)
 async def unread_count(session: SessionDep, current_user: CurrentUserDep) -> UnreadCountResponse:
     result = await session.execute(
         text("SELECT COUNT(*) FROM notifications WHERE user_id=:user_id AND read_at IS NULL"),
@@ -88,7 +91,9 @@ async def mark_notification_read(
         {"id": notification_id, "user_id": current_user.id},
     )
     if result.scalar_one_or_none() is None:
-        raise ApiError(status_code=404, code="NOTIFICATION_NOT_FOUND", message="Notification not found.")
+        raise ApiError(
+            status_code=404, code="NOTIFICATION_NOT_FOUND", message="Notification not found."
+        )
     await session.commit()
     return Response(status_code=204)
 

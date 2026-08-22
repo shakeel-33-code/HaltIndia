@@ -19,8 +19,7 @@ class NotificationProviderError(RuntimeError):
 class NotificationProvider(Protocol):
     name: str
 
-    def send(self, request: NotificationDeliveryRequest) -> None:
-        ...
+    def send(self, request: NotificationDeliveryRequest) -> None: ...
 
 
 class FakeNotificationProvider:

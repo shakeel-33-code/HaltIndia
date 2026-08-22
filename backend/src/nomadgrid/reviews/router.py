@@ -56,7 +56,9 @@ def _review(row: Any) -> ReviewResponse:
 
 def _require_moderator(current_user: CurrentUserDep) -> None:
     if not ({UserRole.MODERATOR, UserRole.ADMIN} & set(current_user.roles)):
-        raise ApiError(status_code=403, code="MODERATOR_ROLE_REQUIRED", message="Moderator role required.")
+        raise ApiError(
+            status_code=403, code="MODERATOR_ROLE_REQUIRED", message="Moderator role required."
+        )
 
 
 async def _create_review(
@@ -107,7 +109,9 @@ async def _create_review(
         target_listing_id = booking["listing_id"]
         recipient_user_id = booking["owner_user_id"]
 
-    if booking["status"] != "confirmed" or booking["ends_at"] > datetime.now(booking["ends_at"].tzinfo):
+    if booking["status"] != "confirmed" or booking["ends_at"] > datetime.now(
+        booking["ends_at"].tzinfo
+    ):
         raise ApiError(
             status_code=409,
             code="REVIEW_NOT_ELIGIBLE",
@@ -219,7 +223,9 @@ async def list_listing_reviews(
             "p.display_name AS author_display_name, r.created_at FROM reviews r "
             "LEFT JOIN profiles p ON p.user_id=r.author_user_id "
             "WHERE r.target_type='listing' AND r.target_listing_id=:listing_id "
-            "AND r.visibility='visible'" + predicate + " ORDER BY r.created_at DESC, r.id DESC LIMIT :limit"
+            "AND r.visibility='visible'"
+            + predicate
+            + " ORDER BY r.created_at DESC, r.id DESC LIMIT :limit"
         ),
         params,
     )
@@ -250,8 +256,9 @@ async def list_received_reviews(
             "SELECT r.id, r.booking_id, r.target_type, r.rating, r.body, r.visibility, "
             "p.display_name AS author_display_name, r.created_at FROM reviews r "
             "LEFT JOIN profiles p ON p.user_id=r.author_user_id "
-            "WHERE r.target_type='traveller' AND r.target_user_id=:user_id" + predicate +
-            " ORDER BY r.created_at DESC, r.id DESC LIMIT :limit"
+            "WHERE r.target_type='traveller' AND r.target_user_id=:user_id"
+            + predicate
+            + " ORDER BY r.created_at DESC, r.id DESC LIMIT :limit"
         ),
         params,
     )

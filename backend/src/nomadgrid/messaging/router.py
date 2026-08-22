@@ -77,9 +77,7 @@ def _other_participant(booking: dict[str, Any], current_user_id: UUID) -> UUID:
 
 
 @router.get("", response_model=ConversationPage, operation_id="listMyBookingConversations")
-async def list_conversations(
-    session: SessionDep, current_user: CurrentUserDep
-) -> ConversationPage:
+async def list_conversations(session: SessionDep, current_user: CurrentUserDep) -> ConversationPage:
     result = await session.execute(
         text(
             "SELECT b.id AS booking_id, c.id AS conversation_id, b.status AS booking_status, "
@@ -98,7 +96,9 @@ async def list_conversations(
         ),
         {"user_id": current_user.id},
     )
-    return ConversationPage(items=[ConversationSummary.model_validate(dict(row)) for row in result.mappings()])
+    return ConversationPage(
+        items=[ConversationSummary.model_validate(dict(row)) for row in result.mappings()]
+    )
 
 
 @router.get(
@@ -122,8 +122,9 @@ async def list_messages(
         text(
             "SELECT m.id, m.conversation_id, m.sender_user_id, m.body, m.created_at "
             "FROM booking_messages m JOIN booking_conversations c ON c.id=m.conversation_id "
-            "WHERE c.booking_id=:booking_id" + predicate +
-            " ORDER BY m.created_at DESC, m.id DESC LIMIT :limit"
+            "WHERE c.booking_id=:booking_id"
+            + predicate
+            + " ORDER BY m.created_at DESC, m.id DESC LIMIT :limit"
         ),
         params,
     )

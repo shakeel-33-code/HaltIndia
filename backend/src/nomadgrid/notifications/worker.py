@@ -39,7 +39,9 @@ TEMPLATES: dict[str, NotificationTemplate] = {
     "message.created": NotificationTemplate(
         "New booking message", "You have a new message about a booking.", "booking_message"
     ),
-    "review.created": NotificationTemplate("New review", "You received a new booking review.", "review"),
+    "review.created": NotificationTemplate(
+        "New review", "You received a new booking review.", "review"
+    ),
 }
 
 

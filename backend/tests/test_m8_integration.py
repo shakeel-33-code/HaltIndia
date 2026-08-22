@@ -211,17 +211,23 @@ def test_outbox_projection_is_idempotent_and_notifications_are_scoped() -> None:
         assert unread.json()["unread_count"] >= 1
         notification_id = host_notifications.json()["items"][0]["id"]
         assert (
-            client.post(f"/v1/me/notifications/{notification_id}/read", headers=host_headers).status_code
+            client.post(
+                f"/v1/me/notifications/{notification_id}/read", headers=host_headers
+            ).status_code
             == 204
         )
 
         traveller_notifications = client.get("/v1/me/notifications", headers=traveller_headers)
         assert traveller_notifications.status_code == 200
-        assert any(item["kind"] == "booking.confirmed" for item in traveller_notifications.json()["items"])
+        assert any(
+            item["kind"] == "booking.confirmed" for item in traveller_notifications.json()["items"]
+        )
 
         stranger = _headers("m8-notification-stranger")
         assert client.post("/v1/me/bootstrap", headers=stranger).status_code == 200
         assert (
-            client.post(f"/v1/me/notifications/{notification_id}/read", headers=stranger).status_code
+            client.post(
+                f"/v1/me/notifications/{notification_id}/read", headers=stranger
+            ).status_code
             == 404
         )
