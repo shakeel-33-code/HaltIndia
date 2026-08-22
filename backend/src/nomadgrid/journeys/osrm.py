@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from typing import Any
 
 import httpx
 
@@ -18,17 +17,22 @@ class OSRMRoutingProvider:
         base_url: str,
         profile: str = "driving",
         timeout_seconds: float = 8.0,
+        transport: httpx.AsyncBaseTransport | None = None,
     ) -> None:
         self._base_url = base_url.rstrip("/")
         self._profile = profile
         self._timeout_seconds = timeout_seconds
+        self._transport = transport
 
     async def calculate_route(self, request: RouteRequest) -> RouteResult:
         points = (request.origin, *request.waypoints, request.destination)
         coordinates = ";".join(f"{point.longitude},{point.latitude}" for point in points)
         url = f"{self._base_url}/route/v1/{self._profile}/{coordinates}"
         try:
-            async with httpx.AsyncClient(timeout=self._timeout_seconds) as client:
+            async with httpx.AsyncClient(
+                timeout=self._timeout_seconds,
+                transport=self._transport,
+            ) as client:
                 response = await client.get(
                     url,
                     params={
