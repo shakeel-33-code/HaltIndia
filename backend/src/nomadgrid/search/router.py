@@ -122,6 +122,20 @@ async def search_nearby(
         "ROUND(ST_Distance(p.location, "
         "ST_SetSRID(ST_MakePoint(:lon, :lat), 4326)::geography)::numeric, 3)::float8"
     )
+    cursor_clause = ""
+    params: dict[str, object] = {
+        "lat": lat,
+        "lon": lon,
+        "radius_m": radius_km * 1000,
+        "row_limit": limit + 1,
+    }
+    if cursor_distance is not None and cursor_id is not None:
+        cursor_clause = (
+            f"AND ({distance_expr} > :cursor_distance "
+            f"OR ({distance_expr} = :cursor_distance AND l.id > :cursor_id))"
+        )
+        params.update({"cursor_distance": cursor_distance, "cursor_id": cursor_id})
+
     query = f"""
         SELECT l.id AS listing_id, l.title, l.parking_type,
                p.city, p.region, p.country_code,
@@ -139,25 +153,11 @@ async def search_nearby(
               ST_SetSRID(ST_MakePoint(:lon, :lat), 4326)::geography,
               :radius_m
           )
-          AND (
-              :cursor_distance IS NULL
-              OR {distance_expr} > :cursor_distance
-              OR ({distance_expr} = :cursor_distance AND l.id > :cursor_id)
-          )
+          {cursor_clause}
         ORDER BY distance_m ASC, l.id ASC
         LIMIT :row_limit
     """
-    result = await session.execute(
-        text(query),
-        {
-            "lat": lat,
-            "lon": lon,
-            "radius_m": radius_km * 1000,
-            "cursor_distance": cursor_distance,
-            "cursor_id": cursor_id,
-            "row_limit": limit + 1,
-        },
-    )
+    result = await session.execute(text(query), params)
     rows = [dict(row) for row in result.mappings().all()]
     visible = rows[:limit]
     next_cursor = None
@@ -191,9 +191,21 @@ async def search_bounds(
         except (KeyError, TypeError, ValueError):
             raise _invalid_cursor() from None
 
+    cursor_clause = ""
+    params: dict[str, object] = {
+        "south": south,
+        "west": west,
+        "north": north,
+        "east": east,
+        "row_limit": limit + 1,
+    }
+    if cursor_id is not None:
+        cursor_clause = "AND l.id > :cursor_id"
+        params["cursor_id"] = cursor_id
+
     result = await session.execute(
         text(
-            """
+            f"""
             SELECT l.id AS listing_id, l.title, l.parking_type,
                    p.city, p.region, p.country_code,
                    ROUND(ST_Y(p.location::geometry)::numeric, 3)::float8 AS latitude,
@@ -209,19 +221,12 @@ async def search_bounds(
                   p.location,
                   ST_MakeEnvelope(:west, :south, :east, :north, 4326)::geography
               )
-              AND (:cursor_id IS NULL OR l.id > :cursor_id)
+              {cursor_clause}
             ORDER BY l.id ASC
             LIMIT :row_limit
             """
         ),
-        {
-            "south": south,
-            "west": west,
-            "north": north,
-            "east": east,
-            "cursor_id": cursor_id,
-            "row_limit": limit + 1,
-        },
+        params,
     )
     rows = [dict(row) for row in result.mappings().all()]
     visible = rows[:limit]
