@@ -18,12 +18,11 @@ def _grant_role(user_id: str, role: str) -> None:
         "DATABASE_URL",
         "postgresql+psycopg://nomadgrid:nomadgrid_local_only@localhost:5432/nomadgrid",
     ).replace("postgresql+psycopg://", "postgresql://")
-    with psycopg.connect(database_url) as connection:
-        with connection.cursor() as cursor:
-            cursor.execute(
-                "INSERT INTO user_roles (user_id, role) VALUES (%s, %s) ON CONFLICT DO NOTHING",
-                (user_id, role),
-            )
+    with psycopg.connect(database_url) as connection, connection.cursor() as cursor:
+        cursor.execute(
+            "INSERT INTO user_roles (user_id, role) VALUES (%s, %s) ON CONFLICT DO NOTHING",
+            (user_id, role),
+        )
 
 
 def test_property_parking_listing_review_publish_and_ownership() -> None:
@@ -75,12 +74,12 @@ def test_property_parking_listing_review_publish_and_ownership() -> None:
         assert listing.status_code == 201
         listing_id = listing.json()["id"]
         assert listing.json()["state"] == "draft"
+        assert listing.json()["verification_state"] == "unverified"
 
         media = client.post(
             f"/v1/me/listings/{listing_id}/media",
             headers=host_headers,
             json={
-                "storage_key": f"listing/{listing_id}/front.webp",
                 "mime_type": "image/webp",
                 "size_bytes": 120000,
                 "purpose": "listing_photo",
@@ -89,10 +88,13 @@ def test_property_parking_listing_review_publish_and_ownership() -> None:
         )
         assert media.status_code == 201
         assert media.json()["state"] == "registered"
+        assert media.json()["storage_key"].startswith(f"listings/{listing_id}/")
+        assert media.json()["storage_key"].endswith(".webp")
 
         submitted = client.post(f"/v1/me/listings/{listing_id}/submit", headers=host_headers)
         assert submitted.status_code == 200
         assert submitted.json()["state"] == "submitted"
+        assert submitted.json()["verification_state"] == "pending"
 
         cannot_publish = client.post(f"/v1/me/listings/{listing_id}/publish", headers=host_headers)
         assert cannot_publish.status_code == 409
