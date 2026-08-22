@@ -4,6 +4,8 @@ export type ActivateRoleRequest = {
   role: UserRole;
 };
 
+export type ListingState = "draft" | "submitted" | "under_review" | "approved" | "rejected" | "published" | "paused" | "archived";
+
 export type LivenessResponse = {
   status: string;
 };
@@ -14,11 +16,88 @@ export type MeResponse = {
   roles: Array<string>;
 };
 
+export type MediaCreate = {
+  storage_key: string;
+  mime_type: string;
+  size_bytes: number;
+  purpose?: string;
+  sort_order?: number;
+};
+
+export type MediaResponse = {
+  id: string;
+  storage_key: string;
+  mime_type: string;
+  size_bytes: number;
+  purpose: string;
+  sort_order: number;
+  state: string;
+};
+
 export type MetaResponse = {
   service: string;
   api_version: string;
   environment: string;
 };
+
+export type ParkingListingCreate = {
+  title: string;
+  description?: string | null;
+  parking_type: ParkingType;
+  max_height_cm?: number | null;
+  max_width_cm?: number | null;
+  max_length_cm?: number | null;
+  max_weight_kg?: number | null;
+  gate_width_cm?: number | null;
+  covered?: boolean;
+  paved?: boolean;
+  lighting?: boolean;
+  cctv?: boolean;
+  ev_charging?: boolean;
+  access_24h?: boolean;
+  access_instructions?: string | null;
+};
+
+export type ParkingListingResponse = {
+  id: string;
+  property_id: string;
+  title: string;
+  description: string | null;
+  parking_type: ParkingType;
+  state: ListingState;
+  verification_state: string;
+  max_height_cm: number | null;
+  max_width_cm: number | null;
+  max_length_cm: number | null;
+  max_weight_kg: number | null;
+  gate_width_cm: number | null;
+  covered: boolean;
+  paved: boolean;
+  lighting: boolean;
+  cctv: boolean;
+  ev_charging: boolean;
+  access_24h: boolean;
+  access_instructions: string | null;
+};
+
+export type ParkingListingUpdate = {
+  title?: string | null;
+  description?: string | null;
+  max_height_cm?: number | null;
+  max_width_cm?: number | null;
+  max_length_cm?: number | null;
+  max_weight_kg?: number | null;
+  gate_width_cm?: number | null;
+  covered?: boolean | null;
+  paved?: boolean | null;
+  lighting?: boolean | null;
+  cctv?: boolean | null;
+  ev_charging?: boolean | null;
+  access_24h?: boolean | null;
+  access_instructions?: string | null;
+};
+
+export type ParkingType = "driveway" | "garage" | "covered" | "open_lot" | "other";
 
 export type ProfileResponse = {
   display_name: string | null;
@@ -35,10 +114,59 @@ export type ProfileUpdate = {
   locale?: string | null;
 };
 
+export type PropertyCreate = {
+  name: string;
+  property_type: PropertyType;
+  address_line1: string;
+  address_line2?: string | null;
+  locality?: string | null;
+  city: string;
+  region: string;
+  postal_code?: string | null;
+  country_code: string;
+  latitude: number;
+  longitude: number;
+};
+
+export type PropertyResponse = {
+  id: string;
+  name: string;
+  property_type: PropertyType;
+  address_line1: string;
+  address_line2: string | null;
+  locality: string | null;
+  city: string;
+  region: string;
+  postal_code: string | null;
+  country_code: string;
+  latitude: number;
+  longitude: number;
+  status: string;
+};
+
+export type PropertyType = "residential" | "commercial" | "hospitality" | "parking_facility" | "other";
+
+export type PropertyUpdate = {
+  name?: string | null;
+  address_line1?: string | null;
+  address_line2?: string | null;
+  locality?: string | null;
+  city?: string | null;
+  region?: string | null;
+  postal_code?: string | null;
+  country_code?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
+};
+
 export type ReadinessResponse = {
   status: string;
   database: string;
   postgis?: string | null;
+};
+
+export type ReviewDecision = {
+  reason?: string | null;
 };
 
 export type UserRole = "traveller" | "host" | "operator" | "contributor" | "moderator" | "admin";
@@ -139,6 +267,18 @@ export class NomadGridApiClient {
     return this.request<ReadinessResponse>("GET", "/health/ready", undefined, options);
   }
 
+  listParkingListingReviewQueue(options: ApiRequestOptions = {}): Promise<Array<ParkingListingResponse>> {
+    return this.request<Array<ParkingListingResponse>>("GET", "/v1/admin/listings/review-queue", undefined, options);
+  }
+
+  approveParkingListing(listingId: string, body: ReviewDecision, options: ApiRequestOptions = {}): Promise<ParkingListingResponse> {
+    return this.request<ParkingListingResponse>("POST", `/v1/admin/listings/${encodeURIComponent(String(listingId))}/approve`, body, options);
+  }
+
+  rejectParkingListing(listingId: string, body: ReviewDecision, options: ApiRequestOptions = {}): Promise<ParkingListingResponse> {
+    return this.request<ParkingListingResponse>("POST", `/v1/admin/listings/${encodeURIComponent(String(listingId))}/reject`, body, options);
+  }
+
   getMe(options: ApiRequestOptions = {}): Promise<MeResponse> {
     return this.request<MeResponse>("GET", "/v1/me", undefined, options);
   }
@@ -147,12 +287,60 @@ export class NomadGridApiClient {
     return this.request<MeResponse>("POST", "/v1/me/bootstrap", undefined, options);
   }
 
+  listMyParkingListings(options: ApiRequestOptions = {}): Promise<Array<ParkingListingResponse>> {
+    return this.request<Array<ParkingListingResponse>>("GET", "/v1/me/listings", undefined, options);
+  }
+
+  getMyParkingListing(listingId: string, options: ApiRequestOptions = {}): Promise<ParkingListingResponse> {
+    return this.request<ParkingListingResponse>("GET", `/v1/me/listings/${encodeURIComponent(String(listingId))}`, undefined, options);
+  }
+
+  updateMyParkingListing(listingId: string, body: ParkingListingUpdate, options: ApiRequestOptions = {}): Promise<ParkingListingResponse> {
+    return this.request<ParkingListingResponse>("PATCH", `/v1/me/listings/${encodeURIComponent(String(listingId))}`, body, options);
+  }
+
+  registerMyListingMedia(listingId: string, body: MediaCreate, options: ApiRequestOptions = {}): Promise<MediaResponse> {
+    return this.request<MediaResponse>("POST", `/v1/me/listings/${encodeURIComponent(String(listingId))}/media`, body, options);
+  }
+
+  pauseMyParkingListing(listingId: string, options: ApiRequestOptions = {}): Promise<ParkingListingResponse> {
+    return this.request<ParkingListingResponse>("POST", `/v1/me/listings/${encodeURIComponent(String(listingId))}/pause`, undefined, options);
+  }
+
+  publishMyParkingListing(listingId: string, options: ApiRequestOptions = {}): Promise<ParkingListingResponse> {
+    return this.request<ParkingListingResponse>("POST", `/v1/me/listings/${encodeURIComponent(String(listingId))}/publish`, undefined, options);
+  }
+
+  submitMyParkingListing(listingId: string, options: ApiRequestOptions = {}): Promise<ParkingListingResponse> {
+    return this.request<ParkingListingResponse>("POST", `/v1/me/listings/${encodeURIComponent(String(listingId))}/submit`, undefined, options);
+  }
+
   getMyProfile(options: ApiRequestOptions = {}): Promise<ProfileResponse> {
     return this.request<ProfileResponse>("GET", "/v1/me/profile", undefined, options);
   }
 
   updateMyProfile(body: ProfileUpdate, options: ApiRequestOptions = {}): Promise<ProfileResponse> {
     return this.request<ProfileResponse>("PATCH", "/v1/me/profile", body, options);
+  }
+
+  listMyProperties(options: ApiRequestOptions = {}): Promise<Array<PropertyResponse>> {
+    return this.request<Array<PropertyResponse>>("GET", "/v1/me/properties", undefined, options);
+  }
+
+  createMyProperty(body: PropertyCreate, options: ApiRequestOptions = {}): Promise<PropertyResponse> {
+    return this.request<PropertyResponse>("POST", "/v1/me/properties", body, options);
+  }
+
+  getMyProperty(propertyId: string, options: ApiRequestOptions = {}): Promise<PropertyResponse> {
+    return this.request<PropertyResponse>("GET", `/v1/me/properties/${encodeURIComponent(String(propertyId))}`, undefined, options);
+  }
+
+  updateMyProperty(propertyId: string, body: PropertyUpdate, options: ApiRequestOptions = {}): Promise<PropertyResponse> {
+    return this.request<PropertyResponse>("PATCH", `/v1/me/properties/${encodeURIComponent(String(propertyId))}`, body, options);
+  }
+
+  createMyParkingListing(propertyId: string, body: ParkingListingCreate, options: ApiRequestOptions = {}): Promise<ParkingListingResponse> {
+    return this.request<ParkingListingResponse>("POST", `/v1/me/properties/${encodeURIComponent(String(propertyId))}/listings`, body, options);
   }
 
   activateMyRole(body: ActivateRoleRequest, options: ApiRequestOptions = {}): Promise<MeResponse> {

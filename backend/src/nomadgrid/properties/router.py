@@ -88,7 +88,9 @@ async def _load_property(session: SessionDep, user_id: UUID, property_id: UUID) 
 
 
 @router.get("", response_model=list[PropertyResponse], operation_id="listMyProperties")
-async def list_properties(session: SessionDep, current_user: CurrentUserDep) -> list[PropertyResponse]:
+async def list_properties(
+    session: SessionDep, current_user: CurrentUserDep
+) -> list[PropertyResponse]:
     _require_host(current_user)
     result = await session.execute(
         text(
