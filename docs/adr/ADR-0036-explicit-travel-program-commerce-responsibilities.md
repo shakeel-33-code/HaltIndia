@@ -33,4 +33,4 @@ Travel operators are also an activated capability on the existing canonical iden
 - Marketplace-booked programs can use the established provider boundary while retaining program-specific capacity and cancellation rules.
 - Operator and program trust cannot survive material evidence/content edits without re-review.
 - Partner attribution and program incident escalation are durable and auditable without leaking private handoff or incident text into generic telemetry.
-- Milestone acceptance requires deterministic API artifacts, the complete M0-M13 regression suite, `0013 -> 0012 -> 0013` rollback/re-upgrade proof, and the existing web/Docker smoke gates.
+- Milestone acceptance requires deterministic API artifacts, the complete M0-M13 regression suite, `0013 -> 0012 -> 0013` rollback/re-upgrade proof, strict Ruff/mypy checks, and the existing web/Docker smoke gates.
