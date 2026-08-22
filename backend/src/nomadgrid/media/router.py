@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from contextlib import suppress
 from datetime import UTC, datetime, timedelta
 from typing import Annotated
 from uuid import UUID, uuid4
@@ -295,10 +296,8 @@ async def delete_media(
     provider = _provider(request)
     for key in (row["quarantine_key"], row["processed_key"], row["thumbnail_key"]):
         if key:
-            try:
+            with suppress(ObjectStorageError):
                 provider.delete_object(str(key))
-            except ObjectStorageError:
-                pass
     return Response(status_code=204)
 
 
