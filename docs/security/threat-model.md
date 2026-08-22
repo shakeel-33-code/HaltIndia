@@ -2,7 +2,7 @@
 
 ## Assets
 
-High-value assets now include external-identity mappings, user role assignments, profile data, vehicle dimensions/registration fragments, host property addresses and coordinates, parking constraints, listing media metadata, verification decisions, reviewer actions, and audit records. Future assets include trip context, booking inventory, payment/refund/payout state, private messages, moderation evidence, and additional privileged admin actions.
+High-value assets now include external-identity mappings, user role assignments, profile data, vehicle dimensions/registration fragments, host property addresses and exact coordinates, parking constraints, listing media metadata, verification decisions, reviewer actions, public-search location projections, and audit records. Future assets include trip context, booking inventory, payment/refund/payout state, private messages, moderation evidence, and additional privileged admin actions.
 
 ## Trust boundaries
 
@@ -17,6 +17,10 @@ NomadGrid authorization / ownership checks
   | application-owned decisions
 Property / listing / verification domains
   | host and reviewer policy
+Public geo/search projection
+  | published + approved only, privacy reduced
+Compatibility engine
+  | owned vehicle + public parking constraints
 PostgreSQL / Valkey / object storage
   | service credentials
 External providers
@@ -35,28 +39,38 @@ Admin/trust operations
 - Full vehicle registration identifiers are not stored.
 - Audit records must not contain secrets, tokens, identity documents or private message bodies.
 
-## Milestone 3 supply threats
+## Milestone 3 supply threats and mitigations
 
-- IDOR access to another host's property or listing.
-- Publishing an unreviewed/rejected listing by manipulating lifecycle endpoints.
-- Treating listing approval as universal host/property/KYC verification.
-- Forged coordinates or misleading physical compatibility constraints.
-- Client-controlled object-storage keys overwriting another user's media.
-- Malicious files, MIME spoofing, oversized uploads, EXIF privacy leakage, malware or unsafe imagery.
-- Reviewer privilege abuse or unaudited listing decisions.
-- Precise private property coordinates leaking before publication.
-
-## Milestone 3 mitigations and boundaries
-
-- Property/listing operations require the host role and are ownership-scoped in SQL; another host receives `PROPERTY_NOT_FOUND` or `LISTING_NOT_FOUND` rather than ownership disclosure.
-- Listing publication is a state-machine transition permitted only from approved or paused state; submission atomically moves verification to `pending` and records a pending review case.
-- Listing lifecycle and verification state remain separate data fields; approval does not set a global user/property/vehicle verification flag.
+- IDOR access to another host's property or listing is mitigated by host-role and SQL ownership scoping with not-found semantics.
+- Publication is permitted only from approved or paused lifecycle states; submission atomically moves verification to pending and records a pending review case.
+- Listing approval is separate from host/property/vehicle/KYC verification and never becomes a universal `is_verified` flag.
 - Parking dimensions and coordinate ranges are validated at the API and constrained/indexed in PostgreSQL where appropriate.
-- NomadGrid generates media storage keys server-side; clients supply only declared MIME type, size, purpose and ordering metadata.
-- The current `registered` media state is metadata-only and is not interpreted as a completed, validated or safe upload.
-- Concrete presigned object-storage upload, file-signature validation, malware scanning, EXIF stripping, image validation/compression, moderation and duplicate detection are deliberately not represented as completed until an approved provider/pipeline exists.
-- Moderator/admin role checks protect listing review endpoints and decisions are written to verification history and the audit stream.
-- Public discovery APIs do not exist yet, so property coordinates are not exposed through a public listing-search surface in this milestone.
+- NomadGrid generates media storage keys server-side; concrete upload scanning, signature validation, EXIF stripping and moderation remain deliberately incomplete.
+- Moderator/admin role checks protect review actions, which are recorded in verification history and audit records.
+
+## Milestone 4 geo/search and compatibility threats
+
+- Public discovery accidentally returning draft, rejected, unapproved, paused, or archived supply.
+- Exact household street addresses or exact stored coordinates leaking before a booking policy permits disclosure.
+- Large/unbounded spatial queries creating database resource exhaustion.
+- Invalid or manipulated cursors causing unstable pagination, SQL errors, or information leakage.
+- Cross-user access to a traveller's vehicle through compatibility endpoints.
+- Treating absent parking clearance data as unlimited capacity and presenting an unsafe vehicle fit as compatible.
+- Ranking incompatible supply ahead of safety constraints.
+- Spatial-query implementation bypassing the PostGIS index and degrading as supply grows.
+
+## Milestone 4 mitigations and boundaries
+
+- Public search joins active properties only to parking listings whose lifecycle is `published` and verification state is `approved`; non-public listing detail returns not-found semantics.
+- Public pre-booking responses omit exact address fields and round coordinates to three decimal places. PostgreSQL retains the exact authoritative point for internal spatial calculations.
+- Nearby search validates coordinates, caps radius at 100 km, caps page size at 100 and uses the existing GiST geography index through `ST_DWithin`.
+- Bounding-box search validates north/south/east/west ordering, caps page size and uses a PostGIS geography intersection query. Antimeridian-wrapping viewports remain explicitly unsupported in this milestone.
+- Search collections use opaque cursors with deterministic ordering. Cursor parsing rejects malformed structures instead of interpolating client-controlled SQL.
+- Cursor SQL predicates are emitted only when a cursor is present, avoiding untyped/null prepared-parameter ambiguity and keeping the non-cursor query plan simple.
+- Compatibility requests scope the vehicle by both authenticated `user_id` and vehicle ID before any fit result is returned.
+- Hard compatibility is deterministic. Any exceeded known constraint yields `incompatible`; missing vehicle or listing data yields `unknown`; only fully known passing constraints yield `compatible`.
+- Search does not use ML/LLM ranking for safety eligibility. Publication/verification eligibility and hard physical fit remain explicit gates.
+- Integration tests verify the expected GiST index exists; production-scale query-plan/load validation remains a later hardening responsibility.
 
 ## Broader priority threats
 

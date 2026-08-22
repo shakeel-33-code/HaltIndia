@@ -18,6 +18,8 @@ from nomadgrid.listings.router import admin_router as listing_admin_router
 from nomadgrid.listings.router import router as listings_router
 from nomadgrid.profiles.router import router as profiles_router
 from nomadgrid.properties.router import router as properties_router
+from nomadgrid.search.router import compatibility_router
+from nomadgrid.search.router import router as search_router
 from nomadgrid.shared.config import get_settings
 from nomadgrid.shared.database import create_database_engine, create_session_factory
 from nomadgrid.shared.errors import (
@@ -65,7 +67,7 @@ def create_app(authenticator: Authenticator | None = None) -> FastAPI:
 
     app = FastAPI(
         title="NomadGrid API",
-        version="0.3.0",
+        version="0.4.0",
         description="Production-oriented API foundation for NomadGrid.",
         lifespan=lifespan,
     )
@@ -96,6 +98,8 @@ def create_app(authenticator: Authenticator | None = None) -> FastAPI:
     app.include_router(properties_router)
     app.include_router(listings_router)
     app.include_router(listing_admin_router)
+    app.include_router(search_router)
+    app.include_router(compatibility_router)
 
     @app.get("/v1/meta", response_model=MetaResponse, tags=["meta"], operation_id="getMeta")
     async def meta() -> MetaResponse:

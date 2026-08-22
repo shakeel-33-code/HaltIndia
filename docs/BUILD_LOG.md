@@ -1,268 +1,177 @@
 # NomadGrid AI build log
 
-This log records meaningful AI-assisted changes, commands/checks, decisions, problems, risks and intentionally deferred work.
+This file is the durable build history for meaningful AI-assisted engineering work. It records scope, decisions, checks, failures discovered during implementation, known limitations, and work deliberately deferred. Chat history is not a source of truth.
 
-## 2026-08-22 — Milestone 0 foundation
+## 2026-08-22 — Milestone 0 repository foundation
 
-Repository foundation, governance, Docker PostgreSQL/PostGIS + Valkey, CI, ADRs, security/runbook/OSS documentation established. PR #1 merged with green repository-contract and infrastructure jobs.
+### Scope and implementation
+
+Established the `shakeel-33-code/HaltIndia` repository as the GitHub home of the NomadGrid product/code namespace. Added repository governance, documentation structure, ADR conventions, local Docker infrastructure, PostgreSQL/PostGIS, Valkey, CI, environment conventions, security baseline, runbooks, OSS inventory and third-party notices.
+
+### Decisions
+
+- Modular monolith first, with service-ready domain boundaries.
+- PostgreSQL/PostGIS is authoritative transactional/geospatial state.
+- Valkey is ephemeral coordination only and was selected instead of current Redis releases because the project's permissive-license policy rejects the relevant Redis licensing options for the proprietary core.
+- Feature work proceeds through milestone branches and pull requests rather than direct-to-main development.
+
+### Acceptance
+
+PR #1 was merged only after repository-contract and infrastructure checks were green.
+
+---
 
 ## 2026-08-22 — Milestone 1 backend/web skeleton
 
-### Approved scope
+### Scope and implementation
 
-FastAPI + Next.js skeleton, PostgreSQL/PostGIS migration, generated OpenAPI TypeScript client, health/readiness, Docker and expanded CI. No identity/listing/booking/payment implementation.
+Added the runnable platform foundation:
 
-### Implementation
+- FastAPI runtime, Pydantic settings, SQLAlchemy async database engine and structured JSON logging.
+- Request/correlation IDs, safe exception handling and baseline security headers.
+- `/health/live`, `/health/ready` and `/v1/meta`.
+- Alembic revision `0001` enabling PostGIS capability.
+- Deterministic FastAPI OpenAPI export and generated TypeScript API client.
+- Committed `uv.lock` and `pnpm-lock.yaml` with frozen dependency installs.
+- Next.js App Router + TypeScript + Tailwind product shell, component tests and Playwright accessibility smoke.
+- Docker images for API/web and full-stack Compose health checks.
+- ADR-0011 through ADR-0014 plus API/database/local-development documentation.
 
-- Added typed FastAPI runtime, environment settings, structured JSON logging, request/correlation IDs, safe exception handling and security headers.
-- Added `/health/live`, `/health/ready`, and `/v1/meta`.
-- Added SQLAlchemy async database engine and Alembic revision `0001` for PostGIS capability.
-- Added deterministic OpenAPI export and generated TypeScript API client with committed `openapi.json`.
-- Added committed `uv.lock` and `pnpm-lock.yaml`; CI and Docker now use frozen dependency installs.
-- Added Next.js App Router + Tailwind NomadGrid product shell, component test, and Playwright Chromium product-shell/accessibility smoke tests.
-- Added Docker images for API and web plus full-stack Compose health checks.
-- Added ADR-0011 through ADR-0014, updated database/local-development documentation, and expanded OSS inventory.
-- CI retains read-only repository permissions; generated artifacts are regenerated and checked for drift rather than modified by the final quality gate.
+### Failures discovered and corrected
 
-### Failures discovered and corrected during implementation
+- Ruff exposed formatting/import-order defects; source was fixed rather than lint rules weakened.
+- Strict mypy exposed exception-handler callable variance; handler typing was corrected without blanket ignores.
+- pnpm blocked required transitive lifecycle scripts; only the required packages were explicitly allowlisted rather than disabling the protection globally.
+- Docker smoke exposed a CORS environment parsing problem; configuration was made explicit and deterministic.
+- Vitest initially discovered Playwright specs; test discovery boundaries were corrected instead of disabling either suite.
 
-- Ruff initially exposed formatting and import-order failures; source was corrected rather than weakening lint/format rules.
-- Strict mypy exposed Starlette exception-handler callable variance. The handler accepts the base `Exception` type while registration remains specific; no blanket ignore was added.
-- pnpm 11 blocked transitive lifecycle scripts for `esbuild` and `unrs-resolver`; only those two required package builds are explicitly allowlisted with `allowBuilds`.
-- Full-stack Docker smoke exposed Pydantic Settings treating a list-valued CORS environment variable as JSON. The environment contract is now a comma-separated string translated to a list at the application boundary.
-- Vitest initially discovered Playwright E2E specs. Unit-test discovery is now explicitly scoped to `src/**/*.test.{ts,tsx}` rather than disabling either suite.
-- The first CI phase generated missing dependency lockfiles. The final workflow was then tightened to frozen installs and deterministic generated-artifact drift detection.
+### Quality contract
 
-### Commands/checks represented by the accepted CI contract
+Backend format/lint/type/tests, empty-database migration, readiness integration, deterministic generated-client drift, frozen JS dependencies, web lint/type/unit/build/E2E, and Docker full-stack smoke became required CI gates.
 
-Backend:
+### Deferred
 
-- `uv sync --frozen`
-- `ruff format --check .`
-- `ruff check .`
-- `mypy src`
-- `pytest tests/test_app.py`
+Identity, profiles, vehicles, properties, listings, inventory, booking, payments, production OTel exporters, production error tracking and external providers remained unimplemented.
 
-Database/integration:
-
-- `docker compose up -d --wait postgres valkey`
-- `alembic upgrade head` from an empty database
-- `pytest tests/test_readiness_integration.py`
-- `alembic downgrade base`
-- `alembic upgrade head`
-
-Generated contract:
-
-- `uv sync --frozen`
-- regenerate OpenAPI + TypeScript client
-- `pnpm install --frozen-lockfile`
-- `git diff --exit-code` on lockfiles/OpenAPI/generated client
-
-Web:
-
-- `pnpm install --frozen-lockfile`
-- ESLint
-- TypeScript `--noEmit`
-- Vitest component test
-- Next.js production build
-- Chromium installation
-- Playwright product-shell and baseline accessibility smoke tests
-
-System:
-
-- `docker compose config --quiet`
-- Docker build for API and web
-- full-stack `docker compose up -d --wait`
-- Alembic migration inside the API container
-- API liveness/readiness HTTP smoke
-- web HTTP smoke
-- clean Compose teardown
-
-### Verified CI result
-
-GitHub Actions run **#12** (`32541498535`) on commit `e59679998221ea637ba370bd7321cac31486a35b` completed every implemented-scope job successfully before this documentation-only record was added:
-
-- repository-contract: PASS
-- generated-contract: PASS
-- backend-quality: PASS
-- database-integration: PASS
-- web-quality: PASS
-- docker-smoke: PASS
-
-The final documentation commit must itself receive the same green CI contract before PR #2 is considered mergeable.
-
-### Build-agent environment observed
-
-Python 3.13.5, Node 22.16.0 and uv 0.10.0 were available. pnpm and Docker were not available and outbound package-registry DNS was unavailable in the build-agent container. Authoritative dependency installation, Docker and browser validation therefore came from GitHub Actions rather than being falsely reported as local execution.
-
-### Known limitations / intentionally deferred work
-
-- Authentication and authorization are intentionally absent until Milestone 2.
-- User/profile/vehicle/property/listing/inventory/booking/payment schemas do not exist yet.
-- Valkey is available as ephemeral infrastructure but is not consulted by current application endpoints.
-- The OpenAPI generator intentionally supports the small Milestone 1 contract surface and fails on unsupported schema shapes; it should be replaced with a mature permissive generator when API complexity justifies it.
-- Production OpenTelemetry exporters and Sentry-equivalent error tracking are not wired yet; structured logs and correlation primitives exist.
-- GitHub Actions currently use upstream major-version action tags; immutable SHA pinning remains a hardening item before production launch.
-- No external maps, payment, KYC, email, SMS or push provider is integrated in this milestone.
+---
 
 ## 2026-08-22 — Milestone 2 identity, profiles and vehicles
 
-### Approved scope
+### Scope and implementation
 
-Managed-auth architecture without a custom authentication protocol, one canonical user with multiple roles, traveller/host profile foundations, vehicle profiles, audit records, migration `0002`, ownership authorization primitives, versioned REST APIs, generated TypeScript client coverage, and integration tests. Properties/listings, KYC, maps, bookings and payments remain outside this milestone.
+- Added a provider-neutral `Authenticator` port resolving requests to an `AuthPrincipal(issuer, subject, email)`.
+- Production identity defaults fail closed until an approved managed OIDC adapter is supplied.
+- Added a development-header authenticator restricted to local/test/development environments.
+- Added canonical users uniquely mapped by `(auth_issuer, auth_subject)` with concurrency-safe bootstrap.
+- Added many roles per one canonical user; traveller and host are self-activatable while privileged roles are not.
+- Added profile/onboarding state, user-owned vehicles, privacy-minimized registration metadata and append-oriented audit records.
+- Added `/v1/me` identity/profile/vehicle APIs with ownership isolation and not-found semantics for cross-user vehicle access.
+- Added Alembic revision `0002` with users, roles, profiles, vehicles and audit records.
+- Expanded the in-repository OpenAPI generator to support mutations, JSON bodies, path parameters, enum unions, 204 responses, caller headers/signals and structured API errors.
+- Added ADR-0015 through ADR-0017 and updated architecture/database/security/runbook/API-client documentation.
 
-### Implementation
+### Failures discovered and corrected
 
-- Added a provider-neutral `Authenticator` port resolving requests to `AuthPrincipal(issuer, subject, email)` while keeping identity-provider SDK/payload details outside domain code.
-- Added a fail-closed production default: requests requiring identity return `AUTH_PROVIDER_NOT_CONFIGURED` until a managed provider adapter is supplied.
-- Added a header-based development authenticator only for local/test/development environments; application startup refuses this mode outside non-production.
-- Added canonical `users` identity mapping keyed uniquely by `(auth_issuer, auth_subject)` and concurrency-safe first-login bootstrap using PostgreSQL `ON CONFLICT`.
-- Added separate `user_roles` storage so one account can simultaneously be traveller and host; only traveller/host are self-activatable in this milestone.
-- Added one-to-one profile storage and profile onboarding state.
-- Added user-owned vehicle profiles with compatibility-critical dimensions and database constraints.
-- Minimized registration data to country plus a short suffix; full vehicle registration numbers/documents are intentionally not retained.
-- Added append-oriented audit records for user bootstrap, role activation, profile updates and vehicle lifecycle events without logging sensitive payloads.
-- Added request-scoped async SQLAlchemy sessions and stable `ApiError` handling for expected domain/auth failures.
-- Added `/v1/me/bootstrap`, `/v1/me`, `/v1/me/roles`, `/v1/me/profile`, and owned vehicle CRUD/archive APIs.
-- Added cross-user ownership isolation: another user's vehicle is returned as `VEHICLE_NOT_FOUND`, avoiding resource-existence disclosure.
-- Added Alembic revision `0002` for users, roles, profiles, vehicles and audit records, with FK ownership, checks and indexes.
-- Expanded the in-repository OpenAPI generator from GET-only operations to GET/POST/PATCH/DELETE, JSON bodies, path parameters, typed enum unions, 204 responses, caller-provided headers/signals and structured `NomadGridApiError` responses.
-- Regenerated and committed OpenAPI + TypeScript client output. The final CI workflow is read-only again and rejects contract drift.
-- Added ADR-0015 through ADR-0017 plus database, threat-model, domain-boundary, local-development, API-client, API app and OSS documentation updates.
+- Ruff found formatting/import issues; code was corrected.
+- The original generated client was GET-only; it was extended rather than duplicating frontend models by hand.
+- The first path-parameter generator confused TypeScript template braces with OpenAPI placeholders; placeholder validation was narrowed to real path parameters.
+- Generated OpenAPI/client drift correctly failed until deterministic output was synchronized; final CI returned to read-only drift checking.
 
-### Integration behavior covered
+### Acceptance
 
-`backend/tests/test_identity_integration.py` exercises:
+PR #3 was accepted only after repository, generated-contract, backend, database/integration, web and Docker jobs were green, including migration `0002 -> 0001 -> 0002` coverage.
 
-- first bootstrap creates one traveller identity;
-- repeated bootstrap is idempotent and preserves the same NomadGrid user ID;
-- the same account can activate host without creating a duplicate user;
-- profile updates persist and advance onboarding state;
-- vehicle creation stores physical compatibility data;
-- a different authenticated user cannot read another user's vehicle;
-- the owner can read/archive a vehicle and archived vehicles disappear from active APIs;
-- managed authentication fails closed when no production provider adapter is configured.
+### Deferred
 
-Database CI also executes the existing PostGIS readiness integration test, migrates an empty database to `head`, downgrades from `0002` to `0001`, and upgrades again.
+Concrete OIDC vendor selection, KYC/verification, properties/listings, geospatial search, booking concurrency, payments and provider integrations remained outside the milestone.
 
-### Failures discovered and corrected during implementation
-
-- Ruff exposed formatting/import-order violations in newly added modules. Source formatting/import boundaries were corrected; Ruff rules were not weakened.
-- The original generated client supported only GET endpoints and therefore could not satisfy Milestone 2 profile/vehicle mutations. The generator was intentionally extended rather than manually maintaining duplicate TypeScript models/methods.
-- The first path-parameter implementation incorrectly treated TypeScript template-literal braces as unresolved OpenAPI placeholders. The validation was narrowed to actual `{parameter_name}` placeholders and generation then succeeded for vehicle resource routes.
-- Generated OpenAPI/client drift correctly failed CI while the new API contract was not committed. A one-time branch synchronization job produced the deterministic generated output, after which write permissions and auto-commit behavior were removed and the normal read-only drift gate restored.
-- No test, type rule, migration gate, validation rule or authorization check was disabled to resolve these failures.
-
-### Commands/checks represented by the Milestone 2 CI contract
-
-Backend:
-
-- `uv sync --frozen`
-- `ruff format --check .`
-- `ruff check .`
-- `mypy src`
-- `pytest tests/test_app.py`
-
-Database/domain integration:
-
-- `docker compose up -d --wait postgres valkey`
-- `alembic upgrade head`
-- `pytest tests/test_readiness_integration.py tests/test_identity_integration.py`
-- `alembic downgrade 0001`
-- `alembic upgrade head`
-
-Generated contract:
-
-- regenerate FastAPI OpenAPI and TypeScript API client;
-- `pnpm install --frozen-lockfile`;
-- `git diff --exit-code` on backend lock, pnpm lock, OpenAPI and generated client.
-
-Web/system regression gates remain unchanged from Milestone 1: ESLint, TypeScript, Vitest, Next.js production build, Playwright Chromium accessibility smoke, Docker Compose validation/build/start, migration and API/web HTTP smoke.
-
-### Acceptance status
-
-PR #3 was accepted only after the complete read-only CI contract passed on its final reviewed head.
-
-### Known limitations / intentionally deferred work
-
-- A concrete managed OIDC vendor is intentionally not selected or integrated yet. Production identity-required endpoints fail closed until that adapter exists.
-- The local development authenticator is not a production authentication mechanism.
-- Identity verification/KYC remains a separate future trust domain; there is no generic `is_verified` flag.
-- Properties/listings/inventory, geospatial search, booking concurrency and payments were intentionally deferred to later milestones.
-- Vehicle verification evidence is not implemented; physical profile data is distinct from future verification state.
-- Audit records are append-oriented application records but immutable-storage/retention controls will be strengthened with production infrastructure.
-- GitHub Actions still use upstream major-version action tags; immutable SHA pinning remains required production hardening.
-- No new third-party runtime dependency or copied OSS source was introduced in Milestone 2.
+---
 
 ## 2026-08-22 — Milestone 3 properties and typed parking listings
 
+### Scope and implementation
+
+- Added host-owned properties with structured address data and authoritative PostGIS `geography(Point,4326)` locations.
+- Added the GiST spatial index used by later discovery queries.
+- Added typed parking listings with explicit height, width, length, weight, gate-width and operational constraints instead of opaque JSON.
+- Added explicit listing lifecycle states and kept listing verification state separate from lifecycle.
+- Submission atomically transitions the listing and creates a pending verification case.
+- Added provider-neutral listing-media metadata with server-generated listing-scoped storage keys; image bytes are not stored in PostgreSQL.
+- Added moderator/admin review queue plus approve/reject operations with verification history and audit records.
+- Added Alembic revision `0003` with property/listing/media/verification tables, constraints and indexes.
+- Added integration tests for host authorization, PostGIS coordinate persistence, listing lifecycle, media registration, verification review, cross-user isolation, approval, publication and pause.
+- Added ADR-0018 and updated root/API/database/domain/security documentation.
+
+### Failures discovered and corrected
+
+- Ruff rejected formatting, long SQL literals, unused imports and nested context-manager style; source was corrected instead of lint configuration weakened.
+- The first media contract allowed caller-controlled storage keys; the API was hardened to generate storage keys server-side.
+- The first submit flow left verification state unverified; lifecycle/verification/pending-review creation was made one transaction.
+- Generated API artifacts drifted after the new routes; deterministic artifacts were synchronized and temporary write automation removed before final acceptance.
+
+### Acceptance
+
+PR #4's final accepted CI proved repository contract, generated contract, Ruff, strict mypy, API tests, clean migration to `0003`, integration tests, downgrade to `0002` and re-upgrade, web lint/type/test/build/E2E, and Docker full-stack smoke.
+
+### Deferred
+
+Concrete object-storage uploads and file-security processing, public geo search, route-aware search, inventory/availability, booking, payments, frontend host/admin workflows and concrete OIDC selection remained outside the milestone.
+
+---
+
+## 2026-08-22 — Milestone 4 geo search and vehicle compatibility
+
 ### Approved scope
 
-Host-owned properties, typed parking listings, media-upload metadata foundation, host listing workflow, separate listing verification states, moderator/admin review, migration `0003`, API/client updates, security documentation and integration coverage. Public search, availability, booking, payments and concrete object-storage providers remain outside the milestone.
+Public PostGIS nearby and bounding-box parking discovery, deterministic vehicle hard-constraint compatibility, cursor pagination, privacy-aware public location projection, generated TypeScript query-parameter support, integration tests and documentation. Inventory, holds, booking, payments, route-corridor search and frontend map UX remain outside this milestone.
 
 ### Implementation
 
-- Added a property domain scoped to authenticated hosts, with structured address data and authoritative PostGIS `geography(Point,4326)` location.
-- Added a GiST spatial index so Milestone 4 can build nearby and geospatial queries without changing location ownership.
-- Added typed parking listings attached to properties. Compatibility-critical maximum height, width, length, weight and gate width are explicit fields rather than opaque JSON.
-- Added parking operational attributes for covered/paved space, lighting, CCTV, EV charging, 24-hour access and access instructions.
-- Added explicit listing lifecycle states: draft, submitted, under-review, approved, rejected, published, paused and archived.
-- Kept verification state separate from listing lifecycle. Submission atomically changes verification to `pending` and appends a pending verification case; moderator/admin decisions append approved/rejected review records.
-- Added host ownership isolation for property/listing reads and mutations with not-found semantics for cross-user resources.
-- Added provider-neutral listing-media metadata. NomadGrid generates storage keys server-side; clients cannot choose arbitrary object keys. PostgreSQL stores metadata only and never stores image bytes.
-- Added moderator/admin review queue and approve/reject endpoints. Reviewer decisions are recorded in verification history and audit records.
-- Added Alembic revision `0003` with property/listing/media/verification tables, FK ownership, state/dimension constraints, indexes and tested downgrade back to `0002`.
-- Added supply-domain integration tests covering host-role enforcement, property creation, PostGIS coordinate round-trip, listing creation, media registration, pending verification, invalid pre-approval publication, cross-user isolation, admin review, approval, publication and pause.
-- Regenerated OpenAPI and the TypeScript client after extending the API surface. Final CI remains read-only and checks generated-artifact drift.
-- Added ADR-0018 and updated root/API/database/domain/security documentation to match implemented behavior.
+- Added the `search` domain with public nearby, viewport and listing-detail endpoints over existing PostGIS property geography.
+- Public discovery includes only active properties whose parking listings are both `published` and verification `approved`.
+- Nearby queries use `ST_DWithin` plus `ST_Distance`, deterministic `(distance, listing_id)` ordering, a 100 km maximum radius, a 100-item maximum page size and opaque cursor pagination.
+- Bounding-box queries use PostGIS geography intersection and deterministic listing-ID cursor pagination for map viewport consumption.
+- Public pre-booking results omit exact street addresses and round coordinates to three decimal places; exact property coordinates remain authoritative internally.
+- Added a deterministic compatibility engine comparing vehicle height, width, length and weight against listing constraints plus vehicle width against gate width.
+- Compatibility is tri-state: exceeded known constraints are `incompatible`; any required unknown data without an exceeded constraint is `unknown`; only fully-known passing constraints are `compatible`.
+- Compatibility first scopes the vehicle to the authenticated owner, preserving cross-user vehicle privacy.
+- Extended the in-repository OpenAPI TypeScript generator to support required and optional query parameters with `URLSearchParams`.
+- Added unit tests for compatible/incompatible/unknown semantics and PostgreSQL/PostGIS integration tests for nearby search, cursor pagination, viewport search, privacy projection, publication filtering, ownership isolation and spatial-index presence.
+- Added ADR-0019 and updated root/API/domain/security documentation.
+- No database schema revision was required; Milestone 4 deliberately reuses the Milestone 3 `geography(Point,4326)` column and GiST index.
 
-### Failures discovered and corrected during implementation
+### Failures discovered and corrected
 
-- Ruff formatting checks initially rejected new migration/router/test files. Files were formatted; formatting rules were not disabled.
-- Ruff lint then exposed long SQL literals, unused FastAPI imports and nested context-manager style. Queries/imports/tests were corrected rather than weakening lint configuration.
-- The initial media-registration request allowed a caller-provided storage key. This was tightened before acceptance: NomadGrid now derives a unique listing-scoped storage key from the server-generated media UUID and validated MIME type.
-- The initial listing submission changed lifecycle state without changing verification state. Submission was made atomic so lifecycle becomes `submitted`, verification becomes `pending`, and a pending verification case is created in the same transaction.
-- Generated OpenAPI/client output drifted after the new supply routes and hardened media request shape. A temporary milestone-only synchronization workflow regenerated deterministic output and was removed before final acceptance so the normal CI workflow retains read-only repository permissions.
-- No test, type rule, authorization rule, validation constraint or migration gate was disabled to resolve these failures.
+- The first nearby cursor query sent `NULL` cursor parameters inside a prepared SQL predicate. PostgreSQL/psycopg failed with `AmbiguousParameter` because the null bind type could not be inferred. The query now emits cursor predicates only when a validated cursor is present, removing the ambiguous bind and simplifying the no-cursor query plan.
+- The initial bounding-box cursor used the same nullable-parameter pattern; it was hardened to emit the cursor predicate only when an actual cursor ID exists.
+- Query-bearing endpoints exceeded the previous generated-client surface. The generator was extended rather than introducing manually duplicated TypeScript request models.
+- Generated OpenAPI/client drift was synchronized once during implementation; temporary write workflows were removed before final acceptance so normal CI remains read-only.
+- No test, type rule, spatial eligibility rule, ownership check, validation boundary or generated-contract gate was disabled to resolve failures.
 
-### Milestone 3 CI contract
+### Quality contract
 
-Backend:
+Milestone 4 CI requires:
 
-- `uv sync --frozen`
-- `ruff format --check .`
-- `ruff check .`
-- `mypy src`
-- API unit tests
+- repository policy checks;
+- deterministic OpenAPI/client regeneration and zero drift;
+- frozen Python and pnpm installs;
+- Ruff format/lint and strict mypy;
+- API and compatibility unit tests;
+- PostgreSQL/PostGIS + Valkey startup;
+- clean migration to `head` and M0-M3 regression integration tests plus search integration tests;
+- re-proof of the `0003 -> 0002 -> 0003` migration path because M4 adds no schema revision;
+- web ESLint, TypeScript, Vitest, Next.js production build and Playwright Chromium accessibility smoke;
+- Docker Compose validation, API/web builds, full-stack startup, migration, liveness/readiness and web HTTP smoke.
 
-Database/domain integration:
-
-- PostgreSQL/PostGIS + Valkey startup
-- `alembic upgrade head` from an empty database
-- readiness, identity and supply-domain integration tests
-- `alembic downgrade 0002`
-- `alembic upgrade head`
-
-Generated contract:
-
-- deterministic FastAPI OpenAPI + TypeScript client regeneration
-- frozen pnpm install
-- zero generated-artifact drift
-
-Web/system regression gates remain: ESLint, TypeScript, Vitest, Next.js production build, Playwright Chromium accessibility smoke, Docker Compose validation/build/start, migration and API/web HTTP smoke.
+A fresh CI run on the final PR head is required before merge. Exact accepted run/head details belong in PR #5 once all jobs are green.
 
 ### Known limitations / intentionally deferred work
 
-- `listing_media.state=registered` means metadata has been registered only; it does not claim an object exists or has passed security processing.
-- Concrete S3/R2/GCS/Azure presigned uploads, file-signature validation, malware scanning, EXIF removal, image validation/compression, moderation and duplicate detection remain future provider/worker work.
-- Listing approval is not universal identity, property-control, business or vehicle verification.
-- Public geospatial discovery, vehicle compatibility filtering and ranking are Milestone 4 work.
-- Inventory/availability, holds and booking concurrency are Milestone 5 work.
-- Payments/refunds/payouts remain Milestone 6.
-- User-facing host/admin web workflows remain intentionally deferred; this milestone establishes the authoritative domain/API boundary first.
-- Concrete managed OIDC selection remains outstanding; production authentication continues to fail closed.
-- GitHub Actions major-version tags remain a production supply-chain hardening item.
-
-### Acceptance status
-
-PR #4 must receive a fresh fully green read-only CI run on the final documentation head before merge. The exact accepted run ID and head SHA will be recorded in the PR description after every implemented-scope job passes.
+- Route-corridor search, detour calculations and external routing/geocoding providers are not implemented.
+- Bounding boxes that wrap the antimeridian are not supported yet.
+- Pre-booking coordinate coarsening is a privacy baseline, not the final policy for every resource category or jurisdiction.
+- Search ranking is intentionally deterministic and simple; availability, price, reviews and learned ranking are future inputs after hard eligibility.
+- Compatibility currently depends on host-entered parking constraints and traveller-entered vehicle dimensions. Future verification/freshness mechanisms must increase confidence before stronger safety claims are made.
+- Inventory/availability, temporary holds and booking concurrency are the next domain milestone; payments remain later.
+- A concrete production OIDC vendor remains unselected; production identity-required routes continue to fail closed.
+- GitHub Actions major-version tags remain a supply-chain hardening item before production launch.

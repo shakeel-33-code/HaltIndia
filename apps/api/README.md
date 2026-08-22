@@ -15,7 +15,7 @@ Operational endpoints: `/health/live`, `/health/ready`. Public versioned API beg
 
 ## Implemented domains
 
-Milestone 2 provides provider-neutral identity, profile and owned-vehicle capabilities. Milestone 3 adds host-owned properties and typed parking listings.
+Milestone 2 provides provider-neutral identity, profile and owned-vehicle capabilities. Milestone 3 adds host-owned properties and typed parking listings. Milestone 4 adds public PostGIS parking discovery and authenticated deterministic vehicle compatibility.
 
 Host supply endpoints include:
 
@@ -28,6 +28,20 @@ Host supply endpoints include:
 - `POST /v1/me/listings/{listing_id}/publish`
 - `POST /v1/me/listings/{listing_id}/pause`
 - `POST /v1/me/listings/{listing_id}/media`
+
+Public search endpoints:
+
+- `GET /v1/search/parking/nearby`
+- `GET /v1/search/parking/bounds`
+- `GET /v1/search/parking/{listing_id}`
+
+Only active-property parking listings that are both published and verification-approved are public. Pre-booking search intentionally omits exact street addresses and coarsens coordinates. Nearby search is capped at 100 km and uses cursor pagination.
+
+Authenticated compatibility endpoint:
+
+- `GET /v1/me/vehicles/{vehicle_id}/compatibility/{listing_id}`
+
+Compatibility is a deterministic hard-constraint calculation. Missing safety data returns `unknown`; it is never treated as unlimited capacity. Vehicle ownership is enforced before compatibility data is evaluated.
 
 Moderator/admin review endpoints include the listing review queue plus approve/reject actions under `/v1/admin/listings`.
 
