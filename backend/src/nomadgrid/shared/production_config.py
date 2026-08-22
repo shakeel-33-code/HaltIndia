@@ -38,6 +38,22 @@ def validate_production_configuration(settings: Settings) -> None:
         or not settings.razorpay_webhook_secret
     ):
         errors.append("Razorpay configuration is incomplete")
+    if settings.pilot_enabled:
+        pilot_values = (
+            settings.pilot_corridor_code,
+            settings.pilot_corridor_name,
+            settings.pilot_min_latitude,
+            settings.pilot_min_longitude,
+            settings.pilot_max_latitude,
+            settings.pilot_max_longitude,
+        )
+        if any(value is None for value in pilot_values):
+            errors.append("enabled production pilot requires complete corridor configuration")
+        elif (
+            settings.pilot_min_latitude >= settings.pilot_max_latitude
+            or settings.pilot_min_longitude >= settings.pilot_max_longitude
+        ):
+            errors.append("pilot corridor bounds must define a valid bounding box")
 
     if errors:
         raise RuntimeError("Unsafe production configuration: " + "; ".join(errors))
