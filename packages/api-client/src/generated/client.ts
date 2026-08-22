@@ -159,6 +159,18 @@ export type MediaCreate = {
   sort_order?: number;
 };
 
+export type MediaItemResponse = {
+  id: string;
+  mime_type: string;
+  size_bytes: number;
+  purpose: string;
+  sort_order: number;
+  state: string;
+  width_px?: number | null;
+  height_px?: number | null;
+  processing_error_code?: string | null;
+};
+
 export type MediaResponse = {
   id: string;
   storage_key: string;
@@ -167,6 +179,22 @@ export type MediaResponse = {
   purpose: string;
   sort_order: number;
   state: string;
+};
+
+export type MediaUploadCreate = {
+  mime_type: string;
+  size_bytes: number;
+  purpose?: string;
+  sort_order?: number;
+};
+
+export type MediaUploadResponse = {
+  id: string;
+  state: string;
+  upload_url: string;
+  upload_method: string;
+  upload_headers: Record<string, unknown>;
+  expires_at: string;
 };
 
 export type MessageCreate = {
@@ -234,6 +262,8 @@ export type ParkingListingResponse = {
   parking_type: ParkingType;
   state: ListingState;
   verification_state: string;
+  verification_revision: number;
+  approved_revision: number | null;
   max_height_cm: number | null;
   max_width_cm: number | null;
   max_length_cm: number | null;
@@ -389,6 +419,16 @@ export type PropertyUpdate = {
   latitude?: number | null;
   longitude?: number | null;
   timezone?: string | null;
+};
+
+export type PublicMediaResponse = {
+  id: string;
+  purpose: string;
+  sort_order: number;
+  width_px: number;
+  height_px: number;
+  url: string;
+  thumbnail_url: string;
 };
 
 export type ReadinessResponse = {
@@ -694,8 +734,20 @@ export class NomadGridApiClient {
     return this.request<InventoryResponse>("POST", `/v1/me/listings/${encodeURIComponent(String(listingId))}/inventory`, body, options);
   }
 
-  registerMyListingMedia(listingId: string, body: MediaCreate, options: ApiRequestOptions = {}): Promise<MediaResponse> {
-    return this.request<MediaResponse>("POST", `/v1/me/listings/${encodeURIComponent(String(listingId))}/media`, body, options);
+  listMyListingMedia(listingId: string, options: ApiRequestOptions = {}): Promise<Array<MediaItemResponse>> {
+    return this.request<Array<MediaItemResponse>>("GET", `/v1/me/listings/${encodeURIComponent(String(listingId))}/media`, undefined, options);
+  }
+
+  createMyListingMediaUpload(listingId: string, body: MediaUploadCreate, options: ApiRequestOptions = {}): Promise<MediaUploadResponse> {
+    return this.request<MediaUploadResponse>("POST", `/v1/me/listings/${encodeURIComponent(String(listingId))}/media/uploads`, body, options);
+  }
+
+  deleteMyListingMedia(listingId: string, mediaId: string, options: ApiRequestOptions = {}): Promise<void> {
+    return this.request<void>("DELETE", `/v1/me/listings/${encodeURIComponent(String(listingId))}/media/${encodeURIComponent(String(mediaId))}`, undefined, options);
+  }
+
+  completeMyListingMediaUpload(listingId: string, mediaId: string, options: ApiRequestOptions = {}): Promise<MediaItemResponse> {
+    return this.request<MediaItemResponse>("POST", `/v1/me/listings/${encodeURIComponent(String(listingId))}/media/${encodeURIComponent(String(mediaId))}/complete`, undefined, options);
   }
 
   pauseMyParkingListing(listingId: string, options: ApiRequestOptions = {}): Promise<ParkingListingResponse> {
@@ -857,6 +909,10 @@ export class NomadGridApiClient {
     const suffix = query.toString();
     const requestPath = suffix ? `${path}?${suffix}` : path;
     return this.request<Array<AvailabilityResponse>>("GET", requestPath, undefined, options);
+  }
+
+  listPublicParkingMedia(listingId: string, options: ApiRequestOptions = {}): Promise<Array<PublicMediaResponse>> {
+    return this.request<Array<PublicMediaResponse>>("GET", `/v1/search/parking/${encodeURIComponent(String(listingId))}/media`, undefined, options);
   }
 
   list_listing_reviews_v1_search_parking__listing_id__reviews_get(listingId: string, limit?: number, cursor?: string | null, options: ApiRequestOptions = {}): Promise<ReviewPage> {

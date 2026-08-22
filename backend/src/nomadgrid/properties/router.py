@@ -15,6 +15,19 @@ from nomadgrid.shared.errors import ApiError
 
 router = APIRouter(prefix="/v1/me/properties", tags=["properties"])
 
+_MATERIAL_VERIFICATION_FIELDS = {
+    "address_line1",
+    "address_line2",
+    "locality",
+    "city",
+    "region",
+    "postal_code",
+    "country_code",
+    "latitude",
+    "longitude",
+    "timezone",
+}
+
 
 class PropertyType(StrEnum):
     RESIDENTIAL = "residential"
@@ -201,6 +214,14 @@ async def update_property(
             ),
             params,
         )
+        if payload.model_fields_set.intersection(_MATERIAL_VERIFICATION_FIELDS):
+            await session.execute(
+                text(
+                    "SELECT nomadgrid_invalidate_listing_verification(id) "
+                    "FROM parking_listings WHERE property_id=:property_id AND state<>'archived'"
+                ),
+                {"property_id": property_id},
+            )
         await append_audit_record(
             session,
             actor_user_id=current_user.id,

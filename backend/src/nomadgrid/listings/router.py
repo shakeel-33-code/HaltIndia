@@ -17,7 +17,8 @@ admin_router = APIRouter(prefix="/v1/admin/listings", tags=["admin-listings"])
 
 _LISTING_SELECT = (
     "SELECT l.id, l.property_id, l.title, l.description, l.parking_type, l.state, "
-    "l.verification_state, l.max_height_cm, l.max_width_cm, l.max_length_cm, "
+    "l.verification_state, l.verification_revision, l.approved_revision, "
+    "l.max_height_cm, l.max_width_cm, l.max_length_cm, "
     "l.max_weight_kg, l.gate_width_cm, l.covered, l.paved, l.lighting, l.cctv, "
     "l.ev_charging, l.access_24h, l.access_instructions FROM parking_listings l "
 )
@@ -85,6 +86,8 @@ class ParkingListingResponse(BaseModel):
     parking_type: ParkingType
     state: ListingState
     verification_state: str
+    verification_revision: int
+    approved_revision: int | None
     max_height_cm: int | None
     max_width_cm: int | None
     max_length_cm: int | None
@@ -256,6 +259,10 @@ async def update_listing(
             text(f"UPDATE parking_listings SET {assignments}, updated_at=now() WHERE id=:id"),
             {**values, "id": listing_id},
         )
+        await session.execute(
+            text("SELECT nomadgrid_invalidate_listing_verification(:listing_id)"),
+            {"listing_id": listing_id},
+        )
         await append_audit_record(
             session,
             actor_user_id=current_user.id,
@@ -283,6 +290,15 @@ async def _transition(
             code="LISTING_STATE_CONFLICT",
             message="Invalid listing state transition.",
         )
+    if to_state is ListingState.PUBLISHED and (
+        listing.verification_state != "approved"
+        or listing.approved_revision != listing.verification_revision
+    ):
+        raise ApiError(
+            status_code=409,
+            code="LISTING_REVERIFICATION_REQUIRED",
+            message="Listing must be approved for its current revision before publication.",
+        )
     await session.execute(
         text("UPDATE parking_listings SET state=:state, updated_at=now() WHERE id=:id"),
         {"state": to_state.value, "id": listing_id},
@@ -309,12 +325,19 @@ async def submit_listing(
 ) -> ParkingListingResponse:
     _require_host(current_user)
     listing = await _load_listing(session, current_user.id, listing_id)
-    if listing.state not in {ListingState.DRAFT, ListingState.REJECTED}:
+    if listing.state not in {ListingState.DRAFT, ListingState.REJECTED, ListingState.PAUSED}:
         raise ApiError(
             status_code=409,
             code="LISTING_STATE_CONFLICT",
             message="Invalid listing state transition.",
         )
+    await session.execute(
+        text(
+            "UPDATE verification_cases SET state='superseded' "
+            "WHERE listing_id=:id AND state='pending'"
+        ),
+        {"id": listing_id},
+    )
     await session.execute(
         text(
             "UPDATE parking_listings SET state='submitted', verification_state='pending', "
@@ -325,10 +348,14 @@ async def submit_listing(
     await session.execute(
         text(
             "INSERT INTO verification_cases "
-            "(id, listing_id, reviewer_user_id, state, reason) "
-            "VALUES (:id, :listing_id, NULL, 'pending', NULL)"
+            "(id, listing_id, reviewer_user_id, state, reason, listing_revision) "
+            "VALUES (:id, :listing_id, NULL, 'pending', NULL, :listing_revision)"
         ),
-        {"id": uuid4(), "listing_id": listing_id},
+        {
+            "id": uuid4(),
+            "listing_id": listing_id,
+            "listing_revision": listing.verification_revision,
+        },
     )
     await append_audit_record(
         session,
@@ -337,6 +364,7 @@ async def submit_listing(
         action="listing.submitted",
         target_type="parking_listing",
         target_id=listing_id,
+        metadata={"verification_revision": listing.verification_revision},
     )
     await session.commit()
     return await _load_listing(session, current_user.id, listing_id)
@@ -381,8 +409,9 @@ async def pause_listing(
 @router.post(
     "/listings/{listing_id}/media",
     response_model=MediaResponse,
-    status_code=201,
+    status_code=409,
     operation_id="registerMyListingMedia",
+    deprecated=True,
 )
 async def register_media(
     listing_id: UUID,
@@ -390,42 +419,13 @@ async def register_media(
     session: SessionDep,
     current_user: CurrentUserDep,
 ) -> MediaResponse:
+    del payload
     _require_host(current_user)
     await _load_listing(session, current_user.id, listing_id)
-    media_id = uuid4()
-    extension = {"image/jpeg": "jpg", "image/png": "png", "image/webp": "webp"}[payload.mime_type]
-    storage_key = f"listings/{listing_id}/{media_id}.{extension}"
-    insert_sql = (
-        "INSERT INTO listing_media "
-        "(id, listing_id, owner_user_id, storage_key, mime_type, size_bytes, purpose, "
-        "sort_order, state) VALUES "
-        "(:id, :listing_id, :owner_user_id, :storage_key, :mime_type, :size_bytes, "
-        ":purpose, :sort_order, 'registered')"
-    )
-    await session.execute(
-        text(insert_sql),
-        {
-            "id": media_id,
-            "listing_id": listing_id,
-            "owner_user_id": current_user.id,
-            "storage_key": storage_key,
-            **payload.model_dump(),
-        },
-    )
-    await append_audit_record(
-        session,
-        actor_user_id=current_user.id,
-        subject_user_id=current_user.id,
-        action="listing.media_registered",
-        target_type="listing_media",
-        target_id=media_id,
-    )
-    await session.commit()
-    return MediaResponse(
-        id=media_id,
-        storage_key=storage_key,
-        state="registered",
-        **payload.model_dump(),
+    raise ApiError(
+        status_code=409,
+        code="MEDIA_UPLOAD_FLOW_REQUIRED",
+        message="Use the secure media upload flow for listing media.",
     )
 
 
@@ -439,7 +439,10 @@ async def review_queue(
 ) -> list[ParkingListingResponse]:
     _require_reviewer(current_user)
     query = _LISTING_SELECT + (
-        "WHERE l.state IN ('submitted','under_review') ORDER BY l.created_at, l.id"
+        "WHERE l.state IN ('submitted','under_review') "
+        "AND EXISTS (SELECT 1 FROM verification_cases vc WHERE vc.listing_id=l.id "
+        "AND vc.state='pending' AND vc.listing_revision=l.verification_revision) "
+        "ORDER BY l.created_at, l.id"
     )
     result = await session.execute(text(query))
     return [ParkingListingResponse(**dict(row)) for row in result.mappings().all()]
@@ -455,51 +458,69 @@ async def _review(
     _require_reviewer(current_user)
     result = await session.execute(
         text(
-            "SELECT p.owner_user_id FROM parking_listings l "
+            "SELECT p.owner_user_id,l.verification_revision,vc.id AS case_id,"
+            "vc.listing_revision FROM parking_listings l "
             "JOIN properties p ON p.id=l.property_id "
-            "WHERE l.id=:id AND l.state IN ('submitted','under_review')"
+            "LEFT JOIN LATERAL (SELECT id,listing_revision FROM verification_cases "
+            "WHERE listing_id=l.id AND state='pending' ORDER BY created_at DESC,id DESC LIMIT 1) "
+            "vc ON true WHERE l.id=:id AND l.state IN ('submitted','under_review') FOR UPDATE OF l"
         ),
         {"id": listing_id},
     )
-    owner_id = result.scalar_one_or_none()
-    if owner_id is None:
+    row = result.mappings().one_or_none()
+    if row is None or row["case_id"] is None:
         raise ApiError(
             status_code=404,
             code="LISTING_REVIEW_NOT_FOUND",
             message="Reviewable listing not found.",
         )
+    if int(row["listing_revision"]) != int(row["verification_revision"]):
+        await session.execute(
+            text("UPDATE verification_cases SET state='superseded' WHERE id=:case_id"),
+            {"case_id": row["case_id"]},
+        )
+        await session.commit()
+        raise ApiError(
+            status_code=409,
+            code="VERIFICATION_CASE_SUPERSEDED",
+            message="Listing changed after this verification case was created.",
+        )
     state = "approved" if approved else "rejected"
+    approved_revision = int(row["verification_revision"]) if approved else None
     await session.execute(
         text(
             "UPDATE parking_listings SET state=:state, verification_state=:state, "
-            "updated_at=now() WHERE id=:id"
+            "approved_revision=:approved_revision, updated_at=now() WHERE id=:id"
         ),
-        {"state": state, "id": listing_id},
+        {
+            "state": state,
+            "approved_revision": approved_revision,
+            "id": listing_id,
+        },
     )
     await session.execute(
         text(
-            "INSERT INTO verification_cases "
-            "(id, listing_id, reviewer_user_id, state, reason) "
-            "VALUES (:id, :listing_id, :reviewer, :state, :reason)"
+            "UPDATE verification_cases SET reviewer_user_id=:reviewer,state=:state,reason=:reason "
+            "WHERE id=:case_id"
         ),
         {
-            "id": uuid4(),
-            "listing_id": listing_id,
             "reviewer": current_user.id,
             "state": state,
             "reason": reason,
+            "case_id": row["case_id"],
         },
     )
     await append_audit_record(
         session,
         actor_user_id=current_user.id,
-        subject_user_id=owner_id,
+        subject_user_id=UUID(str(row["owner_user_id"])),
         action=f"listing.review_{state}",
         target_type="parking_listing",
         target_id=listing_id,
+        metadata={"verification_revision": int(row["verification_revision"])},
     )
     await session.commit()
-    return await _load_listing(session, owner_id, listing_id)
+    return await _load_listing(session, UUID(str(row["owner_user_id"])), listing_id)
 
 
 @admin_router.post(

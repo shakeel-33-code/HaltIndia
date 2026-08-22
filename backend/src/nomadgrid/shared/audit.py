@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+from collections.abc import Mapping
 from uuid import UUID, uuid4
 
 from sqlalchemy import text
@@ -15,7 +16,7 @@ async def append_audit_record(
     action: str,
     target_type: str,
     target_id: UUID | None,
-    metadata: dict[str, str] | None = None,
+    metadata: Mapping[str, object] | None = None,
 ) -> None:
     """Append a security/domain audit record without sensitive payload content."""
     await session.execute(

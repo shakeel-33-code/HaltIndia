@@ -94,6 +94,13 @@ def response_type(operation: dict[str, Any]) -> str:
     return ts_type(payload_schema)
 
 
+def _is_deprecated_error_only(operation: dict[str, Any]) -> bool:
+    if operation.get("deprecated") is not True:
+        return False
+    responses = operation.get("responses", {})
+    return not any(str(code).startswith("2") for code in responses)
+
+
 def request_body_type(operation: dict[str, Any]) -> str | None:
     request_body = operation.get("requestBody")
     if request_body is None:
@@ -205,6 +212,8 @@ def main() -> int:
         for verb in HTTP_METHODS:
             operation = path_item.get(verb)
             if operation is None:
+                continue
+            if _is_deprecated_error_only(operation):
                 continue
             methods.append(render_method(path, path_item, verb, operation))
 
