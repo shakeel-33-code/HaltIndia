@@ -28,6 +28,7 @@ BOOKING_PAYMENT_TTL = timedelta(minutes=30)
 
 class BookingStatus(StrEnum):
     PENDING_PAYMENT = "pending_payment"
+    CONFIRMED = "confirmed"
     CANCELLED = "cancelled"
     EXPIRED = "expired"
 
