@@ -68,6 +68,27 @@ def test_real_corridor_cohort_evidence_and_decision_are_auditable() -> None:
         assert created.status_code == 201
         corridor_id = created.json()["id"]
 
+        attestations = client.get(
+            f"/v1/admin/activation/corridors/{corridor_id}/attestations",
+            headers=admin_headers,
+        )
+        assert attestations.status_code == 200
+        for item in attestations.json():
+            approved = client.put(
+                f"/v1/admin/activation/corridors/{corridor_id}/attestations/{item['kind']}",
+                headers=admin_headers,
+                json={
+                    "state": "approved",
+                    "evidence_ref": f"runbook://m17/{item['kind']}/reviewed",
+                },
+            )
+            assert approved.status_code == 200
+        activated = client.post(
+            f"/v1/admin/activation/corridors/{corridor_id}/activate",
+            headers=admin_headers,
+        )
+        assert activated.status_code == 200
+
         invited = client.post(
             f"/v1/admin/evidence/corridors/{corridor_id}/participants",
             headers=admin_headers,
@@ -154,3 +175,9 @@ def test_real_corridor_cohort_evidence_and_decision_are_auditable() -> None:
                 connection.rollback()
             else:
                 raise AssertionError("evidence snapshot mutation must be rejected")
+
+        paused = client.post(
+            f"/v1/admin/activation/corridors/{corridor_id}/pause",
+            headers=admin_headers,
+        )
+        assert paused.status_code == 200
