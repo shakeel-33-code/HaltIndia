@@ -19,11 +19,10 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.13"
-      - name: Materialize M13 source and documentation
+      - name: Materialize M13 source
         run: |
           python - <<'PY'
           from __future__ import annotations
-
           import base64
           import zlib
           from pathlib import Path
@@ -40,15 +39,15 @@ jobs:
 
           app = Path('backend/src/nomadgrid/app.py')
           text = app.read_text()
-          import_marker = 'from nomadgrid.pricing.router import router as pricing_router\n'
+          marker = 'from nomadgrid.pricing.router import router as pricing_router\n'
           imports = (
               'from nomadgrid.programs.router import admin_router as program_admin_router\n'
               'from nomadgrid.programs.router import me_router as program_me_router\n'
               'from nomadgrid.programs.router import public_router as program_public_router\n'
           )
           if imports not in text:
-              assert import_marker in text
-              text = text.replace(import_marker, import_marker + imports)
+              assert marker in text
+              text = text.replace(marker, marker + imports)
           text = text.replace('version="0.12.0"', 'version="0.13.0"')
           include_marker = '    app.include_router(community_admin_router)\n'
           includes = (
@@ -60,40 +59,6 @@ jobs:
               assert include_marker in text
               text = text.replace(include_marker, include_marker + includes)
           app.write_text(text)
-
-          boundaries = Path('docs/architecture/domain-boundaries.md')
-          text = boundaries.read_text()
-          if '## Milestone 13 travel-program and partner rules' not in text:
-              text += '''
-
-## Milestone 13 travel-program and partner rules
-
-- Travel programs are separate from parking/stay `bookable_resources`; they reuse platform primitives without inheriting reservation semantics that do not fit programs.
-- Every program has one explicit commerce mode: `lead`, `affiliate`, or `marketplace_booking`. Payment control and refund responsibility are persisted rather than inferred.
-- Operator trust and program approval are revision-bound. Material edits invalidate current approval; operator evidence edits also remove the operator capability and pause public programs until re-review.
-- Lead-only mode records a qualified handoff and does not create a NomadGrid booking or payment ledger entry. Lead message text must not be copied into generic audit, notification, or telemetry payloads.
-- Affiliate mode records immutable attribution and returns the external booking handoff only through an authenticated referral operation. The public program projection does not expose the raw partner booking URL.
-- Marketplace-booking mode snapshots price and cancellation terms, uses PostgreSQL row locking for participant capacity, and reuses the payment-provider abstraction. The client never supplies authoritative payable totals.
-- A captured payment that can no longer confirm an active booking enters refund handling; it must never manufacture capacity or a false confirmation.
-- Program incidents have explicit lifecycle and moderation. Incident descriptions remain outside generic audit/notification payloads.
-- PostgreSQL/PostGIS is authoritative for operator trust, program lifecycle, capacity, attribution, bookings, refunds and incidents. Valkey remains ephemeral coordination only.
-'''
-          boundaries.write_text(text)
-
-          build = Path('docs/BUILD_LOG.md')
-          text = build.read_text()
-          if '## 2026-08-23 — Milestone 13 programs and partners' not in text:
-              text += '''
-
----
-
-## 2026-08-23 — Milestone 13 programs and partners
-
-Added revision-bound travel-operator onboarding and verification, typed travel programs, PostGIS discovery, scheduled departures, partner lead tooling, affiliate attribution, marketplace-booked program capacity, provider-backed payment/refund handling, program incidents and partner summaries. Lead, affiliate and marketplace-booking modes persist explicit payment/refund responsibility instead of collapsing all programs into one ambiguous transaction model.
-
-Operator evidence edits invalidate approval, remove the operator capability and pause public programs. Program edits invalidate program approval. Affiliate partner URLs stay out of the public projection; lead and incident text stays out of generic audit/outbox payloads. Marketplace program bookings use PostgreSQL-authoritative capacity and server-owned money snapshots. Alembic `0013` and the M13 integration suite prove commerce-mode separation, operator/program trust gates, lead/referral idempotency, capacity, payment/refund behavior, incident moderation and operator-revision invalidation.
-'''
-          build.write_text(text)
 
           for payload in Path('.m13').glob('*.zlib.b64'):
               payload.unlink()
@@ -113,7 +78,7 @@ Operator evidence edits invalidate approval, remove the operator capability and 
         run: |
           git config user.name github-actions[bot]
           git config user.email 41898282+github-actions[bot]@users.noreply.github.com
-          git add backend packages/api-client docs .m13 || true
+          git add -A backend packages/api-client .m13
           if ! git diff --cached --quiet; then
             git commit -m "feat: materialize M13 programs and partner implementation"
             git push origin HEAD:milestone/13-programs-partners
