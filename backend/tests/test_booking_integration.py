@@ -19,7 +19,10 @@ def _database_url() -> str:
 
 
 def _headers(subject: str) -> dict[str, str]:
-    return {"X-Dev-Auth-Subject": subject, "X-Dev-Auth-Email": f"{subject}@example.test"}
+    return {
+        "X-Dev-Auth-Subject": subject,
+        "X-Dev-Auth-Email": f"{subject}@example.test",
+    }
 
 
 def _grant_role(user_id: str, role: str) -> None:
@@ -30,13 +33,18 @@ def _grant_role(user_id: str, role: str) -> None:
         )
 
 
-def _setup_bookable_inventory(client: TestClient) -> tuple[dict[str, str], dict[str, str], str, str, str, datetime, datetime]:
+def _setup_bookable_inventory(
+    client: TestClient,
+) -> tuple[dict[str, str], dict[str, str], str, str, str, datetime, datetime]:
     host_headers = _headers("booking-host")
     traveller_headers = _headers("booking-traveller")
     admin_headers = _headers("booking-admin")
     host = client.post("/v1/me/bootstrap", headers=host_headers)
     assert host.status_code == 200
-    assert client.post("/v1/me/roles", headers=host_headers, json={"role": "host"}).status_code == 200
+    assert (
+        client.post("/v1/me/roles", headers=host_headers, json={"role": "host"}).status_code
+        == 200
+    )
     admin = client.post("/v1/me/bootstrap", headers=admin_headers)
     assert admin.status_code == 200
     _grant_role(admin.json()["id"], "admin")
@@ -73,37 +81,91 @@ def _setup_bookable_inventory(client: TestClient) -> tuple[dict[str, str], dict[
     )
     assert listing.status_code == 201
     listing_id = listing.json()["id"]
-    assert client.post(f"/v1/me/listings/{listing_id}/submit", headers=host_headers).status_code == 200
-    assert client.post(f"/v1/admin/listings/{listing_id}/approve", headers=admin_headers, json={"reason": "ok"}).status_code == 200
-    assert client.post(f"/v1/me/listings/{listing_id}/publish", headers=host_headers).status_code == 200
-    inventory = client.post(f"/v1/me/listings/{listing_id}/inventory", headers=host_headers, json={"label": "Bay A"})
+    assert (
+        client.post(f"/v1/me/listings/{listing_id}/submit", headers=host_headers).status_code
+        == 200
+    )
+    assert (
+        client.post(
+            f"/v1/admin/listings/{listing_id}/approve",
+            headers=admin_headers,
+            json={"reason": "ok"},
+        ).status_code
+        == 200
+    )
+    assert (
+        client.post(f"/v1/me/listings/{listing_id}/publish", headers=host_headers).status_code
+        == 200
+    )
+    inventory = client.post(
+        f"/v1/me/listings/{listing_id}/inventory",
+        headers=host_headers,
+        json={"label": "Bay A"},
+    )
     assert inventory.status_code == 201
     inventory_id = inventory.json()["id"]
 
     future = datetime.now(UTC) + timedelta(days=2)
     weekday = future.astimezone(ZoneInfo("Asia/Kolkata")).weekday()
-    assert client.put(
-        f"/v1/me/inventory/{inventory_id}/availability",
-        headers=host_headers,
-        json={"rules": [{"weekday": weekday, "start_local": "00:00:00", "end_local": "00:00:00"}]},
-    ).status_code == 204
+    assert (
+        client.put(
+            f"/v1/me/inventory/{inventory_id}/availability",
+            headers=host_headers,
+            json={
+                "rules": [
+                    {
+                        "weekday": weekday,
+                        "start_local": "00:00:00",
+                        "end_local": "00:00:00",
+                    }
+                ]
+            },
+        ).status_code
+        == 204
+    )
     starts_at = future.replace(hour=15, minute=0, second=0, microsecond=0)
     ends_at = starts_at + timedelta(hours=3)
 
     vehicle = client.post(
         "/v1/me/vehicles",
         headers=traveller_headers,
-        json={"kind": "car", "height_cm": 170, "width_cm": 190, "length_cm": 450, "weight_kg": 1600},
+        json={
+            "kind": "car",
+            "height_cm": 170,
+            "width_cm": 190,
+            "length_cm": 450,
+            "weight_kg": 1600,
+        },
     )
     assert vehicle.status_code == 201
-    return host_headers, traveller_headers, listing_id, inventory_id, vehicle.json()["id"], starts_at, ends_at
+    return (
+        host_headers,
+        traveller_headers,
+        listing_id,
+        inventory_id,
+        vehicle.json()["id"],
+        starts_at,
+        ends_at,
+    )
 
 
 def test_hold_converts_atomically_to_booking_and_cancel_releases_inventory() -> None:
     app = create_app(DevelopmentHeaderAuthenticator())
     with TestClient(app) as client:
-        host_headers, traveller_headers, listing_id, inventory_id, vehicle_id, starts_at, ends_at = _setup_bookable_inventory(client)
-        hold_payload = {"inventory_unit_id": inventory_id, "starts_at": starts_at.isoformat(), "ends_at": ends_at.isoformat()}
+        (
+            host_headers,
+            traveller_headers,
+            listing_id,
+            inventory_id,
+            vehicle_id,
+            starts_at,
+            ends_at,
+        ) = _setup_bookable_inventory(client)
+        hold_payload = {
+            "inventory_unit_id": inventory_id,
+            "starts_at": starts_at.isoformat(),
+            "ends_at": ends_at.isoformat(),
+        }
         hold = client.post(
             "/v1/me/holds",
             headers={**traveller_headers, "X-Idempotency-Key": "booking-hold-0001"},
@@ -126,8 +188,22 @@ def test_hold_converts_atomically_to_booking_and_cancel_releases_inventory() -> 
         assert replay.status_code == 201
         assert replay.json()["id"] == booking.json()["id"]
 
+        converted_hold = client.get(
+            f"/v1/me/holds/{hold.json()['id']}", headers=traveller_headers
+        )
+        assert converted_hold.status_code == 200
+        assert converted_hold.json()["status"] == "converted"
+        assert (
+            client.delete(f"/v1/me/holds/{hold.json()['id']}", headers=traveller_headers).status_code
+            == 404
+        )
+
         other = _headers("booking-other")
         assert client.post("/v1/me/bootstrap", headers=other).status_code == 200
+        assert (
+            client.get(f"/v1/me/bookings/{booking.json()['id']}", headers=other).status_code
+            == 404
+        )
         conflicting = client.post(
             "/v1/me/holds",
             headers={**other, "X-Idempotency-Key": "booking-hold-0002"},
@@ -138,8 +214,18 @@ def test_hold_converts_atomically_to_booking_and_cancel_releases_inventory() -> 
         host_view = client.get("/v1/me/host/bookings", headers=host_headers)
         assert host_view.status_code == 200
         assert [item["id"] for item in host_view.json()] == [booking.json()["id"]]
+        host_detail = client.get(
+            f"/v1/me/host/bookings/{booking.json()['id']}", headers=host_headers
+        )
+        assert host_detail.status_code == 200
 
-        assert client.post(f"/v1/me/bookings/{booking.json()['id']}/cancel", headers=traveller_headers).status_code == 204
+        assert (
+            client.post(
+                f"/v1/me/bookings/{booking.json()['id']}/cancel",
+                headers=traveller_headers,
+            ).status_code
+            == 204
+        )
         after_cancel = client.post(
             "/v1/me/holds",
             headers={**other, "X-Idempotency-Key": "booking-hold-0003"},
@@ -158,13 +244,21 @@ def test_hold_converts_atomically_to_booking_and_cancel_releases_inventory() -> 
 def test_unknown_compatibility_requires_explicit_acknowledgement() -> None:
     app = create_app(DevelopmentHeaderAuthenticator())
     with TestClient(app) as client:
-        _, traveller_headers, _, inventory_id, _, starts_at, ends_at = _setup_bookable_inventory(client)
-        unknown_vehicle = client.post("/v1/me/vehicles", headers=traveller_headers, json={"kind": "car"})
+        _, traveller_headers, _, inventory_id, _, starts_at, ends_at = _setup_bookable_inventory(
+            client
+        )
+        unknown_vehicle = client.post(
+            "/v1/me/vehicles", headers=traveller_headers, json={"kind": "car"}
+        )
         assert unknown_vehicle.status_code == 201
         hold = client.post(
             "/v1/me/holds",
             headers={**traveller_headers, "X-Idempotency-Key": "unknown-hold-0001"},
-            json={"inventory_unit_id": inventory_id, "starts_at": starts_at.isoformat(), "ends_at": ends_at.isoformat()},
+            json={
+                "inventory_unit_id": inventory_id,
+                "starts_at": starts_at.isoformat(),
+                "ends_at": ends_at.isoformat(),
+            },
         )
         assert hold.status_code == 201
         denied = client.post(
@@ -177,6 +271,47 @@ def test_unknown_compatibility_requires_explicit_acknowledgement() -> None:
         accepted = client.post(
             "/v1/me/bookings",
             headers={**traveller_headers, "X-Idempotency-Key": "unknown-booking-0002"},
-            json={"hold_id": hold.json()["id"], "vehicle_id": unknown_vehicle.json()["id"], "acknowledge_unknown_compatibility": True},
+            json={
+                "hold_id": hold.json()["id"],
+                "vehicle_id": unknown_vehicle.json()["id"],
+                "acknowledge_unknown_compatibility": True,
+            },
         )
         assert accepted.status_code == 201
+
+
+def test_incompatible_vehicle_cannot_convert_hold() -> None:
+    app = create_app(DevelopmentHeaderAuthenticator())
+    with TestClient(app) as client:
+        _, traveller_headers, _, inventory_id, _, starts_at, ends_at = _setup_bookable_inventory(
+            client
+        )
+        oversized = client.post(
+            "/v1/me/vehicles",
+            headers=traveller_headers,
+            json={
+                "kind": "motorhome",
+                "height_cm": 400,
+                "width_cm": 300,
+                "length_cm": 900,
+                "weight_kg": 7000,
+            },
+        )
+        assert oversized.status_code == 201
+        hold = client.post(
+            "/v1/me/holds",
+            headers={**traveller_headers, "X-Idempotency-Key": "incompatible-hold-0001"},
+            json={
+                "inventory_unit_id": inventory_id,
+                "starts_at": starts_at.isoformat(),
+                "ends_at": ends_at.isoformat(),
+            },
+        )
+        assert hold.status_code == 201
+        denied = client.post(
+            "/v1/me/bookings",
+            headers={**traveller_headers, "X-Idempotency-Key": "incompatible-booking-0001"},
+            json={"hold_id": hold.json()["id"], "vehicle_id": oversized.json()["id"]},
+        )
+        assert denied.status_code == 409
+        assert denied.json()["error"]["code"] == "VEHICLE_INCOMPATIBLE"
