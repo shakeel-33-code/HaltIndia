@@ -34,11 +34,9 @@ def upgrade() -> None:
     )
 
     op.execute("ALTER TABLE verification_cases ADD COLUMN listing_revision integer NOT NULL DEFAULT 1")
+    op.execute("ALTER TABLE verification_cases DROP CONSTRAINT ck_verification_cases_state")
     op.execute(
-        "ALTER TABLE verification_cases DROP CONSTRAINT IF EXISTS verification_cases_state_check"
-    )
-    op.execute(
-        "ALTER TABLE verification_cases ADD CONSTRAINT verification_cases_state_check "
+        "ALTER TABLE verification_cases ADD CONSTRAINT ck_verification_cases_state "
         "CHECK (state IN ('pending','approved','rejected','superseded'))"
     )
     op.execute(
@@ -59,10 +57,11 @@ def upgrade() -> None:
         "ADD COLUMN processing_attempts integer NOT NULL DEFAULT 0, "
         "ADD COLUMN processing_error_code varchar(80) NULL"
     )
-    op.execute("ALTER TABLE listing_media DROP CONSTRAINT IF EXISTS listing_media_state_check")
+    op.execute("ALTER TABLE listing_media DROP CONSTRAINT ck_listing_media_state")
     op.execute(
-        "ALTER TABLE listing_media ADD CONSTRAINT listing_media_state_check "
-        "CHECK (state IN ('registered','uploading','processing','ready','rejected','deleted'))"
+        "ALTER TABLE listing_media ADD CONSTRAINT ck_listing_media_state "
+        "CHECK (state IN "
+        "('registered','uploading','processing','ready','rejected','archived','deleted'))"
     )
     op.execute(
         "ALTER TABLE listing_media ADD CONSTRAINT ck_listing_media_dimensions "
@@ -118,7 +117,7 @@ def downgrade() -> None:
     op.execute("DROP FUNCTION IF EXISTS nomadgrid_invalidate_listing_verification(uuid)")
     op.execute("DROP TABLE IF EXISTS media_processing_jobs")
     op.execute("ALTER TABLE listing_media DROP CONSTRAINT IF EXISTS ck_listing_media_dimensions")
-    op.execute("ALTER TABLE listing_media DROP CONSTRAINT IF EXISTS listing_media_state_check")
+    op.execute("ALTER TABLE listing_media DROP CONSTRAINT ck_listing_media_state")
     op.execute(
         "ALTER TABLE listing_media "
         "DROP COLUMN IF EXISTS processing_error_code, "
@@ -133,15 +132,19 @@ def downgrade() -> None:
         "DROP COLUMN IF EXISTS quarantine_key"
     )
     op.execute(
-        "ALTER TABLE listing_media ADD CONSTRAINT listing_media_state_check "
-        "CHECK (state IN ('registered'))"
+        "UPDATE listing_media SET state='archived' "
+        "WHERE state IN ('uploading','processing','deleted')"
+    )
+    op.execute(
+        "ALTER TABLE listing_media ADD CONSTRAINT ck_listing_media_state "
+        "CHECK (state IN ('registered','ready','rejected','archived'))"
     )
     op.execute("DROP INDEX IF EXISTS ix_verification_cases_listing_revision_state")
-    op.execute("ALTER TABLE verification_cases DROP CONSTRAINT IF EXISTS verification_cases_state_check")
+    op.execute("ALTER TABLE verification_cases DROP CONSTRAINT ck_verification_cases_state")
     op.execute("UPDATE verification_cases SET state='rejected' WHERE state='superseded'")
     op.execute("ALTER TABLE verification_cases DROP COLUMN IF EXISTS listing_revision")
     op.execute(
-        "ALTER TABLE verification_cases ADD CONSTRAINT verification_cases_state_check "
+        "ALTER TABLE verification_cases ADD CONSTRAINT ck_verification_cases_state "
         "CHECK (state IN ('pending','approved','rejected'))"
     )
     op.execute(
