@@ -69,7 +69,11 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
     def __init__(self, app: object, settings: Settings) -> None:
         super().__init__(app)  # type: ignore[arg-type]
         self._settings = settings
-        self._redis = redis.from_url(settings.valkey_url, encoding="utf-8", decode_responses=True)
+        self._redis: redis.Redis = redis.from_url(  # type: ignore[no-untyped-call]
+            settings.valkey_url,
+            encoding="utf-8",
+            decode_responses=True,
+        )
 
     async def dispatch(self, request: Request, call_next: RequestResponseEndpoint) -> Response:
         if not self._settings.rate_limit_enabled:
