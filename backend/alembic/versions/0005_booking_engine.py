@@ -211,6 +211,7 @@ def downgrade() -> None:
     )
     op.drop_table("inventory_allocations")
     op.drop_constraint("ck_inventory_hold_status", "inventory_holds", type_="check")
+    op.execute("UPDATE inventory_holds SET status='expired' WHERE status='converted'")
     op.create_check_constraint(
         "ck_inventory_hold_status",
         "inventory_holds",
