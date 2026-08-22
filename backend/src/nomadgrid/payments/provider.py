@@ -49,8 +49,7 @@ class PaymentProvider(Protocol):
     name: str
 
     @property
-    def checkout_key_id(self) -> str:
-        ...
+    def checkout_key_id(self) -> str: ...
 
     async def create_order(
         self,
@@ -59,14 +58,11 @@ class PaymentProvider(Protocol):
         currency: str,
         receipt: str,
         notes: dict[str, str],
-    ) -> ProviderOrder:
-        ...
+    ) -> ProviderOrder: ...
 
-    async def fetch_order(self, order_id: str) -> ProviderOrder:
-        ...
+    async def fetch_order(self, order_id: str) -> ProviderOrder: ...
 
-    async def fetch_payment(self, payment_id: str) -> ProviderPayment:
-        ...
+    async def fetch_payment(self, payment_id: str) -> ProviderPayment: ...
 
     async def create_refund(
         self,
@@ -75,17 +71,15 @@ class PaymentProvider(Protocol):
         amount_minor: int,
         idempotency_key: str,
         notes: dict[str, str],
-    ) -> ProviderRefund:
-        ...
+    ) -> ProviderRefund: ...
 
-    def verify_checkout_signature(self, *, order_id: str, payment_id: str, signature: str) -> bool:
-        ...
+    def verify_checkout_signature(
+        self, *, order_id: str, payment_id: str, signature: str
+    ) -> bool: ...
 
-    def verify_webhook_signature(self, *, body: bytes, signature: str) -> bool:
-        ...
+    def verify_webhook_signature(self, *, body: bytes, signature: str) -> bool: ...
 
-    def parse_webhook(self, payload: dict[str, object]) -> ProviderWebhookEvent:
-        ...
+    def parse_webhook(self, payload: dict[str, object]) -> ProviderWebhookEvent: ...
 
 
 class UnconfiguredPaymentProvider:
@@ -125,9 +119,7 @@ class UnconfiguredPaymentProvider:
         del payment_id, amount_minor, idempotency_key, notes
         raise PaymentProviderError("Payment provider is not configured")
 
-    def verify_checkout_signature(
-        self, *, order_id: str, payment_id: str, signature: str
-    ) -> bool:
+    def verify_checkout_signature(self, *, order_id: str, payment_id: str, signature: str) -> bool:
         del order_id, payment_id, signature
         return False
 

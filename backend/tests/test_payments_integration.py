@@ -109,9 +109,7 @@ def test_capture_confirms_booking_and_full_refund_releases_allocation() -> None:
         )
         assert partial.status_code == 201
         assert partial.json()["status"] == "processed"
-        still_confirmed = client.get(
-            f"/v1/me/bookings/{booking_id}", headers=traveller_headers
-        )
+        still_confirmed = client.get(f"/v1/me/bookings/{booking_id}", headers=traveller_headers)
         assert still_confirmed.json()["status"] == "confirmed"
 
         final_refund = client.post(
@@ -205,9 +203,7 @@ def test_signed_webhook_is_deduplicated_and_wrong_money_cannot_confirm() -> None
 
         other = _headers("payment-other-traveller")
         assert client.post("/v1/me/bootstrap", headers=other).status_code == 200
-        hidden = client.get(
-            f"/v1/me/bookings/{booking_id}/payment-order", headers=other
-        )
+        hidden = client.get(f"/v1/me/bookings/{booking_id}/payment-order", headers=other)
         assert hidden.status_code == 404
 
         with psycopg.connect(_database_url()) as connection, connection.cursor() as cursor:

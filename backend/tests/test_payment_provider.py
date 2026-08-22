@@ -14,9 +14,7 @@ def test_razorpay_checkout_signature_uses_server_order_id() -> None:
         key_secret="secret-value",
         webhook_secret="webhook-value",
     )
-    expected = hmac.new(
-        b"secret-value", b"order_123|pay_456", hashlib.sha256
-    ).hexdigest()
+    expected = hmac.new(b"secret-value", b"order_123|pay_456", hashlib.sha256).hexdigest()
     assert provider.verify_checkout_signature(
         order_id="order_123", payment_id="pay_456", signature=expected
     )

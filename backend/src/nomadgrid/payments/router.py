@@ -138,9 +138,7 @@ async def create_payment_order(
     provider: PaymentProviderDep,
     idempotency_key: str = Header(alias="X-Idempotency-Key", min_length=8, max_length=120),
 ) -> PaymentOrderResponse:
-    await expire_booking_if_due(
-        session, booking_id=booking_id, traveller_user_id=current_user.id
-    )
+    await expire_booking_if_due(session, booking_id=booking_id, traveller_user_id=current_user.id)
     existing_result = await session.execute(
         text(
             "SELECT id, booking_id, traveller_user_id, provider, provider_order_id, "

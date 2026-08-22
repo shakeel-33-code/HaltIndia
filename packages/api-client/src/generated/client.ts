@@ -34,6 +34,8 @@ export type AvailabilityRulesReplace = {
   rules: Array<AvailabilityRuleInput>;
 };
 
+export type BillingUnit = "flat" | "hour" | "day";
+
 export type BookingCreate = {
   hold_id: string;
   vehicle_id: string;
@@ -54,7 +56,12 @@ export type BookingResponse = {
   unknown_compatibility_acknowledged: boolean;
 };
 
-export type BookingStatus = "pending_payment" | "cancelled" | "expired";
+export type BookingStatus = "pending_payment" | "confirmed" | "cancelled" | "expired";
+
+export type CheckoutVerification = {
+  provider_payment_id: string;
+  provider_signature: string;
+};
 
 export type CompatibilityReasonResponse = {
   constraint: string;
@@ -101,6 +108,23 @@ export type InventoryResponse = {
 };
 
 export type InventoryStatus = "active" | "disabled" | "archived";
+
+export type ListingPricingResponse = {
+  listing_id: string;
+  currency: string;
+  billing_unit: BillingUnit;
+  unit_price_minor: number;
+  minimum_units: number;
+  status: PricingStatus;
+};
+
+export type ListingPricingUpdate = {
+  currency?: string;
+  billing_unit: BillingUnit;
+  unit_price_minor: number;
+  minimum_units?: number;
+  status?: PricingStatus;
+};
 
 export type ListingState = "draft" | "submitted" | "under_review" | "approved" | "rejected" | "published" | "paused" | "archived";
 
@@ -242,6 +266,21 @@ export type ParkingSearchPage = {
 
 export type ParkingType = "driveway" | "garage" | "covered" | "open_lot" | "other";
 
+export type PaymentOrderResponse = {
+  id: string;
+  booking_id: string;
+  provider: string;
+  provider_order_id: string;
+  amount_minor: number;
+  currency: string;
+  status: PaymentOrderStatus;
+  checkout_key_id: string;
+};
+
+export type PaymentOrderStatus = "created" | "attempted" | "paid" | "closed";
+
+export type PricingStatus = "active" | "inactive";
+
 export type ProfileResponse = {
   display_name: string | null;
   bio: string | null;
@@ -310,6 +349,28 @@ export type ReadinessResponse = {
   database: string;
   postgis?: string | null;
 };
+
+export type ReconciliationResponse = {
+  booking_id: string;
+  ok: boolean;
+  reasons: Array<string>;
+};
+
+export type RefundCreate = {
+  amount_minor?: number | null;
+  reason?: string | null;
+};
+
+export type RefundResponse = {
+  id: string;
+  booking_id: string;
+  amount_minor: number;
+  currency: string;
+  status: RefundStatus;
+  provider_refund_id: string | null;
+};
+
+export type RefundStatus = "pending" | "processed" | "failed";
 
 export type ReviewDecision = {
   reason?: string | null;
@@ -425,6 +486,10 @@ export class NomadGridApiClient {
     return this.request<ParkingListingResponse>("POST", `/v1/admin/listings/${encodeURIComponent(String(listingId))}/reject`, body, options);
   }
 
+  reconcileBookingPayment(bookingId: string, options: ApiRequestOptions = {}): Promise<ReconciliationResponse> {
+    return this.request<ReconciliationResponse>("GET", `/v1/admin/payments/reconciliation/${encodeURIComponent(String(bookingId))}`, undefined, options);
+  }
+
   getMe(options: ApiRequestOptions = {}): Promise<MeResponse> {
     return this.request<MeResponse>("GET", "/v1/me", undefined, options);
   }
@@ -443,6 +508,22 @@ export class NomadGridApiClient {
 
   cancelMyBooking(bookingId: string, options: ApiRequestOptions = {}): Promise<void> {
     return this.request<void>("POST", `/v1/me/bookings/${encodeURIComponent(String(bookingId))}/cancel`, undefined, options);
+  }
+
+  getMyBookingPaymentOrder(bookingId: string, options: ApiRequestOptions = {}): Promise<PaymentOrderResponse> {
+    return this.request<PaymentOrderResponse>("GET", `/v1/me/bookings/${encodeURIComponent(String(bookingId))}/payment-order`, undefined, options);
+  }
+
+  createMyBookingPaymentOrder(bookingId: string, options: ApiRequestOptions = {}): Promise<PaymentOrderResponse> {
+    return this.request<PaymentOrderResponse>("POST", `/v1/me/bookings/${encodeURIComponent(String(bookingId))}/payment-order`, undefined, options);
+  }
+
+  listMyBookingRefunds(bookingId: string, options: ApiRequestOptions = {}): Promise<Array<RefundResponse>> {
+    return this.request<Array<RefundResponse>>("GET", `/v1/me/bookings/${encodeURIComponent(String(bookingId))}/refunds`, undefined, options);
+  }
+
+  createMyBookingRefund(bookingId: string, body: RefundCreate, options: ApiRequestOptions = {}): Promise<RefundResponse> {
+    return this.request<RefundResponse>("POST", `/v1/me/bookings/${encodeURIComponent(String(bookingId))}/refunds`, body, options);
   }
 
   bootstrapMe(options: ApiRequestOptions = {}): Promise<MeResponse> {
@@ -509,12 +590,24 @@ export class NomadGridApiClient {
     return this.request<ParkingListingResponse>("POST", `/v1/me/listings/${encodeURIComponent(String(listingId))}/pause`, undefined, options);
   }
 
+  getMyListingPricing(listingId: string, options: ApiRequestOptions = {}): Promise<ListingPricingResponse> {
+    return this.request<ListingPricingResponse>("GET", `/v1/me/listings/${encodeURIComponent(String(listingId))}/pricing`, undefined, options);
+  }
+
+  putMyListingPricing(listingId: string, body: ListingPricingUpdate, options: ApiRequestOptions = {}): Promise<ListingPricingResponse> {
+    return this.request<ListingPricingResponse>("PUT", `/v1/me/listings/${encodeURIComponent(String(listingId))}/pricing`, body, options);
+  }
+
   publishMyParkingListing(listingId: string, options: ApiRequestOptions = {}): Promise<ParkingListingResponse> {
     return this.request<ParkingListingResponse>("POST", `/v1/me/listings/${encodeURIComponent(String(listingId))}/publish`, undefined, options);
   }
 
   submitMyParkingListing(listingId: string, options: ApiRequestOptions = {}): Promise<ParkingListingResponse> {
     return this.request<ParkingListingResponse>("POST", `/v1/me/listings/${encodeURIComponent(String(listingId))}/submit`, undefined, options);
+  }
+
+  verifyMyPaymentCheckout(paymentOrderId: string, body: CheckoutVerification, options: ApiRequestOptions = {}): Promise<PaymentOrderResponse> {
+    return this.request<PaymentOrderResponse>("POST", `/v1/me/payment-orders/${encodeURIComponent(String(paymentOrderId))}/verify-checkout`, body, options);
   }
 
   getMyProfile(options: ApiRequestOptions = {}): Promise<ProfileResponse> {
@@ -575,6 +668,10 @@ export class NomadGridApiClient {
 
   getMeta(options: ApiRequestOptions = {}): Promise<MetaResponse> {
     return this.request<MetaResponse>("GET", "/v1/meta", undefined, options);
+  }
+
+  receivePaymentWebhook(providerName: string, options: ApiRequestOptions = {}): Promise<void> {
+    return this.request<void>("POST", `/v1/payments/webhooks/${encodeURIComponent(String(providerName))}`, undefined, options);
   }
 
   searchParkingBounds(south: number, west: number, north: number, east: number, limit?: number, cursor?: string | null, options: ApiRequestOptions = {}): Promise<ParkingSearchPage> {

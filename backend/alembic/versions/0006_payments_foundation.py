@@ -58,9 +58,7 @@ def upgrade() -> None:
         sa.CheckConstraint(
             "minimum_units BETWEEN 1 AND 365", name="ck_listing_pricing_minimum_units"
         ),
-        sa.CheckConstraint(
-            "status IN ('active','inactive')", name="ck_listing_pricing_status"
-        ),
+        sa.CheckConstraint("status IN ('active','inactive')", name="ck_listing_pricing_status"),
     )
 
     op.create_table(
@@ -99,9 +97,7 @@ def upgrade() -> None:
             "subtotal_minor > 0 AND total_minor > 0", name="ck_booking_price_totals"
         ),
     )
-    op.create_index(
-        "ix_booking_price_snapshots_listing", "booking_price_snapshots", ["listing_id"]
-    )
+    op.create_index("ix_booking_price_snapshots_listing", "booking_price_snapshots", ["listing_id"])
 
     op.create_table(
         "payment_orders",
@@ -181,9 +177,7 @@ def upgrade() -> None:
             name="ck_payment_transactions_status",
         ),
         sa.CheckConstraint("amount_minor > 0", name="ck_payment_transactions_amount"),
-        sa.CheckConstraint(
-            "currency ~ '^[A-Z]{3}$'", name="ck_payment_transactions_currency"
-        ),
+        sa.CheckConstraint("currency ~ '^[A-Z]{3}$'", name="ck_payment_transactions_currency"),
         sa.UniqueConstraint("provider_payment_id", name="uq_payment_transactions_provider_id"),
     )
     op.create_index(
@@ -233,13 +227,9 @@ def upgrade() -> None:
         ),
         sa.CheckConstraint("amount_minor > 0", name="ck_refunds_amount"),
         sa.CheckConstraint("currency ~ '^[A-Z]{3}$'", name="ck_refunds_currency"),
-        sa.CheckConstraint(
-            "status IN ('pending','processed','failed')", name="ck_refunds_status"
-        ),
+        sa.CheckConstraint("status IN ('pending','processed','failed')", name="ck_refunds_status"),
         sa.UniqueConstraint("provider_refund_id", name="uq_refunds_provider_id"),
-        sa.UniqueConstraint(
-            "traveller_user_id", "idempotency_key", name="uq_refunds_idempotency"
-        ),
+        sa.UniqueConstraint("traveller_user_id", "idempotency_key", name="uq_refunds_idempotency"),
     )
     op.create_index("ix_refunds_booking_status", "refunds", ["booking_id", "status"])
 

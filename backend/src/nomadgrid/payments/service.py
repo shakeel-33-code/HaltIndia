@@ -129,10 +129,7 @@ async def apply_payment_event(
         if prior_status == "failed" and payment.status != "failed":
             return False
         await session.execute(
-            text(
-                "UPDATE payment_transactions SET status=:status, updated_at=now() "
-                "WHERE id=:id"
-            ),
+            text("UPDATE payment_transactions SET status=:status, updated_at=now() WHERE id=:id"),
             {"status": payment.status, "id": transaction_id},
         )
 
@@ -161,10 +158,7 @@ async def apply_payment_event(
             },
         )
         booking_result = await session.execute(
-            text(
-                "SELECT status, traveller_user_id FROM bookings "
-                "WHERE id=:booking_id FOR UPDATE"
-            ),
+            text("SELECT status, traveller_user_id FROM bookings WHERE id=:booking_id FOR UPDATE"),
             {"booking_id": payment_order["booking_id"]},
         )
         booking = booking_result.mappings().one()
