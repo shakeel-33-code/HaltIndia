@@ -1,0 +1,68 @@
+name: Milestone 4 build log sync
+
+on:
+  push:
+    branches: [milestone/4-geo-vehicle-compatibility]
+
+permissions:
+  contents: write
+
+jobs:
+  append:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: milestone/4-geo-vehicle-compatibility
+      - name: Append Milestone 4 record once
+        run: |
+          if ! grep -q '^## 2026-08-22 — Milestone 4 geo search and vehicle compatibility$' docs/BUILD_LOG.md; then
+            cat >> docs/BUILD_LOG.md <<'EOF'
+
+## 2026-08-22 — Milestone 4 geo search and vehicle compatibility
+
+### Approved scope
+
+Public PostGIS nearby and bounding-box parking discovery, deterministic vehicle hard-constraint compatibility, cursor pagination, privacy-aware public location projection, generated TypeScript query-parameter support, tests and documentation. Inventory, holds, booking, payments, route-corridor search and frontend map UX remain outside this milestone.
+
+### Implementation
+
+- Added the `search` domain with public nearby, viewport and listing-detail endpoints over existing PostGIS property geography.
+- Public discovery includes only active properties whose parking listings are both `published` and verification `approved`.
+- Nearby queries use `ST_DWithin` plus `ST_Distance`, deterministic `(distance, listing_id)` ordering, a 100 km maximum radius, a 100-item maximum page size and opaque cursor pagination.
+- Bounding-box queries use PostGIS geography intersection and deterministic listing-ID cursor pagination for map viewport consumption.
+- Public pre-booking results omit exact street addresses and round coordinates to three decimals; exact property coordinates remain authoritative internally.
+- Added a deterministic compatibility engine comparing vehicle height, width, length and weight against listing constraints plus width against gate width.
+- Compatibility is tri-state: exceeded known constraints are `incompatible`; any required unknown data without an exceeded constraint is `unknown`; only fully-known passing constraints are `compatible`.
+- Vehicle compatibility is owner-scoped before calculation, preserving cross-user vehicle privacy.
+- Extended the in-repository OpenAPI TypeScript generator to render required and optional query parameters through `URLSearchParams`.
+- Added ADR-0019 and updated root/API/domain/security documentation.
+- No database schema revision was needed; Milestone 4 deliberately reuses the Milestone 3 `geography(Point,4326)` column and GiST index.
+
+### Failures discovered and corrected during implementation
+
+- The first nearby cursor query supplied `NULL` cursor parameters inside a prepared SQL predicate. PostgreSQL/psycopg correctly failed with `AmbiguousParameter` because the null bind type was not inferable. Search SQL now emits cursor predicates only when a decoded cursor is actually present, which also simplifies the no-cursor query plan.
+- New query-bearing endpoints exceeded the previous generated-client capability. The generator was extended rather than hand-maintaining duplicate TypeScript request models.
+- Generated OpenAPI/client drift was synchronized once on the milestone branch and the temporary write workflow was removed before final acceptance; the normal CI contract is read-only again.
+- No test, type rule, spatial eligibility rule, ownership check, validation boundary or generated-contract gate was disabled to resolve failures.
+
+### Quality gates
+
+The final accepted CI contract covers repository policy, deterministic OpenAPI/client generation, Ruff format/lint, strict mypy, unit compatibility tests, PostgreSQL/PostGIS integration tests, all M0-M3 regression tests, migration rollback/re-upgrade, Next.js lint/type/test/build, Playwright Chromium accessibility smoke, and Docker full-stack startup/liveness/readiness/web smoke.
+
+### Known limitations / intentionally deferred work
+
+- Route-corridor search, detour calculations and external routing/geocoding providers are not implemented.
+- Bounding boxes that wrap the antimeridian are not supported yet.
+- Pre-booking coordinate coarsening is a privacy baseline, not the final policy for all resource categories/jurisdictions.
+- Search ranking is intentionally deterministic and simple; availability, price, reviews and learned ranking are future inputs after hard eligibility.
+- Compatibility is based on host-entered physical constraints and traveller vehicle dimensions; future verification/freshness mechanisms must increase confidence before safety-critical claims are strengthened.
+- Inventory/availability and booking concurrency remain the next milestone; payments remain later.
+EOF
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git add docs/BUILD_LOG.md
+            git commit -m 'docs(build): record milestone 4 implementation'
+            git push origin HEAD:milestone/4-geo-vehicle-compatibility
+          fi
