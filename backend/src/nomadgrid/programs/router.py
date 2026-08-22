@@ -33,6 +33,7 @@ from nomadgrid.programs.types import (
     PartnerSummaryResponse,
     ProgramBookingCreate,
     ProgramBookingResponse,
+    ProgramBookingStatus,
     ProgramCancellationResponse,
     ProgramCommerceMode,
     ProgramCreate,
@@ -2183,7 +2184,7 @@ async def cancel_program_booking(
         refreshed = await _load_booking(session, booking_id, current_user.id)
         return ProgramCancellationResponse(
             booking_id=booking_id,
-            status=refreshed["status"],
+            status=ProgramBookingStatus(str(refreshed["status"])),
             refund_amount_minor=refund_row["amount_minor"],
             currency=refund_row["currency"],
             provider_refund_id=refund_row["provider_refund_id"],
@@ -2191,7 +2192,7 @@ async def cancel_program_booking(
     if booking["status"] in {"cancelled", "expired"}:
         return ProgramCancellationResponse(
             booking_id=booking_id,
-            status=booking["status"],
+            status=ProgramBookingStatus(str(booking["status"])),
             refund_amount_minor=0,
             currency=booking["currency"],
             provider_refund_id=None,
@@ -2352,7 +2353,7 @@ async def cancel_program_booking(
     await session.commit()
     return ProgramCancellationResponse(
         booking_id=booking_id,
-        status=final_status,
+        status=ProgramBookingStatus(final_status),
         refund_amount_minor=refund_amount,
         currency=booking["currency"],
         provider_refund_id=provider_refund.id,
