@@ -2,7 +2,7 @@
 
 ## Assets
 
-High-value assets include external-identity mappings, roles, profile data, vehicle dimensions/registration fragments, host addresses/exact coordinates, parking constraints, listing media metadata and sanitized objects, verification decisions/revisions, inventory schedules, allocation/hold/booking state, booking-price snapshots, provider order/payment/refund identifiers, signed-webhook processing state, financial ledger entries, private booking messages, host-to-traveller reviews, notification/read state, outbox delivery state and audit records. Future assets include incident evidence, payout/KYC state and tax documents.
+High-value assets include external-identity mappings, roles, profile data, vehicle dimensions/registration fragments, host addresses/exact coordinates, parking constraints, listing media metadata and sanitized objects, verification decisions/revisions, traveller route-service locations/provenance/freshness state, route-service observations and reporter identities, inventory schedules, allocation/hold/booking state, booking-price snapshots, provider order/payment/refund identifiers, signed-webhook processing state, financial ledger entries, private booking messages, host-to-traveller reviews, notification/read state, outbox delivery state and audit records. Future assets include incident evidence, payout/KYC state and tax documents.
 
 NomadGrid does **not** store card numbers, CVV, UPI credentials, provider API secrets or webhook secrets in domain tables.
 
@@ -17,6 +17,10 @@ API authentication + ownership policy
   | application authorization
 Supply/search/inventory/booking domains
   | marketplace state
+Route-service contributors
+  | untrusted utility/service claims and observations
+Route-service moderation
+  | reviewed public service projection + freshness evidence
 Private object quarantine
   | untrusted image bytes
 Media sanitizer worker
@@ -34,7 +38,7 @@ Valkey
 NotificationProvider
   | external delivery boundary (fake only in current implementation)
 PostgreSQL
-  | authoritative geo + allocation + booking + financial + communication + verification + async-intent state
+  | authoritative geo + allocation + booking + financial + communication + verification + route-service + async-intent state
 OpenTelemetry exporter
   | privacy-filtered operational telemetry
 Admin/trust operations
@@ -46,16 +50,18 @@ Admin/trust operations
 - Production authentication uses standards-based OIDC/JWKS verification and fails closed on invalid issuer, audience, signature, algorithm, expiry or incomplete production configuration; development auth is non-production only.
 - Email is treated as verified contact data only when the managed provider explicitly asserts `email_verified=true`; email equality never links accounts.
 - Ownership checks use authenticated NomadGrid user IDs and not-found semantics across ownership boundaries.
-- Public search exposes only active-property, published supply whose approved verification revision matches its current revision, and omits exact pre-booking addresses.
+- Public parking search exposes only active-property, published supply whose approved verification revision matches its current revision, and omits exact pre-booking addresses.
 - Material listing/property/media changes invalidate stale approvals and supersede pending stale verification cases.
 - Listing image bytes remain private in quarantine until bounded decode, actual-format validation, decompression protection, metadata stripping and canonical WebP re-encoding succeed.
 - Public media APIs expose only sanitized `ready` objects; quarantine bytes are never public.
+- Public route-service search exposes only moderated resources and defaults to non-expired freshness; stale fallback requires explicit request and remains labelled stale.
+- Route-service contributor/report identities and internal moderation metadata are excluded from public route-service projections.
 - Platform request throttling uses Valkey and fails open with structured telemetry if the cache is unavailable; PostgreSQL transactional invariants remain independent of Valkey health.
 - OpenTelemetry is opt-in and must not capture authorization tokens, JWTs, payment/webhook signatures, private message bodies, exact host addresses or provider/storage credentials.
 - GitHub Actions are pinned to immutable commit SHAs and the repository contract rejects future mutable remote Action references.
 - Vehicle compatibility is deterministic; unknown hard constraints remain `unknown`.
 - Inventory/booking occupancy is enforced by PostgreSQL shared allocation ranges, not cache-only locks.
-- Hold, booking, payment-order, refund and message retries are idempotent at their mutation boundaries.
+- Hold, booking, payment-order, refund, message and route-service observation retries are idempotent at their mutation boundaries.
 - Booking confirmation retains the same active allocation created by the hold.
 - Payment capture/refund evidence is validated and append-oriented/immutable where required.
 
@@ -89,6 +95,21 @@ Admin/trust operations
 - Telemetry excludes sensitive request content and secrets; tracing is optional and can be disabled without affecting application correctness.
 - CI workflow dependencies are immutable by SHA and `uv` is version-pinned so validation does not silently change underneath a PR.
 
+## Milestone 10 threats and mitigations
+
+- A contributor can claim a nonexistent or unsafe water/fuel/emergency service. Contributions remain `pending` and are excluded from public search until moderator/admin approval.
+- Approval is not treated as perpetual truth. Each approved service records `last_verified_at` and a category-specific `freshness_expires_at`; fresh-only search uses the timestamp directly at query time.
+- Expired resources cannot silently appear as fresh. Stale fallback is opt-in and the response carries `freshness_state=stale` plus prior verification time.
+- Moderation state, operational state, seasonality, freshness and confidence are distinct so a historically approved but temporarily closed/uncertain resource is not misrepresented as open/current.
+- Community observations are append-oriented evidence. A submitted `confirm_open`, closure, incorrect-data or could-not-verify report does not mutate authoritative public state until moderator/admin acceptance.
+- Observation retries are unique per reporter/idempotency key, preventing duplicate evidence from network retries.
+- Accepted `report_incorrect`/`could_not_verify` observations lower confidence and immediately expire freshness instead of inventing replacement truth.
+- Contributor and reporter user IDs, observation idempotency keys, reviewer IDs and internal moderation notes are not exposed through public service responses.
+- Public route-service coordinates are intentionally navigable POI coordinates and are governed separately from private pre-booking host-property location privacy.
+- Typed detail tables and category validation prevent a generic arbitrary JSON payload from bypassing category-specific constraints.
+- M10 does not ingest third-party POI datasets. Future provider/import work requires explicit licensing, attribution, provenance and trust-boundary review before data becomes authoritative.
+- Initial confidence is an explainable enum/reason derived from reviewed provenance. M10 does not use an opaque risk/ML score or unimplemented contributor reputation weighting.
+
 ## Existing Milestone 7 payment controls
 
 - Client-supplied money is never authoritative; provider order creation uses immutable server-generated booking price snapshots.
@@ -101,6 +122,6 @@ Admin/trust operations
 
 The platform is not yet a complete trust-and-safety or production-operations system. Attachments, general direct messages, incident/report workflows, moderator private-chat evidence access, sophisticated fraud/risk scoring, public traveller reputation, review replies, production email/SMS/push providers, KYC, branch-protection administration and retention/deletion policy automation remain later work.
 
-Commercial gaps also remain: sophisticated cancellation/refund policy, chargeback/dispute handling, payouts, settlement jobs, platform commission, GST/tax invoicing, payout KYC and production payment credentials. Route-provider integrations, route-aware discovery and cloud/IaC deployment also remain later milestones.
+Commercial gaps also remain: sophisticated cancellation/refund policy, chargeback/dispute handling, payouts, settlement jobs, platform commission, GST/tax invoicing, payout KYC and production payment credentials. Route-provider integrations, route-corridor discovery, offline trip packs, third-party POI ingestion and cloud/IaC deployment also remain later milestones.
 
 Each milestone must extend this model whenever it introduces new assets, entry points or external trust boundaries.
