@@ -2,8 +2,9 @@ packages:
   - "apps/*"
   - "packages/*"
 
-# pnpm blocks dependency lifecycle scripts by default. These packages need their
-# documented install-time native/binary preparation and are explicitly allowlisted.
-onlyBuiltDependencies:
-  - esbuild
-  - unrs-resolver
+# pnpm 11 blocks dependency lifecycle scripts unless explicitly approved.
+# Both packages below are build-time transitive dependencies whose install
+# scripts prepare their platform-specific resolver/binary artifacts.
+allowBuilds:
+  esbuild: true
+  unrs-resolver: true
