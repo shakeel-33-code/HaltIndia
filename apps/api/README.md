@@ -33,6 +33,30 @@ The metadata-only media registration endpoint is deprecated. Use:
 
 Uploads target private quarantine storage. Completion creates durable PostgreSQL processing intent. Workers decode JPEG/PNG/WebP, enforce encoded and decoded limits, re-encode metadata-free WebP primary/thumbnail objects and mark only sanitized objects `ready`. Production uses private S3-compatible storage. See `docs/runbooks/media-processing.md`.
 
+## Route-service discovery and freshness
+
+Milestone 10 adds a typed route-service domain for `water`, `sanitation`, `mechanic`, `fuel` and `emergency` resources. A contributor submission is evidence and remains non-public until moderator/admin review.
+
+Authenticated contribution/moderation endpoints:
+
+- `POST /v1/me/route-services`
+- `POST /v1/me/route-services/{service_id}/observations`
+- `GET /v1/admin/route-services/review-queue`
+- `POST /v1/admin/route-services/{service_id}/review`
+- `GET /v1/admin/route-services/observation-review-queue`
+- `POST /v1/admin/route-services/observations/{observation_id}/review`
+
+Public discovery endpoints:
+
+- `GET /v1/search/services/nearby`
+- `GET /v1/search/services/{service_id}`
+
+Nearby search uses PostGIS geography distance and deterministic distance/ID cursors. `fresh_only=true` is the default. An explicitly requested stale fallback remains labelled `stale` and exposes the prior verification timestamp rather than being treated as current.
+
+Approved route-service records separate moderation, operating, seasonal, freshness and confidence state. Initial freshness windows are 14 days for water/sanitation, 30 days for mechanics and 7 days for fuel/emergency services. Confidence is an explainable `low`, `medium` or `high` value with a reason code derived from reviewed provenance.
+
+Community `confirm_open`, closure, incorrect-data and could-not-verify observations are append-oriented and reporter-idempotent. They do not mutate authoritative service state before moderator/admin acceptance. Contributor/reporter identities and moderation internals are not part of public route-service responses.
+
 ## Payment configuration
 
 Local configuration uses the deterministic fake provider. Razorpay Test Mode uses `PAYMENT_PROVIDER=razorpay` plus secrets from an untracked local environment or deployment secret store. NomadGrid never trusts client-supplied money: server pricing freezes an immutable booking-price snapshot and confirmation requires verified captured-provider evidence with matching order, amount and currency.
@@ -59,4 +83,4 @@ Production startup rejects development auth, fake payments, local object storage
 
 ## Quality
 
-Run `make backend-check` from the repository root. CI migrates PostgreSQL/PostGIS to head, executes all prior integration suites plus M9 OIDC/verification/media/rate-limit/config tests, proves `0009 -> 0008 -> 0009`, regenerates OpenAPI/TypeScript artifacts with zero drift, and runs web, Playwright, Celery worker/beat and Docker smoke contracts. GitHub Actions and the CI `uv` installer are pinned; the repository contract rejects mutable remote Action references.
+Run `make backend-check` from the repository root. CI migrates PostgreSQL/PostGIS to head, executes all prior integration suites plus M10 route-service freshness/moderation tests, proves `0010 -> 0009 -> 0010`, regenerates OpenAPI/TypeScript artifacts with zero drift, and runs web, Playwright, Celery worker/beat and Docker smoke contracts. GitHub Actions and the CI `uv` installer are pinned; the repository contract rejects mutable remote Action references.
