@@ -35,7 +35,7 @@ def upgrade() -> None:
         sa.Column("region", sa.String(length=120), nullable=False),
         sa.Column("postal_code", sa.String(length=20), nullable=True),
         sa.Column("country_code", sa.String(length=2), nullable=False),
-        sa.Column("location", sa.types.UserDefinedType(), nullable=False),
+        sa.Column("location", sa.Text(), nullable=False),
         sa.Column("status", sa.String(length=20), nullable=False, server_default="active"),
         sa.Column("created_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.text("now()")),
         sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.text("now()")),
