@@ -1,0 +1,9 @@
+{
+  "$schema": "https://turbo.build/schema.json",
+  "tasks": {
+    "lint": { "dependsOn": ["^lint"] },
+    "typecheck": { "dependsOn": ["^typecheck"] },
+    "test": { "dependsOn": ["^test"], "outputs": ["coverage/**"] },
+    "build": { "dependsOn": ["^build"], "outputs": [".next/**", "dist/**"] }
+  }
+}
