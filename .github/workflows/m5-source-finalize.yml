@@ -1,0 +1,105 @@
+name: Milestone 5 source finalizer
+
+on:
+  push:
+    branches: [milestone/5-inventory-availability-holds]
+
+permissions:
+  contents: write
+
+jobs:
+  finalize:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: milestone/5-inventory-availability-holds
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.13"}
+      - name: Apply targeted source corrections
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+
+          router = Path('backend/src/nomadgrid/inventory/router.py')
+          value = router.read_text()
+          if 'from typing import Annotated\n' not in value:
+              value = value.replace('from enum import StrEnum\n', 'from enum import StrEnum\nfrom typing import Annotated\n')
+          value = value.replace(
+              '    starts_at: datetime = Query(),\n    ends_at: datetime = Query(),',
+              '    starts_at: Annotated[datetime, Query()],\n    ends_at: Annotated[datetime, Query()],',
+          )
+          value = value.replace(
+              '                "(id, inventory_unit_id, user_id, starts_at, ends_at, expires_at, status, idempotency_key) "\n'
+              '                "VALUES (:id, :inventory_id, :user_id, :starts_at, :ends_at, :expires_at, \'active\', :key)"',
+              '                "(id, inventory_unit_id, user_id, starts_at, ends_at, expires_at, "\n'
+              '                "status, idempotency_key) VALUES (:id, :inventory_id, :user_id, "\n'
+              '                ":starts_at, :ends_at, :expires_at, \'active\', :key)"',
+          )
+          router.write_text(value)
+
+          properties = Path('backend/src/nomadgrid/properties/router.py')
+          value = properties.read_text().replace(
+              '            "address_line2, locality, city, region, postal_code, country_code, location, timezone, status) "',
+              '            "address_line2, locality, city, region, postal_code, country_code, "\n'
+              '            "location, timezone, status) "',
+          )
+          properties.write_text(value)
+
+          integration = Path('backend/tests/test_inventory_integration.py')
+          value = integration.read_text().replace(
+              '                    "(id, inventory_unit_id, user_id, starts_at, ends_at, expires_at, status, idempotency_key) "',
+              '                    "(id, inventory_unit_id, user_id, starts_at, ends_at, expires_at, "\n'
+              '                    "status, idempotency_key) "',
+          )
+          integration.write_text(value)
+          PY
+      - name: Apply safe Ruff fixes and verify
+        run: |
+          pip install uv
+          cd backend
+          uv sync --frozen
+          uv run ruff check --fix .
+          uv run ruff format .
+          uv run ruff check .
+          uv run ruff format --check .
+      - name: Append build log
+        run: |
+          if ! grep -q '^## 2026-08-22 — Milestone 5 inventory, availability and temporary holds$' docs/BUILD_LOG.md; then
+            cat >> docs/BUILD_LOG.md <<'EOF'
+
+---
+
+## 2026-08-22 — Milestone 5 inventory, availability and temporary holds
+
+### Scope and implementation
+
+- Added reservable inventory units beneath parking listings.
+- Added validated IANA property timezones, recurring local weekly availability and explicit available/unavailable exceptions.
+- Added public availability evaluation for published, approved parking supply.
+- Added ten-minute temporary traveller holds with future-start/duration validation, ownership isolation and user-scoped idempotency keys.
+- Added generated half-open `tstzrange` allocation periods plus a partial GiST exclusion constraint, making PostgreSQL the final arbiter of overlapping active holds.
+- Stale active holds are expired inside availability/hold operations before conflict evaluation, so correctness does not depend on Celery or Valkey.
+- Added migration `0004`, ADR-0020, generated OpenAPI/client updates, timezone/availability unit tests and integration coverage including a 50-way overlapping allocation race.
+
+### Failures discovered and corrected
+
+- Ruff formatting/lint exposed new-source style and API-annotation defects; source was corrected without weakening the configured gates.
+- The first `0004` downgrade used an unsupported generic Alembic constraint type for the PostgreSQL exclusion constraint; rollback now uses an explicit PostgreSQL `DROP CONSTRAINT` and CI re-proves `0004 -> 0003 -> 0004`.
+- One hosted runner segfaulted inside `uv sync --frozen` after package installation; it was treated as transient infrastructure and not used to waive the required fresh green final run.
+
+### Deferred
+
+Confirmed booking lifecycle, payments/refunds/payouts, pricing, notification jobs and traveller checkout UI remain separate later milestones. Any booking implementation must preserve the database-authoritative allocation invariant established here.
+EOF
+          fi
+      - name: Commit finalization
+        run: |
+          if ! git diff --quiet; then
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git add backend docs/BUILD_LOG.md
+            git commit -m 'fix: finalize milestone 5 quality contract'
+            git push origin HEAD:milestone/5-inventory-availability-holds
+          fi
