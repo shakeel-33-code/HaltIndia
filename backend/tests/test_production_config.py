@@ -29,21 +29,55 @@ def test_production_rejects_development_trust_boundaries() -> None:
     assert "wildcard CORS" in message
 
 
+def _reviewed_production_settings(**overrides: object) -> Settings:
+    values: dict[str, object] = {
+        "NOMADGRID_ENV": "production",
+        "AUTH_MODE": "oidc",
+        "OIDC_ISSUER": "https://identity.example.test",
+        "OIDC_AUDIENCE": "nomadgrid-api",
+        "OIDC_JWKS_URL": "https://identity.example.test/.well-known/jwks.json",
+        "OIDC_ALLOWED_ALGORITHMS": "RS256",
+        "PAYMENT_PROVIDER": "razorpay",
+        "RAZORPAY_KEY_ID": "rzp_test_key",
+        "RAZORPAY_KEY_SECRET": "secret",
+        "RAZORPAY_WEBHOOK_SECRET": "webhook",
+        "ROUTING_PROVIDER": "unconfigured",
+        "OBJECT_STORAGE_PROVIDER": "s3",
+        "OBJECT_STORAGE_BUCKET": "nomadgrid-private",
+        "CORS_ALLOWED_ORIGINS": "https://app.example.test",
+    }
+    values.update(overrides)
+    return Settings(**values)
+
+
 def test_production_accepts_complete_reviewed_configuration() -> None:
-    settings = Settings(
-        NOMADGRID_ENV="production",
-        AUTH_MODE="oidc",
-        OIDC_ISSUER="https://identity.example.test",
-        OIDC_AUDIENCE="nomadgrid-api",
-        OIDC_JWKS_URL="https://identity.example.test/.well-known/jwks.json",
-        OIDC_ALLOWED_ALGORITHMS="RS256",
-        PAYMENT_PROVIDER="razorpay",
-        RAZORPAY_KEY_ID="rzp_test_key",
-        RAZORPAY_KEY_SECRET="secret",
-        RAZORPAY_WEBHOOK_SECRET="webhook",
-        ROUTING_PROVIDER="unconfigured",
-        OBJECT_STORAGE_PROVIDER="s3",
-        OBJECT_STORAGE_BUCKET="nomadgrid-private",
-        CORS_ALLOWED_ORIGINS="https://app.example.test",
+    validate_production_configuration(_reviewed_production_settings())
+
+
+def test_enabled_production_pilot_requires_complete_valid_corridor() -> None:
+    incomplete = _reviewed_production_settings(PILOT_ENABLED=True)
+    with pytest.raises(RuntimeError, match="complete corridor configuration"):
+        validate_production_configuration(incomplete)
+
+    invalid_bounds = _reviewed_production_settings(
+        PILOT_ENABLED=True,
+        PILOT_CORRIDOR_CODE="pilot-a",
+        PILOT_CORRIDOR_NAME="Reviewed pilot corridor",
+        PILOT_MIN_LATITUDE=13.0,
+        PILOT_MIN_LONGITUDE=77.7,
+        PILOT_MAX_LATITUDE=12.9,
+        PILOT_MAX_LONGITUDE=77.6,
     )
-    validate_production_configuration(settings)
+    with pytest.raises(RuntimeError, match="valid bounding box"):
+        validate_production_configuration(invalid_bounds)
+
+    complete = _reviewed_production_settings(
+        PILOT_ENABLED=True,
+        PILOT_CORRIDOR_CODE="pilot-a",
+        PILOT_CORRIDOR_NAME="Reviewed pilot corridor",
+        PILOT_MIN_LATITUDE=12.9,
+        PILOT_MIN_LONGITUDE=77.5,
+        PILOT_MAX_LATITUDE=13.1,
+        PILOT_MAX_LONGITUDE=77.8,
+    )
+    validate_production_configuration(complete)
