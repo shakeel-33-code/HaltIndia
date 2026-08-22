@@ -21,7 +21,9 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with: {node-version: "22.23.2"}
       - name: Apply M16 source integration
-        run: python scripts/m16_sync.py
+        run: |
+          python scripts/m16_sync.py
+          python scripts/m16_lintfix.py
       - name: Normalize backend and generated client
         run: |
           pip install uv==0.8.22
