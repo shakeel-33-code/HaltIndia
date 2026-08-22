@@ -117,7 +117,9 @@ async def _load_community(
     return dict(row)
 
 
-async def _membership(session: SessionDep, community_id: UUID, user_id: UUID) -> dict[str, Any] | None:
+async def _membership(
+    session: SessionDep, community_id: UUID, user_id: UUID
+) -> dict[str, Any] | None:
     result = await session.execute(
         text(
             "SELECT role,state FROM community_memberships "
@@ -129,7 +131,9 @@ async def _membership(session: SessionDep, community_id: UUID, user_id: UUID) ->
     return dict(row) if row is not None else None
 
 
-async def _require_active_member(session: SessionDep, community_id: UUID, user_id: UUID) -> dict[str, Any]:
+async def _require_active_member(
+    session: SessionDep, community_id: UUID, user_id: UUID
+) -> dict[str, Any]:
     member = await _membership(session, community_id, user_id)
     if member is None or member["state"] != "active":
         raise ApiError(
@@ -157,7 +161,9 @@ async def _require_community_moderator(
     return member
 
 
-@public_router.get("/communities", response_model=list[CommunityResponse], operation_id="listPublicCommunities")
+@public_router.get(
+    "/communities", response_model=list[CommunityResponse], operation_id="listPublicCommunities"
+)
 async def list_public_communities(
     session: SessionDep,
     limit: int = Query(default=50, ge=1, le=100),
@@ -249,7 +255,10 @@ async def create_community(
             action="community.created",
             target_type="community",
             target_id=community_id,
-            metadata={"scope_type": payload.scope_type.value, "visibility": payload.visibility.value},
+            metadata={
+                "scope_type": payload.scope_type.value,
+                "visibility": payload.visibility.value,
+            },
         )
         await session.commit()
     except IntegrityError:
@@ -339,7 +348,9 @@ async def moderate_member(
     actor = await _require_community_moderator(session, community_id, current_user)
     target = await _membership(session, community_id, user_id)
     if target is None:
-        raise ApiError(status_code=404, code="COMMUNITY_MEMBER_NOT_FOUND", message="Member not found.")
+        raise ApiError(
+            status_code=404, code="COMMUNITY_MEMBER_NOT_FOUND", message="Member not found."
+        )
     if target["role"] == "owner":
         raise ApiError(
             status_code=409,
@@ -461,7 +472,9 @@ async def block_user(
     current_user: CurrentUserDep,
 ) -> Response:
     if user_id == current_user.id:
-        raise ApiError(status_code=422, code="SELF_BLOCK_INVALID", message="You cannot block yourself.")
+        raise ApiError(
+            status_code=422, code="SELF_BLOCK_INVALID", message="You cannot block yourself."
+        )
     await session.execute(
         text(
             "INSERT INTO community_blocks (blocker_user_id,blocked_user_id) "
@@ -906,7 +919,9 @@ async def create_safety_alert_observation(
         {"id": alert_id},
     )
     if alert.scalar_one_or_none() is None:
-        raise ApiError(status_code=404, code="SAFETY_ALERT_NOT_FOUND", message="Safety alert not found.")
+        raise ApiError(
+            status_code=404, code="SAFETY_ALERT_NOT_FOUND", message="Safety alert not found."
+        )
     existing = await session.execute(
         text(
             "SELECT id,state,observation_type,note FROM safety_alert_observations "
@@ -1160,6 +1175,8 @@ async def hide_thread(
         {"reviewer": current_user.id, "thread_id": thread_id, "community_id": community_id},
     )
     if result.scalar_one_or_none() is None:
-        raise ApiError(status_code=404, code="COMMUNITY_THREAD_NOT_FOUND", message="Thread not found.")
+        raise ApiError(
+            status_code=404, code="COMMUNITY_THREAD_NOT_FOUND", message="Thread not found."
+        )
     await session.commit()
     return Response(status_code=204)

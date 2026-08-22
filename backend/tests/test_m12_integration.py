@@ -33,7 +33,9 @@ def _grant_role(user_id: str, role: str) -> None:
         connection.commit()
 
 
-def _bootstrap_profile(client: TestClient, subject: str, display_name: str) -> tuple[dict[str, str], str]:
+def _bootstrap_profile(
+    client: TestClient, subject: str, display_name: str
+) -> tuple[dict[str, str], str]:
     headers = _headers(subject)
     user = client.post("/v1/me/bootstrap", headers=headers)
     assert user.status_code == 200
@@ -232,7 +234,9 @@ def test_safety_alerts_require_moderation_and_expire() -> None:
     with TestClient(app) as client:
         reporter, _reporter_id = _bootstrap_profile(client, "m12-alert-reporter", "Alert Reporter")
         observer, _observer_id = _bootstrap_profile(client, "m12-alert-observer", "Alert Observer")
-        moderator, moderator_id = _bootstrap_profile(client, "m12-alert-moderator", "Safety Moderator")
+        moderator, moderator_id = _bootstrap_profile(
+            client, "m12-alert-moderator", "Safety Moderator"
+        )
         _grant_role(moderator_id, "moderator")
 
         expires_at = datetime.now(UTC) + timedelta(hours=8)
@@ -254,9 +258,7 @@ def test_safety_alerts_require_moderation_and_expire() -> None:
         alert_id = created.json()["id"]
         assert created.json()["moderation_state"] == "pending"
 
-        hidden = client.get(
-            "/v1/community/safety-alerts/nearby?lat=15.32&lon=74.12&radius_km=5"
-        )
+        hidden = client.get("/v1/community/safety-alerts/nearby?lat=15.32&lon=74.12&radius_km=5")
         assert hidden.status_code == 200
         assert hidden.json() == []
 
@@ -282,9 +284,7 @@ def test_safety_alerts_require_moderation_and_expire() -> None:
         assert approved.status_code == 200
         assert approved.json()["moderation_state"] == "approved"
 
-        visible = client.get(
-            "/v1/community/safety-alerts/nearby?lat=15.32&lon=74.12&radius_km=5"
-        )
+        visible = client.get("/v1/community/safety-alerts/nearby?lat=15.32&lon=74.12&radius_km=5")
         assert visible.status_code == 200
         assert [item["id"] for item in visible.json()] == [alert_id]
         assert "reporter_user_id" not in visible.json()[0]
@@ -292,7 +292,10 @@ def test_safety_alerts_require_moderation_and_expire() -> None:
         observation = client.post(
             f"/v1/me/community/safety-alerts/{alert_id}/observations",
             headers={**observer, "X-Idempotency-Key": "m12-alert-observation-01"},
-            json={"observation_type": "confirm", "note": "Confirmed from the public approach road."},
+            json={
+                "observation_type": "confirm",
+                "note": "Confirmed from the public approach road.",
+            },
         )
         assert observation.status_code == 201
         observation_id = observation.json()["id"]
