@@ -112,16 +112,9 @@
             "minimum": 0.0,
             "title": "Sort Order",
             "type": "integer"
-          },
-          "storage_key": {
-            "maxLength": 500,
-            "minLength": 3,
-            "title": "Storage Key",
-            "type": "string"
           }
         },
         "required": [
-          "storage_key",
           "mime_type",
           "size_bytes"
         ],

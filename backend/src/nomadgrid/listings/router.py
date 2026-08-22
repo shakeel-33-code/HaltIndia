@@ -393,9 +393,7 @@ async def register_media(
     _require_host(current_user)
     await _load_listing(session, current_user.id, listing_id)
     media_id = uuid4()
-    extension = {"image/jpeg": "jpg", "image/png": "png", "image/webp": "webp"}[
-        payload.mime_type
-    ]
+    extension = {"image/jpeg": "jpg", "image/png": "png", "image/webp": "webp"}[payload.mime_type]
     storage_key = f"listings/{listing_id}/{media_id}.{extension}"
     insert_sql = (
         "INSERT INTO listing_media "

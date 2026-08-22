@@ -17,7 +17,6 @@ export type MeResponse = {
 };
 
 export type MediaCreate = {
-  storage_key: string;
   mime_type: string;
   size_bytes: number;
   purpose?: string;
