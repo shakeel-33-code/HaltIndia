@@ -169,8 +169,10 @@ async def create_trip(
         text(
             "INSERT INTO journey_trips "
             "(id,owner_user_id,vehicle_id,name,origin,destination,route,route_distance_m,"
-            "route_duration_s,routing_provider,routing_provider_version,calculated_at,route_expires_at) "
-            "VALUES (:id,:uid,:vehicle_id,:name,ST_GeogFromText(:origin),ST_GeogFromText(:destination),"
+            "route_duration_s,routing_provider,routing_provider_version,"
+            "calculated_at,route_expires_at) "
+            "VALUES (:id,:uid,:vehicle_id,:name,ST_GeogFromText(:origin),"
+            "ST_GeogFromText(:destination),"
             "ST_GeogFromText(:route),:distance,:duration,:provider,:provider_version,:calculated,:expires)"
         ),
         {
@@ -300,7 +302,8 @@ async def _corridor_items(
                 "JOIN properties p ON p.id=l.property_id "
                 "WHERE t.id=:trip_id AND l.state='published' AND l.verification_state='approved' "
                 "AND l.approved_revision=l.verification_revision AND p.status='active' "
-                "AND ST_DWithin(p.location,t.route,:radius) ORDER BY route_distance_m,l.id LIMIT 100"
+                "AND ST_DWithin(p.location,t.route,:radius) "
+                "ORDER BY route_distance_m,l.id LIMIT 100"
             ),
             params,
         )
@@ -354,7 +357,8 @@ async def _corridor_items(
                 "JOIN properties p ON p.id=s.property_id WHERE t.id=:trip_id "
                 "AND s.state='published' AND s.verification_state='approved' "
                 "AND s.approved_revision=s.verification_revision AND p.status='active' "
-                "AND ST_DWithin(p.location,t.route,:radius) ORDER BY route_distance_m,s.id LIMIT 100"
+                "AND ST_DWithin(p.location,t.route,:radius) "
+                "ORDER BY route_distance_m,s.id LIMIT 100"
             ),
             params,
         )
@@ -387,7 +391,8 @@ async def _corridor_items(
                 "CASE WHEN r.freshness_expires_at>now() THEN 'fresh' ELSE 'stale' END AS freshness "
                 "FROM journey_trips t JOIN route_services r ON true WHERE t.id=:trip_id "
                 "AND r.moderation_state='approved' AND r.operational_state='open' "
-                "AND ST_DWithin(r.location,t.route,:radius) ORDER BY route_distance_m,r.id LIMIT 100"
+                "AND ST_DWithin(r.location,t.route,:radius) "
+                "ORDER BY route_distance_m,r.id LIMIT 100"
             ),
             params,
         )
@@ -415,12 +420,15 @@ async def _corridor_items(
     if JourneyResourceType.SAFETY_ALERT in resource_types:
         result = await session.execute(
             text(
-                "SELECT a.id,a.title,a.category,ROUND(ST_Y(a.location::geometry)::numeric,4)::float8 AS latitude,"
+                "SELECT a.id,a.title,a.category,"
+                "ROUND(ST_Y(a.location::geometry)::numeric,4)::float8 AS latitude,"
                 "ROUND(ST_X(a.location::geometry)::numeric,4)::float8 AS longitude,"
-                "ST_Distance(a.location,t.route)::float8 AS route_distance_m,a.confidence_level AS confidence "
+                "ST_Distance(a.location,t.route)::float8 AS route_distance_m,"
+                "a.confidence_level AS confidence "
                 "FROM journey_trips t JOIN safety_alerts a ON true WHERE t.id=:trip_id "
                 "AND a.moderation_state='approved' AND a.starts_at<=now() AND a.expires_at>now() "
-                "AND ST_DWithin(a.location,t.route,:radius) ORDER BY route_distance_m,a.id LIMIT 100"
+                "AND ST_DWithin(a.location,t.route,:radius) "
+                "ORDER BY route_distance_m,a.id LIMIT 100"
             ),
             params,
         )
@@ -583,7 +591,8 @@ async def create_route_correction(
 async def _load_correction(session: SessionDep, correction_id: UUID) -> RouteCorrectionResponse:
     result = await session.execute(
         text(
-            "SELECT id,trip_id,category,note,moderation_state,max_height_cm,max_width_cm,max_weight_kg,"
+            "SELECT id,trip_id,category,note,moderation_state,max_height_cm,max_width_cm,"
+            "max_weight_kg,"
             "created_at,ST_Y(location::geometry)::float8 AS latitude,"
             "ST_X(location::geometry)::float8 AS longitude FROM route_corrections WHERE id=:id"
         ),

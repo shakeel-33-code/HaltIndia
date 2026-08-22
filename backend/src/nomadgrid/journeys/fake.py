@@ -11,9 +11,7 @@ class FakeRoutingProvider:
 
     async def calculate_route(self, request: RouteRequest) -> RouteResult:
         points = (request.origin, *request.waypoints, request.destination)
-        distance = sum(
-            _haversine_m(a, b) for a, b in zip(points, points[1:], strict=False)
-        )
+        distance = sum(_haversine_m(a, b) for a, b in zip(points, points[1:], strict=False))
         speed_mps = 16.67
         return RouteResult(
             coordinates=tuple(points),

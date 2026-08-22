@@ -1164,6 +1164,128 @@
         "title": "ConversationSummary",
         "type": "object"
       },
+      "CorridorItem": {
+        "properties": {
+          "category": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category"
+          },
+          "compatibility": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Compatibility"
+          },
+          "confidence": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confidence"
+          },
+          "explanation": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Explanation",
+            "type": "array"
+          },
+          "freshness": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Freshness"
+          },
+          "latitude": {
+            "title": "Latitude",
+            "type": "number"
+          },
+          "longitude": {
+            "title": "Longitude",
+            "type": "number"
+          },
+          "resource_id": {
+            "format": "uuid",
+            "title": "Resource Id",
+            "type": "string"
+          },
+          "resource_type": {
+            "$ref": "#/components/schemas/JourneyResourceType"
+          },
+          "route_distance_m": {
+            "title": "Route Distance M",
+            "type": "number"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "resource_type",
+          "resource_id",
+          "title",
+          "latitude",
+          "longitude",
+          "route_distance_m",
+          "explanation"
+        ],
+        "title": "CorridorItem",
+        "type": "object"
+      },
+      "CorridorSearchResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CorridorItem"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "max_detour_m": {
+            "title": "Max Detour M",
+            "type": "integer"
+          },
+          "route_revision": {
+            "title": "Route Revision",
+            "type": "integer"
+          },
+          "trip_id": {
+            "format": "uuid",
+            "title": "Trip Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "trip_id",
+          "route_revision",
+          "max_detour_m",
+          "items"
+        ],
+        "title": "CorridorSearchResponse",
+        "type": "object"
+      },
       "DepartureCreate": {
         "properties": {
           "capacity": {
@@ -1717,6 +1839,51 @@
           "archived"
         ],
         "title": "InventoryStatus",
+        "type": "string"
+      },
+      "JourneyPoint": {
+        "properties": {
+          "label": {
+            "anyOf": [
+              {
+                "maxLength": 160,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          },
+          "latitude": {
+            "maximum": 90.0,
+            "minimum": -90.0,
+            "title": "Latitude",
+            "type": "number"
+          },
+          "longitude": {
+            "maximum": 180.0,
+            "minimum": -180.0,
+            "title": "Longitude",
+            "type": "number"
+          }
+        },
+        "required": [
+          "latitude",
+          "longitude"
+        ],
+        "title": "JourneyPoint",
+        "type": "object"
+      },
+      "JourneyResourceType": {
+        "enum": [
+          "parking",
+          "stay",
+          "route_service",
+          "safety_alert",
+          "program"
+        ],
+        "title": "JourneyResourceType",
         "type": "string"
       },
       "LeadCreate": {
@@ -2399,6 +2566,49 @@
         ],
         "title": "ObservationType",
         "type": "string"
+      },
+      "OfflinePackResponse": {
+        "properties": {
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "generated_at": {
+            "format": "date-time",
+            "title": "Generated At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "route_revision": {
+            "title": "Route Revision",
+            "type": "integer"
+          },
+          "snapshot": {
+            "additionalProperties": true,
+            "title": "Snapshot",
+            "type": "object"
+          },
+          "trip_id": {
+            "format": "uuid",
+            "title": "Trip Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "trip_id",
+          "route_revision",
+          "snapshot",
+          "generated_at",
+          "expires_at"
+        ],
+        "title": "OfflinePackResponse",
+        "type": "object"
       },
       "OperationalState": {
         "enum": [
@@ -5235,6 +5445,196 @@
         "title": "RoadServiceDetails",
         "type": "object"
       },
+      "RouteCorrectionCreate": {
+        "properties": {
+          "category": {
+            "pattern": "^(road_closed|private_road|low_clearance|narrow_access|poor_surface|seasonal_access|vehicle_restriction|wrong_location|other)$",
+            "title": "Category",
+            "type": "string"
+          },
+          "location": {
+            "$ref": "#/components/schemas/JourneyPoint"
+          },
+          "max_height_cm": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 1000.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Height Cm"
+          },
+          "max_weight_kg": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 200000.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Weight Kg"
+          },
+          "max_width_cm": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 1000.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Width Cm"
+          },
+          "note": {
+            "maxLength": 2000,
+            "minLength": 5,
+            "title": "Note",
+            "type": "string"
+          },
+          "trip_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trip Id"
+          }
+        },
+        "required": [
+          "category",
+          "location",
+          "note"
+        ],
+        "title": "RouteCorrectionCreate",
+        "type": "object"
+      },
+      "RouteCorrectionDecision": {
+        "properties": {
+          "resolution_note": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolution Note"
+          },
+          "state": {
+            "pattern": "^(approved|rejected|resolved)$",
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "state"
+        ],
+        "title": "RouteCorrectionDecision",
+        "type": "object"
+      },
+      "RouteCorrectionResponse": {
+        "properties": {
+          "category": {
+            "title": "Category",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "location": {
+            "$ref": "#/components/schemas/JourneyPoint"
+          },
+          "max_height_cm": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Height Cm"
+          },
+          "max_weight_kg": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Weight Kg"
+          },
+          "max_width_cm": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Width Cm"
+          },
+          "moderation_state": {
+            "title": "Moderation State",
+            "type": "string"
+          },
+          "note": {
+            "title": "Note",
+            "type": "string"
+          },
+          "trip_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trip Id"
+          }
+        },
+        "required": [
+          "id",
+          "trip_id",
+          "category",
+          "location",
+          "note",
+          "moderation_state",
+          "max_height_cm",
+          "max_width_cm",
+          "max_weight_kg",
+          "created_at"
+        ],
+        "title": "RouteCorrectionResponse",
+        "type": "object"
+      },
       "RouteServiceCategory": {
         "enum": [
           "water",
@@ -6944,6 +7344,139 @@
         "title": "StayUpdate",
         "type": "object"
       },
+      "TripCreate": {
+        "properties": {
+          "destination": {
+            "$ref": "#/components/schemas/JourneyPoint"
+          },
+          "name": {
+            "maxLength": 160,
+            "minLength": 2,
+            "title": "Name",
+            "type": "string"
+          },
+          "origin": {
+            "$ref": "#/components/schemas/JourneyPoint"
+          },
+          "vehicle_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vehicle Id"
+          },
+          "waypoints": {
+            "items": {
+              "$ref": "#/components/schemas/JourneyPoint"
+            },
+            "maxItems": 50,
+            "title": "Waypoints",
+            "type": "array"
+          }
+        },
+        "required": [
+          "name",
+          "origin",
+          "destination"
+        ],
+        "title": "TripCreate",
+        "type": "object"
+      },
+      "TripResponse": {
+        "properties": {
+          "calculated_at": {
+            "format": "date-time",
+            "title": "Calculated At",
+            "type": "string"
+          },
+          "destination": {
+            "$ref": "#/components/schemas/JourneyPoint"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "origin": {
+            "$ref": "#/components/schemas/JourneyPoint"
+          },
+          "route_distance_m": {
+            "title": "Route Distance M",
+            "type": "integer"
+          },
+          "route_duration_s": {
+            "title": "Route Duration S",
+            "type": "integer"
+          },
+          "route_expires_at": {
+            "format": "date-time",
+            "title": "Route Expires At",
+            "type": "string"
+          },
+          "route_revision": {
+            "title": "Route Revision",
+            "type": "integer"
+          },
+          "routing_provider": {
+            "title": "Routing Provider",
+            "type": "string"
+          },
+          "routing_provider_version": {
+            "title": "Routing Provider Version",
+            "type": "string"
+          },
+          "state": {
+            "title": "State",
+            "type": "string"
+          },
+          "vehicle_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vehicle Id"
+          },
+          "waypoints": {
+            "items": {
+              "$ref": "#/components/schemas/JourneyPoint"
+            },
+            "title": "Waypoints",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "vehicle_id",
+          "state",
+          "origin",
+          "destination",
+          "waypoints",
+          "route_distance_m",
+          "route_duration_s",
+          "routing_provider",
+          "routing_provider_version",
+          "route_revision",
+          "calculated_at",
+          "route_expires_at"
+        ],
+        "title": "TripResponse",
+        "type": "object"
+      },
       "UnreadCountResponse": {
         "properties": {
           "unread_count": {
@@ -7463,7 +7996,7 @@
   "info": {
     "description": "Production-oriented API foundation for NomadGrid.",
     "title": "NomadGrid API",
-    "version": "0.13.0"
+    "version": "0.14.0"
   },
   "openapi": "3.1.0",
   "paths": {
@@ -7763,6 +8296,84 @@
         "summary": "Review Safety Alert",
         "tags": [
           "admin-community"
+        ]
+      }
+    },
+    "/v1/admin/journeys/route-corrections/review-queue": {
+      "get": {
+        "operationId": "listRouteCorrectionReviewQueue",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/RouteCorrectionResponse"
+                  },
+                  "title": "Response Listroutecorrectionreviewqueue",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Correction Queue",
+        "tags": [
+          "admin-journeys"
+        ]
+      }
+    },
+    "/v1/admin/journeys/route-corrections/{correction_id}/review": {
+      "post": {
+        "operationId": "reviewRouteCorrection",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "correction_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Correction Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RouteCorrectionDecision"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RouteCorrectionResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Review Correction",
+        "tags": [
+          "admin-journeys"
         ]
       }
     },
@@ -10962,6 +11573,325 @@
         "summary": "Delete Exception",
         "tags": [
           "inventory"
+        ]
+      }
+    },
+    "/v1/me/journeys/route-corrections": {
+      "post": {
+        "operationId": "createMyRouteCorrection",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Idempotency-Key",
+            "required": true,
+            "schema": {
+              "maxLength": 120,
+              "minLength": 1,
+              "title": "X-Idempotency-Key",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RouteCorrectionCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RouteCorrectionResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Route Correction",
+        "tags": [
+          "journeys"
+        ]
+      }
+    },
+    "/v1/me/journeys/trips": {
+      "get": {
+        "operationId": "listMyTrips",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/TripResponse"
+                  },
+                  "title": "Response Listmytrips",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Trips",
+        "tags": [
+          "journeys"
+        ]
+      },
+      "post": {
+        "operationId": "createMyTrip",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TripCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TripResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Trip",
+        "tags": [
+          "journeys"
+        ]
+      }
+    },
+    "/v1/me/journeys/trips/{trip_id}": {
+      "get": {
+        "operationId": "getMyTrip",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "trip_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Trip Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TripResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Trip",
+        "tags": [
+          "journeys"
+        ]
+      }
+    },
+    "/v1/me/journeys/trips/{trip_id}/corridor": {
+      "get": {
+        "operationId": "searchMyTripCorridor",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "trip_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Trip Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "max_detour_m",
+            "required": false,
+            "schema": {
+              "default": 5000,
+              "maximum": 50000,
+              "minimum": 100,
+              "title": "Max Detour M",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "resource_types",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 160,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Resource Types"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CorridorSearchResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Search Corridor",
+        "tags": [
+          "journeys"
+        ]
+      }
+    },
+    "/v1/me/journeys/trips/{trip_id}/offline-pack": {
+      "post": {
+        "operationId": "buildMyOfflineTripPack",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "trip_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Trip Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OfflinePackResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Build Offline Pack",
+        "tags": [
+          "journeys"
+        ]
+      }
+    },
+    "/v1/me/journeys/trips/{trip_id}/reroute": {
+      "post": {
+        "operationId": "rerouteMyTrip",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "trip_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Trip Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TripResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Reroute Trip",
+        "tags": [
+          "journeys"
         ]
       }
     },

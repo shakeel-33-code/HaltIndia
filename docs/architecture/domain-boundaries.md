@@ -117,3 +117,12 @@ Platform rate limiting and telemetry are cross-cutting infrastructure. They may 
 - Safety-alert submissions and observations are evidence, not authoritative public truth. Only reviewed approved alerts are public; only accepted observations may alter confidence or effective expiry.
 - Public safety-alert search is time-bounded and PostGIS-scoped. Expired alerts are excluded at read time, so correctness does not depend on workers or Valkey.
 - Community and safety APIs must not expose exact household stay arrival instructions or weaken the M11 residential-location boundary.
+
+
+## Journey intelligence
+
+- Trips and provider-derived route snapshots are owned by the `journeys` module; provider geometry is revisioned and expires independently of marketplace resources.
+- Routing providers compute routes but do not become the source of truth for parking, stays, utilities, safety alerts, programs, bookings or trust.
+- Corridor discovery reads existing domain truth through PostGIS and preserves each domain's publication, verification, freshness and privacy rules.
+- Route corrections are evidence until moderation accepts them; a correction never silently mutates provider geometry or public truth.
+- Offline trip packs are owner-scoped derived snapshots and must not contain private-message bodies, credentials, payment secrets or unconfirmed residential arrival instructions.

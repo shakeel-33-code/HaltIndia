@@ -218,6 +218,27 @@ export type ConversationSummary = {
   last_message_at?: string | null;
 };
 
+export type CorridorItem = {
+  resource_type: JourneyResourceType;
+  resource_id: string;
+  title: string;
+  latitude: number;
+  longitude: number;
+  route_distance_m: number;
+  category?: string | null;
+  confidence?: string | null;
+  freshness?: string | null;
+  compatibility?: string | null;
+  explanation: Array<string>;
+};
+
+export type CorridorSearchResponse = {
+  trip_id: string;
+  route_revision: number;
+  max_detour_m: number;
+  items: Array<CorridorItem>;
+};
+
 export type DepartureCreate = {
   starts_at: string;
   ends_at: string;
@@ -319,6 +340,14 @@ export type InventoryResponse = {
 };
 
 export type InventoryStatus = "active" | "disabled" | "archived";
+
+export type JourneyPoint = {
+  latitude: number;
+  longitude: number;
+  label?: string | null;
+};
+
+export type JourneyResourceType = "parking" | "stay" | "route_service" | "safety_alert" | "program";
 
 export type LeadCreate = {
   departure_id?: string | null;
@@ -456,6 +485,15 @@ export type NotificationResponse = {
 };
 
 export type ObservationType = "confirm_open" | "report_closed" | "report_incorrect" | "could_not_verify";
+
+export type OfflinePackResponse = {
+  id: string;
+  trip_id: string;
+  route_revision: number;
+  snapshot: Record<string, unknown>;
+  generated_at: string;
+  expires_at: string;
+};
 
 export type OperationalState = "open" | "temporarily_closed" | "could_not_verify" | "retired";
 
@@ -903,6 +941,34 @@ export type RoadServiceDetails = {
   emergency_type?: string | null;
 };
 
+export type RouteCorrectionCreate = {
+  trip_id?: string | null;
+  category: string;
+  location: JourneyPoint;
+  note: string;
+  max_height_cm?: number | null;
+  max_width_cm?: number | null;
+  max_weight_kg?: number | null;
+};
+
+export type RouteCorrectionDecision = {
+  state: string;
+  resolution_note?: string | null;
+};
+
+export type RouteCorrectionResponse = {
+  id: string;
+  trip_id: string | null;
+  category: string;
+  location: JourneyPoint;
+  note: string;
+  moderation_state: string;
+  max_height_cm: number | null;
+  max_width_cm: number | null;
+  max_weight_kg: number | null;
+  created_at: string;
+};
+
 export type RouteServiceCategory = "water" | "sanitation" | "mechanic" | "fuel" | "emergency";
 
 export type RouteServiceCreate = {
@@ -1219,6 +1285,31 @@ export type StayUpdate = {
   arrival_instructions?: string | null;
 };
 
+export type TripCreate = {
+  name: string;
+  origin: JourneyPoint;
+  destination: JourneyPoint;
+  waypoints?: Array<JourneyPoint>;
+  vehicle_id?: string | null;
+};
+
+export type TripResponse = {
+  id: string;
+  name: string;
+  vehicle_id: string | null;
+  state: string;
+  origin: JourneyPoint;
+  destination: JourneyPoint;
+  waypoints: Array<JourneyPoint>;
+  route_distance_m: number;
+  route_duration_s: number;
+  routing_provider: string;
+  routing_provider_version: string;
+  route_revision: number;
+  calculated_at: string;
+  route_expires_at: string;
+};
+
 export type UnreadCountResponse = {
   unread_count: number;
 };
@@ -1356,6 +1447,14 @@ export class NomadGridApiClient {
 
   reviewSafetyAlert(alertId: string, body: SafetyAlertDecision, options: ApiRequestOptions = {}): Promise<SafetyAlertResponse> {
     return this.request<SafetyAlertResponse>("POST", `/v1/admin/community/safety-alerts/${encodeURIComponent(String(alertId))}/review`, body, options);
+  }
+
+  listRouteCorrectionReviewQueue(options: ApiRequestOptions = {}): Promise<Array<RouteCorrectionResponse>> {
+    return this.request<Array<RouteCorrectionResponse>>("GET", "/v1/admin/journeys/route-corrections/review-queue", undefined, options);
+  }
+
+  reviewRouteCorrection(correctionId: string, body: RouteCorrectionDecision, options: ApiRequestOptions = {}): Promise<RouteCorrectionResponse> {
+    return this.request<RouteCorrectionResponse>("POST", `/v1/admin/journeys/route-corrections/${encodeURIComponent(String(correctionId))}/review`, body, options);
   }
 
   listParkingListingReviewQueue(options: ApiRequestOptions = {}): Promise<Array<ParkingListingResponse>> {
@@ -1686,6 +1785,40 @@ export class NomadGridApiClient {
 
   deleteMyAvailabilityException(inventoryId: string, exceptionId: string, options: ApiRequestOptions = {}): Promise<void> {
     return this.request<void>("DELETE", `/v1/me/inventory/${encodeURIComponent(String(inventoryId))}/exceptions/${encodeURIComponent(String(exceptionId))}`, undefined, options);
+  }
+
+  createMyRouteCorrection(body: RouteCorrectionCreate, options: ApiRequestOptions = {}): Promise<RouteCorrectionResponse> {
+    return this.request<RouteCorrectionResponse>("POST", "/v1/me/journeys/route-corrections", body, options);
+  }
+
+  listMyTrips(options: ApiRequestOptions = {}): Promise<Array<TripResponse>> {
+    return this.request<Array<TripResponse>>("GET", "/v1/me/journeys/trips", undefined, options);
+  }
+
+  createMyTrip(body: TripCreate, options: ApiRequestOptions = {}): Promise<TripResponse> {
+    return this.request<TripResponse>("POST", "/v1/me/journeys/trips", body, options);
+  }
+
+  getMyTrip(tripId: string, options: ApiRequestOptions = {}): Promise<TripResponse> {
+    return this.request<TripResponse>("GET", `/v1/me/journeys/trips/${encodeURIComponent(String(tripId))}`, undefined, options);
+  }
+
+  searchMyTripCorridor(tripId: string, maxDetourM?: number, resourceTypes?: string | null, options: ApiRequestOptions = {}): Promise<CorridorSearchResponse> {
+    const path = `/v1/me/journeys/trips/${encodeURIComponent(String(tripId))}/corridor`;
+    const query = new URLSearchParams();
+    if (maxDetourM !== undefined && maxDetourM !== null) query.set("max_detour_m", String(maxDetourM));
+    if (resourceTypes !== undefined && resourceTypes !== null) query.set("resource_types", String(resourceTypes));
+    const suffix = query.toString();
+    const requestPath = suffix ? `${path}?${suffix}` : path;
+    return this.request<CorridorSearchResponse>("GET", requestPath, undefined, options);
+  }
+
+  buildMyOfflineTripPack(tripId: string, options: ApiRequestOptions = {}): Promise<OfflinePackResponse> {
+    return this.request<OfflinePackResponse>("POST", `/v1/me/journeys/trips/${encodeURIComponent(String(tripId))}/offline-pack`, undefined, options);
+  }
+
+  rerouteMyTrip(tripId: string, options: ApiRequestOptions = {}): Promise<TripResponse> {
+    return this.request<TripResponse>("POST", `/v1/me/journeys/trips/${encodeURIComponent(String(tripId))}/reroute`, undefined, options);
   }
 
   listMyParkingListings(options: ApiRequestOptions = {}): Promise<Array<ParkingListingResponse>> {
