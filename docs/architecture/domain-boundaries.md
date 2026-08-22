@@ -106,3 +106,14 @@ Platform rate limiting and telemetry are cross-cutting infrastructure. They may 
 - Notifications must not become the source of truth for booking/payment/review/message state. PostgreSQL outbox rows are authoritative notification intent; Celery/Valkey is coordination only.
 - Rate limiting may fail open on Valkey outage, but PostgreSQL/domain safety rules must continue to enforce transactional correctness.
 - Telemetry must not capture bearer tokens, provider secrets/signatures, private message bodies or exact sensitive supply location/address data.
+
+
+## Milestone 12 community safety rules
+
+- Community content is constrained to explicit travel jobs; it is not an unbounded engagement feed.
+- Direct-message authorization is profile/account based and intentionally separate from booking-chat authorization. Both sides require verified active profiles and either-direction blocking prevents new messages.
+- Direct-message bodies remain confidential and must not be copied into notification, audit, telemetry or generic moderation payloads by default.
+- Private communities require moderator-managed membership. A private-community identifier alone never grants thread access or membership mutation rights.
+- Safety-alert submissions and observations are evidence, not authoritative public truth. Only reviewed approved alerts are public; only accepted observations may alter confidence or effective expiry.
+- Public safety-alert search is time-bounded and PostGIS-scoped. Expired alerts are excluded at read time, so correctness does not depend on workers or Valkey.
+- Community and safety APIs must not expose exact household stay arrival instructions or weaken the M11 residential-location boundary.

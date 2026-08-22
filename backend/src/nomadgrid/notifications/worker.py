@@ -41,6 +41,11 @@ TEMPLATES: dict[str, NotificationTemplate] = {
         "You have a new message about a booking.",
         "booking_message",
     ),
+    "direct_message.created": NotificationTemplate(
+        "New direct message",
+        "You have a new message from a verified NomadGrid profile.",
+        "direct_message",
+    ),
     "review.created": NotificationTemplate(
         "New review", "You received a new booking review.", "review"
     ),

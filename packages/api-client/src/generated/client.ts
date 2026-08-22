@@ -106,6 +106,85 @@ export type CheckoutVerification = {
   provider_signature: string;
 };
 
+export type CommunityCreate = {
+  name: string;
+  slug: string;
+  description?: string | null;
+  scope_type: CommunityScopeType;
+  visibility?: CommunityVisibility;
+  latitude?: number | null;
+  longitude?: number | null;
+  radius_km?: number | null;
+};
+
+export type CommunityMemberCreate = {
+  role?: string;
+};
+
+export type CommunityMembershipUpdate = {
+  state: string;
+  role?: string | null;
+};
+
+export type CommunityReportCreate = {
+  target_type: string;
+  target_id: string;
+  reason: string;
+  details?: string | null;
+};
+
+export type CommunityReportDecision = {
+  resolve: boolean;
+};
+
+export type CommunityReportResponse = {
+  id: string;
+  reporter_user_id: string;
+  target_type: string;
+  target_id: string;
+  reason: string;
+  details: string | null;
+  state: string;
+  created_at: string;
+};
+
+export type CommunityResponse = {
+  id: string;
+  name: string;
+  slug: string;
+  description: string | null;
+  scope_type: CommunityScopeType;
+  visibility: CommunityVisibility;
+  latitude: number | null;
+  longitude: number | null;
+  radius_km: number | null;
+  member_count: number;
+  created_at: string;
+};
+
+export type CommunityScopeType = "route" | "destination" | "interest" | "trip";
+
+export type CommunityThreadCreate = {
+  kind: CommunityThreadKind;
+  title: string;
+  body: string;
+};
+
+export type CommunityThreadKind = "local_verification" | "route_alert" | "destination_advice" | "meetup" | "safety_discussion";
+
+export type CommunityThreadResponse = {
+  id: string;
+  community_id: string;
+  author_user_id: string;
+  author_display_name: string | null;
+  kind: CommunityThreadKind;
+  title: string;
+  body: string;
+  created_at: string;
+};
+
+export type CommunityVisibility = "public" | "private";
+
 export type CompatibilityReasonResponse = {
   constraint: string;
   outcome: ConstraintOutcome;
@@ -137,6 +216,31 @@ export type ConversationSummary = {
   resource_type: string;
   unread_count: number;
   last_message_at?: string | null;
+};
+
+export type DirectConversationResponse = {
+  id: string;
+  other_user_id: string;
+  other_display_name: string | null;
+  unread_count: number;
+  last_message_at?: string | null;
+};
+
+export type DirectMessageCreate = {
+  body: string;
+};
+
+export type DirectMessagePage = {
+  items: Array<DirectMessageResponse>;
+  next_cursor?: string | null;
+};
+
+export type DirectMessageResponse = {
+  id: string;
+  conversation_id: string;
+  sender_user_id: string;
+  body: string;
+  created_at: string;
 };
 
 export type HoldCreate = {
@@ -650,6 +754,52 @@ export type RouteServiceSearchPage = {
   next_cursor: string | null;
 };
 
+export type SafetyAlertCategory = "road_closed" | "hazard" | "weather_disruption" | "fuel_unavailable" | "unsafe_area_report" | "vehicle_access_problem" | "facility_closed" | "medical_emergency_info" | "regulatory_disruption" | "other";
+
+export type SafetyAlertCreate = {
+  category: SafetyAlertCategory;
+  severity: SafetyAlertSeverity;
+  title: string;
+  description: string;
+  latitude: number;
+  longitude: number;
+  route_context?: string | null;
+  starts_at?: string | null;
+  expires_at: string;
+};
+
+export type SafetyAlertDecision = {
+  approve: boolean;
+  confidence_level?: string;
+};
+
+export type SafetyAlertObservationCreate = {
+  observation_type: string;
+  note?: string | null;
+};
+
+export type SafetyAlertObservationDecision = {
+  accept: boolean;
+};
+
+export type SafetyAlertResponse = {
+  id: string;
+  category: SafetyAlertCategory;
+  severity: SafetyAlertSeverity;
+  title: string;
+  description: string;
+  latitude: number;
+  longitude: number;
+  route_context: string | null;
+  starts_at: string;
+  expires_at: string;
+  moderation_state: string;
+  confidence_level: string;
+  created_at: string;
+};
+
+export type SafetyAlertSeverity = "low" | "medium" | "high" | "critical";
+
 export type SanitationDetails = {
   toilet_available?: boolean;
   shower_available?: boolean;
@@ -946,6 +1096,30 @@ export class NomadGridApiClient {
     return this.request<ReadinessResponse>("GET", "/health/ready", undefined, options);
   }
 
+  hideCommunityThread(communityId: string, threadId: string, options: ApiRequestOptions = {}): Promise<void> {
+    return this.request<void>("POST", `/v1/admin/community/communities/${encodeURIComponent(String(communityId))}/threads/${encodeURIComponent(String(threadId))}/hide`, undefined, options);
+  }
+
+  listCommunityReports(options: ApiRequestOptions = {}): Promise<Array<CommunityReportResponse>> {
+    return this.request<Array<CommunityReportResponse>>("GET", "/v1/admin/community/reports", undefined, options);
+  }
+
+  decideCommunityReport(reportId: string, body: CommunityReportDecision, options: ApiRequestOptions = {}): Promise<CommunityReportResponse> {
+    return this.request<CommunityReportResponse>("POST", `/v1/admin/community/reports/${encodeURIComponent(String(reportId))}/decision`, body, options);
+  }
+
+  reviewSafetyAlertObservation(observationId: string, body: SafetyAlertObservationDecision, options: ApiRequestOptions = {}): Promise<Record<string, unknown>> {
+    return this.request<Record<string, unknown>>("POST", `/v1/admin/community/safety-alert-observations/${encodeURIComponent(String(observationId))}/review`, body, options);
+  }
+
+  listSafetyAlertReviewQueue(options: ApiRequestOptions = {}): Promise<Array<SafetyAlertResponse>> {
+    return this.request<Array<SafetyAlertResponse>>("GET", "/v1/admin/community/safety-alerts/review-queue", undefined, options);
+  }
+
+  reviewSafetyAlert(alertId: string, body: SafetyAlertDecision, options: ApiRequestOptions = {}): Promise<SafetyAlertResponse> {
+    return this.request<SafetyAlertResponse>("POST", `/v1/admin/community/safety-alerts/${encodeURIComponent(String(alertId))}/review`, body, options);
+  }
+
   listParkingListingReviewQueue(options: ApiRequestOptions = {}): Promise<Array<ParkingListingResponse>> {
     return this.request<Array<ParkingListingResponse>>("GET", "/v1/admin/listings/review-queue", undefined, options);
   }
@@ -1004,6 +1178,40 @@ export class NomadGridApiClient {
 
   rejectStay(stayId: string, body: VerificationDecision, options: ApiRequestOptions = {}): Promise<void> {
     return this.request<void>("POST", `/v1/admin/stays/${encodeURIComponent(String(stayId))}/reject`, body, options);
+  }
+
+  listPublicCommunities(limit?: number, options: ApiRequestOptions = {}): Promise<Array<CommunityResponse>> {
+    const path = "/v1/community/communities";
+    const query = new URLSearchParams();
+    if (limit !== undefined && limit !== null) query.set("limit", String(limit));
+    const suffix = query.toString();
+    const requestPath = suffix ? `${path}?${suffix}` : path;
+    return this.request<Array<CommunityResponse>>("GET", requestPath, undefined, options);
+  }
+
+  getPublicCommunity(communityId: string, options: ApiRequestOptions = {}): Promise<CommunityResponse> {
+    return this.request<CommunityResponse>("GET", `/v1/community/communities/${encodeURIComponent(String(communityId))}`, undefined, options);
+  }
+
+  listPublicCommunityThreads(communityId: string, limit?: number, options: ApiRequestOptions = {}): Promise<Array<CommunityThreadResponse>> {
+    const path = `/v1/community/communities/${encodeURIComponent(String(communityId))}/threads`;
+    const query = new URLSearchParams();
+    if (limit !== undefined && limit !== null) query.set("limit", String(limit));
+    const suffix = query.toString();
+    const requestPath = suffix ? `${path}?${suffix}` : path;
+    return this.request<Array<CommunityThreadResponse>>("GET", requestPath, undefined, options);
+  }
+
+  searchSafetyAlertsNearby(lat: number, lon: number, radiusKm?: number, limit?: number, options: ApiRequestOptions = {}): Promise<Array<SafetyAlertResponse>> {
+    const path = "/v1/community/safety-alerts/nearby";
+    const query = new URLSearchParams();
+    query.set("lat", String(lat));
+    query.set("lon", String(lon));
+    if (radiusKm !== undefined && radiusKm !== null) query.set("radius_km", String(radiusKm));
+    if (limit !== undefined && limit !== null) query.set("limit", String(limit));
+    const suffix = query.toString();
+    const requestPath = suffix ? `${path}?${suffix}` : path;
+    return this.request<Array<SafetyAlertResponse>>("GET", requestPath, undefined, options);
   }
 
   getMe(options: ApiRequestOptions = {}): Promise<MeResponse> {
@@ -1082,6 +1290,76 @@ export class NomadGridApiClient {
 
   bootstrapMe(options: ApiRequestOptions = {}): Promise<MeResponse> {
     return this.request<MeResponse>("POST", "/v1/me/bootstrap", undefined, options);
+  }
+
+  blockCommunityUser(userId: string, options: ApiRequestOptions = {}): Promise<void> {
+    return this.request<void>("POST", `/v1/me/community/blocks/${encodeURIComponent(String(userId))}`, undefined, options);
+  }
+
+  unblockCommunityUser(userId: string, options: ApiRequestOptions = {}): Promise<void> {
+    return this.request<void>("DELETE", `/v1/me/community/blocks/${encodeURIComponent(String(userId))}`, undefined, options);
+  }
+
+  createMyCommunity(body: CommunityCreate, options: ApiRequestOptions = {}): Promise<CommunityResponse> {
+    return this.request<CommunityResponse>("POST", "/v1/me/community/communities", body, options);
+  }
+
+  joinCommunity(communityId: string, options: ApiRequestOptions = {}): Promise<void> {
+    return this.request<void>("POST", `/v1/me/community/communities/${encodeURIComponent(String(communityId))}/join`, undefined, options);
+  }
+
+  addCommunityMember(communityId: string, userId: string, body: CommunityMemberCreate, options: ApiRequestOptions = {}): Promise<void> {
+    return this.request<void>("POST", `/v1/me/community/communities/${encodeURIComponent(String(communityId))}/members/${encodeURIComponent(String(userId))}`, body, options);
+  }
+
+  moderateCommunityMember(communityId: string, userId: string, body: CommunityMembershipUpdate, options: ApiRequestOptions = {}): Promise<void> {
+    return this.request<void>("PATCH", `/v1/me/community/communities/${encodeURIComponent(String(communityId))}/members/${encodeURIComponent(String(userId))}`, body, options);
+  }
+
+  leaveCommunity(communityId: string, options: ApiRequestOptions = {}): Promise<void> {
+    return this.request<void>("DELETE", `/v1/me/community/communities/${encodeURIComponent(String(communityId))}/membership`, undefined, options);
+  }
+
+  createCommunityThread(communityId: string, body: CommunityThreadCreate, options: ApiRequestOptions = {}): Promise<CommunityThreadResponse> {
+    return this.request<CommunityThreadResponse>("POST", `/v1/me/community/communities/${encodeURIComponent(String(communityId))}/threads`, body, options);
+  }
+
+  listMyDirectConversations(options: ApiRequestOptions = {}): Promise<Array<DirectConversationResponse>> {
+    return this.request<Array<DirectConversationResponse>>("GET", "/v1/me/community/direct-conversations", undefined, options);
+  }
+
+  listDirectMessages(conversationId: string, limit?: number, cursor?: string | null, options: ApiRequestOptions = {}): Promise<DirectMessagePage> {
+    const path = `/v1/me/community/direct-conversations/${encodeURIComponent(String(conversationId))}/messages`;
+    const query = new URLSearchParams();
+    if (limit !== undefined && limit !== null) query.set("limit", String(limit));
+    if (cursor !== undefined && cursor !== null) query.set("cursor", String(cursor));
+    const suffix = query.toString();
+    const requestPath = suffix ? `${path}?${suffix}` : path;
+    return this.request<DirectMessagePage>("GET", requestPath, undefined, options);
+  }
+
+  createDirectMessage(conversationId: string, body: DirectMessageCreate, options: ApiRequestOptions = {}): Promise<DirectMessageResponse> {
+    return this.request<DirectMessageResponse>("POST", `/v1/me/community/direct-conversations/${encodeURIComponent(String(conversationId))}/messages`, body, options);
+  }
+
+  markDirectConversationRead(conversationId: string, options: ApiRequestOptions = {}): Promise<void> {
+    return this.request<void>("POST", `/v1/me/community/direct-conversations/${encodeURIComponent(String(conversationId))}/read`, undefined, options);
+  }
+
+  createDirectConversation(otherUserId: string, options: ApiRequestOptions = {}): Promise<DirectConversationResponse> {
+    return this.request<DirectConversationResponse>("POST", `/v1/me/community/direct-conversations/${encodeURIComponent(String(otherUserId))}`, undefined, options);
+  }
+
+  createCommunityReport(body: CommunityReportCreate, options: ApiRequestOptions = {}): Promise<CommunityReportResponse> {
+    return this.request<CommunityReportResponse>("POST", "/v1/me/community/reports", body, options);
+  }
+
+  createSafetyAlert(body: SafetyAlertCreate, options: ApiRequestOptions = {}): Promise<SafetyAlertResponse> {
+    return this.request<SafetyAlertResponse>("POST", "/v1/me/community/safety-alerts", body, options);
+  }
+
+  createSafetyAlertObservation(alertId: string, body: SafetyAlertObservationCreate, options: ApiRequestOptions = {}): Promise<Record<string, unknown>> {
+    return this.request<Record<string, unknown>>("POST", `/v1/me/community/safety-alerts/${encodeURIComponent(String(alertId))}/observations`, body, options);
   }
 
   createMyHold(body: HoldCreate, options: ApiRequestOptions = {}): Promise<HoldResponse> {
