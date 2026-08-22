@@ -1,6 +1,6 @@
 # Real corridor pilot checklist
 
-Use this checklist only after a field-selected corridor is ready for controlled operation.
+Use this checklist only after a field-selected corridor is ready for controlled operation. Keep the evidence review cadence and observation window fixed during a comparison period so operational changes are not confused with measurement changes.
 
 - Confirm the M16 corridor activation attestations are current.
 - Confirm managed OIDC, HTTPS routing, payments and private object storage are configured outside source control.
