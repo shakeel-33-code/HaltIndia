@@ -4,7 +4,7 @@ NomadGrid is a location- and route-aware marketplace operating system for road t
 
 ## Current milestone
 
-**Milestone 5 — inventory, availability and temporary holds.** The repository contains the FastAPI/Next.js/PostgreSQL/PostGIS/Valkey foundation, managed-auth boundary, identity/profile/vehicle domains, host-owned properties, typed parking listings, verification review, public PostGIS search, deterministic vehicle-fit evaluation, inventory units, timezone-aware availability and database-protected temporary holds.
+**Milestone 6 — booking engine.** The repository contains the FastAPI/Next.js/PostgreSQL/PostGIS/Valkey foundation, managed-auth boundary, identity/profile/vehicle domains, host-owned properties, typed parking listings, verification review, public PostGIS search, deterministic vehicle-fit evaluation, inventory units, timezone-aware availability, database-protected temporary holds, and durable pending-payment bookings.
 
 A concrete production OIDC vendor is intentionally not selected yet. Production authentication therefore fails closed until a managed-provider adapter is configured. Local/test development can use the documented fake identity adapter; it is blocked outside non-production environments.
 
@@ -24,7 +24,9 @@ FastAPI modular monolith
     +-- public geo search -> nearby + bounding box
     +-- compatibility -> compatible / incompatible / unknown
     +-- inventory -> units + local recurring availability + exceptions
-    +-- temporary holds -> idempotency + PostgreSQL range exclusion
+    +-- shared allocations -> PostgreSQL range exclusion
+    |      +-- temporary holds
+    |      +-- pending-payment bookings
     +-- audit records
     |
 PostgreSQL + PostGIS  <-- authoritative state
@@ -34,7 +36,9 @@ Valkey remains ephemeral coordination only.
 
 Public parking discovery exposes only active-property listings that are both `published` and verification `approved`. Pre-booking search returns city/region plus deliberately coarsened coordinates rather than the property's exact address. Vehicle compatibility remains deterministic and conservative: unknown hard-constraint data produces `unknown`, not an assumption of unlimited clearance.
 
-Inventory is separate from listing identity. A listing may own one or many inventory units. Weekly availability rules are interpreted in the property's IANA timezone and explicit availability exceptions can close or open particular absolute periods. Temporary holds default to ten minutes and are protected by a PostgreSQL `tstzrange` GiST exclusion constraint so two overlapping active holds for the same inventory unit cannot both commit. Correctness does not rely on Valkey or a background worker.
+Inventory is separate from listing identity. A listing may own one or many inventory units. Weekly availability rules are interpreted in the property's IANA timezone and explicit availability exceptions can close or open particular absolute periods.
+
+Milestone 6 makes `inventory_allocations` the single database-authoritative occupancy layer for both temporary holds and bookings. Its generated half-open `tstzrange` and partial GiST exclusion constraint prevent overlapping active allocations for the same inventory unit. Hold-to-booking conversion retains the same active allocation, so there is no release/reacquire race window. A booking begins in `pending_payment`; cancellation or payment-window expiry releases its allocation. Payment confirmation is intentionally deferred to the payment milestone.
 
 ## Quick start
 
@@ -53,7 +57,7 @@ Web: `corepack pnpm --filter @nomadgrid/web dev`
 
 Operational endpoints: `/health/live`, `/health/ready`. Versioned APIs begin at `/v1`.
 
-Implemented discovery/inventory endpoints include:
+Implemented discovery/inventory/booking endpoints include:
 
 - `GET /v1/search/parking/nearby`
 - `GET /v1/search/parking/bounds`
@@ -65,14 +69,19 @@ Implemented discovery/inventory endpoints include:
 - `GET /v1/search/parking/{listing_id}/availability`
 - `POST /v1/me/holds`
 - `GET/DELETE /v1/me/holds/{hold_id}`
+- `POST/GET /v1/me/bookings`
+- `GET /v1/me/bookings/{booking_id}`
+- `POST /v1/me/bookings/{booking_id}/cancel`
+- `GET /v1/me/host/bookings`
+- `GET /v1/me/host/bookings/{booking_id}`
 
-Hold creation requires `X-Idempotency-Key`. Confirmed bookings and payments are intentionally not part of Milestone 5.
+Hold and booking creation require `X-Idempotency-Key`. A booking is not represented as paid or confirmed until a later payment milestone supplies that state transition.
 
 See `docs/runbooks/local-development.md` before using the local development authenticator.
 
 ## Quality
 
-`make backend-check` runs Ruff formatting/lint, mypy and pytest. `make web-check` runs ESLint, TypeScript, component tests and the production Next.js build. CI additionally exercises PostgreSQL/PostGIS search behavior, identity/profile/vehicle and supply-domain regressions, availability behavior, a 50-way overlapping allocation race, migration rollback/re-upgrade, generated API-contract drift and Dockerized services.
+`make backend-check` runs Ruff formatting/lint, mypy and pytest. `make web-check` runs ESLint, TypeScript, component tests and the production Next.js build. CI additionally exercises PostgreSQL/PostGIS search behavior, identity/profile/vehicle and supply-domain regressions, availability behavior, shared allocation enforcement, booking conversion/idempotency/ownership, a 50-way overlapping hold race, migration rollback/re-upgrade, generated API-contract drift and Dockerized services.
 
 ## Documentation
 
@@ -80,4 +89,4 @@ Architecture decisions: `docs/adr/`; system overview: `docs/architecture/system-
 
 ## Security
 
-Never commit secrets. `.env` is ignored and `.env.example` contains local placeholders only. NomadGrid does not implement a custom password or token protocol; authorization remains application-owned while authentication is delegated to a managed identity provider. Public search never exposes draft/unapproved listings or a host's exact street address. Vehicle compatibility endpoints scope the vehicle to the authenticated owner. Host inventory changes and traveller holds are ownership-scoped, and PostgreSQL is the final arbiter of overlapping allocations.
+Never commit secrets. `.env` is ignored and `.env.example` contains local placeholders only. NomadGrid does not implement a custom password or token protocol; authorization remains application-owned while authentication is delegated to a managed identity provider. Public search never exposes draft/unapproved listings or a host's exact street address. Vehicle compatibility endpoints scope the vehicle to the authenticated owner. Host inventory changes, traveller holds, and bookings are ownership-scoped. PostgreSQL is the final arbiter of overlapping allocations across both holds and bookings.
