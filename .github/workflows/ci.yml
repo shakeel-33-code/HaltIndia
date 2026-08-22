@@ -61,7 +61,7 @@ jobs:
         run: cd backend && uv run ruff check .
       - name: Mypy
         run: cd backend && uv run mypy src
-      - name: Unit API, compatibility, auth, media, pricing, payment, notification, route-service and stay tests
+      - name: Unit API, compatibility, auth, media, pricing, payment, notification, route-service, stay and routing tests
         run: |
           cd backend
           uv run pytest \
@@ -76,7 +76,8 @@ jobs:
             tests/test_production_config.py \
             tests/test_rate_limit.py \
             tests/test_route_services.py \
-            tests/test_stays.py
+            tests/test_stays.py \
+            tests/test_osrm_routing.py
 
   database-integration:
     runs-on: ubuntu-latest
@@ -93,10 +94,10 @@ jobs:
         env:
           DATABASE_URL: postgresql+psycopg://nomadgrid:nomadgrid_local_only@localhost:5432/nomadgrid
         run: cd backend && uv run alembic upgrade head
-      - name: Re-prove milestone 15 migration rollback
+      - name: Re-prove milestone 16 migration rollback
         env:
           DATABASE_URL: postgresql+psycopg://nomadgrid:nomadgrid_local_only@localhost:5432/nomadgrid
-        run: cd backend && uv run alembic downgrade 0015 && uv run alembic upgrade head
+        run: cd backend && uv run alembic downgrade 0016 && uv run alembic upgrade head
       - name: Integration tests
         env:
           DATABASE_URL: postgresql+psycopg://nomadgrid:nomadgrid_local_only@localhost:5432/nomadgrid
@@ -118,7 +119,8 @@ jobs:
             tests/test_m12_integration.py \
             tests/test_m13_integration.py \
             tests/test_m14_integration.py \
-            tests/test_m15_integration.py
+            tests/test_m15_integration.py \
+            tests/test_m16_integration.py
       - name: Diagnostics
         if: failure()
         run: docker compose logs --no-color postgres valkey
