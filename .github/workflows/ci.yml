@@ -60,8 +60,8 @@ jobs:
         run: cd backend && uv run ruff check .
       - name: Mypy
         run: cd backend && uv run mypy src
-      - name: Unit API tests
-        run: cd backend && uv run pytest tests/test_app.py
+      - name: Unit API and compatibility tests
+        run: cd backend && uv run pytest tests/test_app.py tests/test_compatibility.py
 
   database-integration:
     runs-on: ubuntu-latest
@@ -81,8 +81,14 @@ jobs:
       - name: Integration tests
         env:
           DATABASE_URL: postgresql+psycopg://nomadgrid:nomadgrid_local_only@localhost:5432/nomadgrid
-        run: cd backend && uv run pytest tests/test_readiness_integration.py tests/test_identity_integration.py tests/test_supply_integration.py
-      - name: Downgrade and re-upgrade milestone 3
+        run: |
+          cd backend
+          uv run pytest \
+            tests/test_readiness_integration.py \
+            tests/test_identity_integration.py \
+            tests/test_supply_integration.py \
+            tests/test_search_integration.py
+      - name: Re-prove milestone 3 migration rollback
         env:
           DATABASE_URL: postgresql+psycopg://nomadgrid:nomadgrid_local_only@localhost:5432/nomadgrid
         run: cd backend && uv run alembic downgrade 0002 && uv run alembic upgrade head
