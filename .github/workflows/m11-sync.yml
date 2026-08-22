@@ -25,6 +25,24 @@ jobs:
 
           migration = Path('backend/alembic/versions/0011_inclusive_stays.py')
           text = migration.read_text()
+          text = text.replace(
+              '''    op.execute("ALTER TABLE bookings ADD CONSTRAINT ck_bookings_status CHECK (
+              status IN ('pending_payment','confirmed','cancelled','expired')
+            )")''',
+              '''    op.execute(
+              "ALTER TABLE bookings ADD CONSTRAINT ck_bookings_status "
+              "CHECK (status IN ('pending_payment','confirmed','cancelled','expired'))"
+          )''',
+          )
+          text = text.replace(
+              '''    op.execute("ALTER TABLE inventory_allocations ADD CONSTRAINT ck_allocation_state CHECK (
+              state IN ('active','released')
+            )")''',
+              '''    op.execute(
+              "ALTER TABLE inventory_allocations ADD CONSTRAINT ck_allocation_state "
+              "CHECK (state IN ('active','released'))"
+          )''',
+          )
           marker = "        ALTER TABLE booking_price_snapshots ADD CONSTRAINT ck_price_snapshot_resource_type\n          CHECK (resource_type IS NULL OR resource_type IN ('parking','stay'));\n"
           addition = marker + "        ALTER TABLE booking_price_snapshots DROP CONSTRAINT ck_booking_price_billing_unit;\n        ALTER TABLE booking_price_snapshots ADD CONSTRAINT ck_booking_price_billing_unit\n          CHECK (billing_unit IN ('flat','hour','day','night'));\n"
           if "billing_unit IN ('flat','hour','day','night')" not in text:
@@ -86,8 +104,7 @@ jobs:
           migration.write_text(text)
 
           reviews = Path('backend/src/nomadgrid/reviews/router.py')
-          text = reviews.read_text()
-          text = text.replace(
+          text = reviews.read_text().replace(
               'ON CONFLICT (first_review_id) DO NOTHING',
               'ON CONFLICT DO NOTHING',
           )
