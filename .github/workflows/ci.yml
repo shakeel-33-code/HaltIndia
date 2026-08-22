@@ -103,7 +103,7 @@ jobs:
 
   web-quality:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -114,6 +114,10 @@ jobs:
       - run: pnpm --filter @nomadgrid/web typecheck
       - run: pnpm --filter @nomadgrid/web test
       - run: pnpm --filter @nomadgrid/web build
+      - name: Install Chromium
+        run: pnpm --filter @nomadgrid/web exec playwright install --with-deps chromium
+      - name: Playwright smoke and accessibility
+        run: pnpm --filter @nomadgrid/web e2e
 
   docker-smoke:
     runs-on: ubuntu-latest

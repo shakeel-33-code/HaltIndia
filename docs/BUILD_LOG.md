@@ -18,16 +18,17 @@ FastAPI + Next.js skeleton, PostgreSQL/PostGIS migration, generated OpenAPI Type
 - Added `/health/live`, `/health/ready`, `/v1/meta`.
 - Added SQLAlchemy async engine and Alembic revision `0001` for PostGIS capability.
 - Added Next.js/Tailwind NomadGrid product shell and component test.
+- Added Playwright Chromium product-shell and baseline accessibility smoke tests.
 - Added deterministic OpenAPI export/client generator.
 - Expanded local commands and Docker Compose with API/web services.
 - Added ADR-0011 through ADR-0014 and updated database/local-development docs.
 
 ### CI feedback and corrections
 
-- Initial backend CI exposed three Ruff formatting differences; source was reformatted rather than weakening the formatting gate.
-- A second pass exposed import-order lint errors; imports were corrected rather than disabling `I` rules.
-- Strict mypy exposed Starlette's exception-handler callable variance. The handler accepts the base `Exception` type while FastAPI still registers it specifically for `RequestValidationError`; no type ignore was added.
-- pnpm 11 correctly rejected unapproved lifecycle scripts for `esbuild` and `unrs-resolver`. They are explicitly allowlisted in `pnpm-workspace.yaml` instead of globally allowing dependency build scripts.
+- Initial backend CI exposed Ruff formatting and import-order failures; source was corrected rather than weakening gates.
+- Strict mypy exposed Starlette's exception-handler callable variance. The handler now accepts `Exception` while registration remains specific; no type ignore was added.
+- pnpm 11 rejected unapproved lifecycle scripts. `esbuild` and `unrs-resolver` are explicitly permitted with `allowBuilds`; dependency build scripts are not globally enabled.
+- Full-stack Docker smoke exposed Pydantic Settings attempting JSON decoding for a list-valued CORS environment variable. CORS input is now a plain comma-separated string translated to a list by an application-owned property, avoiding environment-format ambiguity.
 
 ### Build-agent environment observed
 

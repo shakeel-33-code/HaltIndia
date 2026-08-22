@@ -8,4 +8,7 @@ pnpm --filter @nomadgrid/web lint
 pnpm --filter @nomadgrid/web typecheck
 pnpm --filter @nomadgrid/web test
 pnpm --filter @nomadgrid/web build
+pnpm --filter @nomadgrid/web e2e
 ```
+
+The Playwright smoke suite verifies the critical product shell and baseline keyboard/semantic accessibility without adding a copyleft accessibility dependency.
