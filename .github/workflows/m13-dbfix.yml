@@ -1,0 +1,58 @@
+name: M13 database cancellation fix
+
+on:
+  push:
+    branches: [milestone/13-programs-partners]
+
+permissions:
+  contents: write
+
+jobs:
+  fix:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: milestone/13-programs-partners
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with: {python-version: "3.13"}
+      - name: Fix PostgreSQL cancellation parameter typing
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+
+          path = Path('backend/src/nomadgrid/programs/router.py')
+          source = path.read_text()
+          old = (
+              '"UPDATE travel_program_bookings SET status=:status,"\n'
+              '                "cancelled_at=CASE WHEN :status=\'cancelled\' THEN now() ELSE cancelled_at END,"'
+          )
+          new = (
+              '"UPDATE travel_program_bookings SET status=CAST(:status AS varchar),"\n'
+              '                "cancelled_at=CASE WHEN CAST(:status AS varchar)=\'cancelled\' "\n'
+              '                "THEN now() ELSE cancelled_at END,"'
+          )
+          if old not in source:
+              raise SystemExit('expected cancellation SQL pattern not found')
+          path.write_text(source.replace(old, new, 1))
+          PY
+      - name: Normalize and regenerate
+        run: |
+          pip install uv==0.8.22
+          cd backend
+          uv sync --frozen
+          uv run ruff format .
+          uv run ruff check .
+          uv run mypy src
+          uv run python ../scripts/generate_api_client.py
+      - name: Commit cancellation fix
+        run: |
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add backend packages/api-client
+          if ! git diff --cached --quiet; then
+            git commit -m "fix: type M13 booking cancellation status in SQL"
+            git push origin HEAD:milestone/13-programs-partners
+          fi
