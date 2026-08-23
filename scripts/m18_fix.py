@@ -3,153 +3,64 @@ from __future__ import annotations
 from pathlib import Path
 
 
-def replace(path: str, old: str, new: str) -> None:
+def replace(path: str, old: str, new: str, *, count: int = 1) -> None:
     target = Path(path)
     content = target.read_text()
     if old not in content:
         raise SystemExit(f"anchor not found in {path}: {old[:120]!r}")
-    target.write_text(content.replace(old, new, 1))
+    target.write_text(content.replace(old, new, count))
 
 
-# Keep SQL readable without weakening the repository lint contract.
-path = "backend/alembic/versions/0019_commercial_finance.py"
-replace(
-    path,
-    "            traveller_fee_bps integer NOT NULL DEFAULT 0 CHECK (traveller_fee_bps BETWEEN 0 AND 10000),\n"
-    "            supplier_fee_bps integer NOT NULL DEFAULT 0 CHECK (supplier_fee_bps BETWEEN 0 AND 10000),\n",
-    "            traveller_fee_bps integer NOT NULL DEFAULT 0 CHECK (\n"
-    "                traveller_fee_bps BETWEEN 0 AND 10000\n"
-    "            ),\n"
-    "            supplier_fee_bps integer NOT NULL DEFAULT 0 CHECK (\n"
-    "                supplier_fee_bps BETWEEN 0 AND 10000\n"
-    "            ),\n",
-)
-replace(
-    path,
-    "        ('{BASELINE_PARKING_POLICY_ID}', NULL, 'parking', 1, 'approved', 0, 0, 0, 24, 100, 0, 24, now()),\n",
-    "        ('{BASELINE_PARKING_POLICY_ID}', NULL, 'parking', 1, 'approved',\n"
-    "         0, 0, 0, 24, 100, 0, 24, now()),\n",
-)
-replace(
-    path,
-    "            policy_revision_id uuid NOT NULL REFERENCES commercial_policy_revisions(id) ON DELETE RESTRICT,\n",
-    "            policy_revision_id uuid NOT NULL\n"
-    "                REFERENCES commercial_policy_revisions(id) ON DELETE RESTRICT,\n",
-)
-replace(
-    path,
-    "            payment_transaction_id uuid NOT NULL REFERENCES payment_transactions(id) ON DELETE RESTRICT,\n",
-    "            payment_transaction_id uuid NOT NULL\n"
-    "                REFERENCES payment_transactions(id) ON DELETE RESTRICT,\n",
-)
-# The invoice table has the same long policy FK text; replace its remaining occurrence.
-replace(
-    path,
-    "            policy_revision_id uuid NOT NULL REFERENCES commercial_policy_revisions(id) ON DELETE RESTRICT,\n",
-    "            policy_revision_id uuid NOT NULL\n"
-    "                REFERENCES commercial_policy_revisions(id) ON DELETE RESTRICT,\n",
-)
-
-# Split long commercial-router SQL literals.
-path = "backend/src/nomadgrid/commercial/router.py"
-replace(
-    path,
-    '            "ON CONFLICT (supplier_user_id) DO UPDATE SET destination_reference=EXCLUDED.destination_reference,"\n',
-    '            "ON CONFLICT (supplier_user_id) DO UPDATE SET "\n'
-    '            "destination_reference=EXCLUDED.destination_reference,"\n',
-)
-replace(
-    path,
-    '            "(id,booking_id,payment_transaction_id,provider_dispute_id,amount_minor,currency,state) "\n'
-    '            "VALUES (:id,:booking_id,:payment_transaction_id,:provider_dispute_id,:amount,:currency,:state)"\n',
-    '            "(id,booking_id,payment_transaction_id,provider_dispute_id,"\n'
-    '            "amount_minor,currency,state) VALUES "\n'
-    '            "(:id,:booking_id,:payment_transaction_id,:provider_dispute_id,"\n'
-    '            ":amount,:currency,:state)"\n',
-)
-
-# Harden settlement accounting and split SQL literals.
 path = "backend/src/nomadgrid/commercial/service.py"
 replace(
     path,
-    '            "UPDATE supplier_earnings SET refunded_minor=LEAST(earned_minor,refunded_minor+:amount),"\n',
-    '            "UPDATE supplier_earnings SET "\n'
-    '            "refunded_minor=LEAST(earned_minor,refunded_minor+:amount),"\n',
+    "from dataclasses import dataclass\n",
+    "from collections.abc import Mapping\nfrom dataclasses import dataclass\n",
 )
 replace(
     path,
-    '            "ORDER BY e.supplier_user_id,e.currency,e.available_at,e.booking_id FOR UPDATE OF e SKIP LOCKED"\n',
-    '            "ORDER BY e.supplier_user_id,e.currency,e.available_at,e.booking_id "\n'
-    '            "FOR UPDATE OF e SKIP LOCKED"\n',
+    "def _snapshot(row: object) -> CommercialSnapshot:\n"
+    "    mapping = cast(dict[str, object], dict(cast(object, row)))\n",
+    "def _snapshot(row: Mapping[str, object]) -> CommercialSnapshot:\n"
+    "    mapping = dict(row)\n",
 )
 replace(
     path,
-    '                "(id,settlement_run_id,supplier_user_id,currency,amount_minor,status,instruction_reference) "\n'
-    '                "VALUES (:id,:run_id,:supplier_user_id,:currency,:amount,\'pending_external\',:reference)"\n',
-    '                "(id,settlement_run_id,supplier_user_id,currency,amount_minor,"\n'
-    '                "status,instruction_reference) VALUES "\n'
-    '                "(:id,:run_id,:supplier_user_id,:currency,:amount,"\n'
-    '                "\'pending_external\',:reference)"\n',
+    "    grouped: dict[tuple[UUID, str, str], list[object]] = {}\n",
+    "    grouped: dict[tuple[UUID, str, str], list[Mapping[str, object]]] = {}\n",
 )
 replace(
     path,
-    '                    "(id,settlement_run_id,payout_id,booking_id,supplier_user_id,currency,amount_minor) "\n'
-    '                    "VALUES (:id,:run_id,:payout_id,:booking_id,:supplier_user_id,:currency,:amount)"\n',
-    '                    "(id,settlement_run_id,payout_id,booking_id,supplier_user_id,"\n'
-    '                    "currency,amount_minor) VALUES "\n'
-    '                    "(:id,:run_id,:payout_id,:booking_id,:supplier_user_id,"\n'
-    '                    ":currency,:amount)"\n',
+    '        amount = sum(int(cast(int, item["payable_minor"])) for item in group)\n',
+    "        amount = 0\n"
+    "        for item in group:\n"
+    '            amount += cast(int, item["payable_minor"])\n',
 )
 replace(
     path,
-    '            "SELECT booking_id,amount_minor,currency,supplier_user_id FROM settlement_items "\n',
-    '            "SELECT id,booking_id,amount_minor,currency,supplier_user_id "\n'
-    '            "FROM settlement_items "\n',
+    '                    "amount": int(cast(int, item["payable_minor"])),\n',
+    '                    "amount": cast(int, item["payable_minor"]),\n',
 )
 replace(
     path,
-    '            reference_type="payout",\n            reference_id=payout_id,\n',
-    '            reference_type="settlement_item",\n'
-    '            reference_id=cast(UUID, item["id"]),\n',
+    '                    int(cast(int, item["amount_minor"])),\n',
+    '                    cast(int, item["amount_minor"]),\n',
+)
+replace(
+    path,
+    '("bank_clearing", "credit", int(cast(int, item["amount_minor"])), None),\n',
+    '("bank_clearing", "credit", cast(int, item["amount_minor"]), None),\n',
 )
 
-# Once an earning is in settlement/settled state, a traveller refund needs finance review
-# rather than racing an external transfer instruction.
-path = "backend/src/nomadgrid/payments/router.py"
+path = "backend/src/nomadgrid/payments/service.py"
 replace(
     path,
-    "    try:\n        provider_refund = await provider.create_refund(\n",
-    "    earning_state_result = await session.execute(\n"
-    "        text(\n"
-    "            \"SELECT state FROM supplier_earnings WHERE booking_id=:booking_id \"\n"
-    "            \"FOR UPDATE\"\n"
-    "        ),\n"
-    "        {\"booking_id\": booking_id},\n"
-    "    )\n"
-    "    earning_state = earning_state_result.scalar_one_or_none()\n"
-    "    if earning_state in {\"settling\", \"settled\"}:\n"
-    "        raise ApiError(\n"
-    "            status_code=409,\n"
-    "            code=\"REFUND_REQUIRES_FINANCE_REVIEW\",\n"
-    "            message=(\n"
-    "                \"Supplier settlement has started; this refund requires finance review.\"\n"
-    "            ),\n"
-    "        )\n"
-    "    try:\n"
-    "        provider_refund = await provider.create_refund(\n",
-)
-
-# Split the two test SQL lines flagged by Ruff.
-path = "backend/tests/test_m18_integration.py"
-replace(
-    path,
-    '                "SELECT earned_minor,refunded_minor,state FROM supplier_earnings WHERE booking_id=%s",\n',
-    '                "SELECT earned_minor,refunded_minor,state FROM supplier_earnings "\n'
-    '                "WHERE booking_id=%s",\n',
+    "cast(UUID, transaction_id)",
+    "transaction_id",
+    count=3,
 )
 replace(
     path,
-    '                    "UPDATE booking_commercial_snapshots SET platform_net_minor=0 WHERE booking_id=%s",\n',
-    '                    "UPDATE booking_commercial_snapshots SET platform_net_minor=0 "\n'
-    '                    "WHERE booking_id=%s",\n',
+    'amount_minor=int(cast(int, refund_row["amount_minor"])),\n',
+    'amount_minor=cast(int, refund_row["amount_minor"]),\n',
 )
