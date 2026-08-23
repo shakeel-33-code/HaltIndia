@@ -216,3 +216,18 @@ Added traveller onboarding, measured vehicle setup, route-corridor journey disco
 Added versioned PostgreSQL-backed corridor activation with one-active-corridor enforcement, explicit acquisition cohorts, six reviewed production attestations, pause semantics and server-owned event attribution. Added evidence-based stage gates over verified published supply, corridor search success, confirmed/cancelled bookings and unresolved critical pilot cases. Stage-gate data remains derived evidence and cannot mutate authoritative marketplace state.
 
 Added a real OSRM-compatible routing adapter behind the existing routing-provider boundary. Production now requires an HTTPS OSRM endpoint rather than merely rejecting the fake provider. OIDC, payment, private object-storage and routing production gates continue to fail closed. Alembic `0017` carries activation state and corridor attribution. A real geography, provider credentials, verified supply and named operations ownership remain deployment/field inputs rather than source-code defaults.
+
+
+---
+
+## 2026-08-23 — Milestone 17 real corridor operations and evidence gate
+
+Added a controlled pilot cohort and append-only evidence gate on top of M16 production activation. Administrators explicitly invite users into a corridor cohort; travellers accept or withdraw through their own authenticated identity; completion is recorded only from active participation. Enrollment is operational evidence only and never grants listing, trust, booking or payment capability.
+
+Operational pilot cases are now attributed server-side to the active corridor through a PostgreSQL insert trigger. Clients cannot choose corridor attribution. Alembic `0018` adds participant state, immutable evidence snapshots and immutable launch decisions.
+
+Evidence snapshots materialize a bounded observation window from authoritative supply, corridor-search, booking, operational-case and cohort state. Each snapshot persists the exact thresholds used, blockers, expansion readiness and a SHA-256 digest of the normalized evidence payload. Historical snapshots cannot be edited or deleted.
+
+Launch decisions reference one immutable snapshot. `expand` is rejected unless the selected snapshot passes every configured gate; `continue`, `pause` and `stop` remain explicit human decisions when evidence is incomplete or risk is unacceptable. The evidence layer never mutates booking, payment, listing, trust or routing truth.
+
+Real geography selection, supplier acquisition, traveller recruitment, unit economics and field execution remain external pilot work. M17 records and gates the resulting evidence rather than fabricating it.

@@ -159,7 +159,9 @@ def test_real_corridor_cohort_evidence_and_decision_are_auditable() -> None:
             json={
                 "evidence_snapshot_id": body["id"],
                 "decision": "continue",
-                "rationale": "Continue concierge operations while collecting supply and booking evidence.",
+                "rationale": (
+                    "Continue concierge operations while collecting supply and booking evidence."
+                ),
             },
         )
         assert continued.status_code == 201

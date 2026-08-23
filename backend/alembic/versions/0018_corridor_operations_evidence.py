@@ -15,9 +15,7 @@ depends_on = None
 
 
 def upgrade() -> None:
-    op.execute(
-        "ALTER TABLE pilot_cases ADD COLUMN corridor_id uuid REFERENCES pilot_corridors(id)"
-    )
+    op.execute("ALTER TABLE pilot_cases ADD COLUMN corridor_id uuid REFERENCES pilot_corridors(id)")
     op.execute(
         "CREATE INDEX ix_pilot_cases_corridor_state_created "
         "ON pilot_cases (corridor_id, state, created_at DESC)"
@@ -73,8 +71,7 @@ def upgrade() -> None:
         "ON pilot_participants (corridor_id, state, created_at DESC)"
     )
     op.execute(
-        "CREATE INDEX ix_pilot_participants_user "
-        "ON pilot_participants (user_id, created_at DESC)"
+        "CREATE INDEX ix_pilot_participants_user ON pilot_participants (user_id, created_at DESC)"
     )
     op.execute(
         """
@@ -170,7 +167,9 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    op.execute("DROP TRIGGER IF EXISTS trg_pilot_launch_decisions_immutable ON pilot_launch_decisions")
+    op.execute(
+        "DROP TRIGGER IF EXISTS trg_pilot_launch_decisions_immutable ON pilot_launch_decisions"
+    )
     op.execute("DROP TRIGGER IF EXISTS trg_pilot_evidence_immutable ON pilot_evidence_snapshots")
     op.execute("DROP FUNCTION IF EXISTS reject_pilot_evidence_mutation()")
     op.execute("DROP TABLE IF EXISTS pilot_launch_decisions")

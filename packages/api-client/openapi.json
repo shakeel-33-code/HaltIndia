@@ -1907,6 +1907,180 @@
         "title": "DirectMessageResponse",
         "type": "object"
       },
+      "EvidenceSnapshotResponse": {
+        "properties": {
+          "active_participants": {
+            "title": "Active Participants",
+            "type": "integer"
+          },
+          "blockers": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Blockers",
+            "type": "array"
+          },
+          "cancellation_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cancellation Rate"
+          },
+          "cancelled_bookings": {
+            "title": "Cancelled Bookings",
+            "type": "integer"
+          },
+          "completed_participants": {
+            "title": "Completed Participants",
+            "type": "integer"
+          },
+          "confirmed_bookings": {
+            "title": "Confirmed Bookings",
+            "type": "integer"
+          },
+          "corridor_id": {
+            "format": "uuid",
+            "title": "Corridor Id",
+            "type": "string"
+          },
+          "corridor_searches": {
+            "title": "Corridor Searches",
+            "type": "integer"
+          },
+          "corridor_zero_results": {
+            "title": "Corridor Zero Results",
+            "type": "integer"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "created_by_user_id": {
+            "format": "uuid",
+            "title": "Created By User Id",
+            "type": "string"
+          },
+          "critical_open_cases": {
+            "title": "Critical Open Cases",
+            "type": "integer"
+          },
+          "evidence_sha256": {
+            "title": "Evidence Sha256",
+            "type": "string"
+          },
+          "expansion_ready": {
+            "title": "Expansion Ready",
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "invited_participants": {
+            "title": "Invited Participants",
+            "type": "integer"
+          },
+          "max_cancellation_rate": {
+            "title": "Max Cancellation Rate",
+            "type": "number"
+          },
+          "max_critical_open_cases": {
+            "title": "Max Critical Open Cases",
+            "type": "integer"
+          },
+          "min_active_participants": {
+            "title": "Min Active Participants",
+            "type": "integer"
+          },
+          "min_completed_participants": {
+            "title": "Min Completed Participants",
+            "type": "integer"
+          },
+          "min_confirmed_bookings": {
+            "title": "Min Confirmed Bookings",
+            "type": "integer"
+          },
+          "min_published_supply": {
+            "title": "Min Published Supply",
+            "type": "integer"
+          },
+          "min_search_success_rate": {
+            "title": "Min Search Success Rate",
+            "type": "number"
+          },
+          "min_stage_gate_searches": {
+            "title": "Min Stage Gate Searches",
+            "type": "integer"
+          },
+          "published_parking": {
+            "title": "Published Parking",
+            "type": "integer"
+          },
+          "published_stays": {
+            "title": "Published Stays",
+            "type": "integer"
+          },
+          "search_success_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Search Success Rate"
+          },
+          "window_days": {
+            "title": "Window Days",
+            "type": "integer"
+          },
+          "withdrawn_participants": {
+            "title": "Withdrawn Participants",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "corridor_id",
+          "window_days",
+          "published_parking",
+          "published_stays",
+          "corridor_searches",
+          "corridor_zero_results",
+          "search_success_rate",
+          "confirmed_bookings",
+          "cancelled_bookings",
+          "cancellation_rate",
+          "critical_open_cases",
+          "invited_participants",
+          "active_participants",
+          "completed_participants",
+          "withdrawn_participants",
+          "min_published_supply",
+          "min_stage_gate_searches",
+          "min_search_success_rate",
+          "min_confirmed_bookings",
+          "max_critical_open_cases",
+          "min_active_participants",
+          "min_completed_participants",
+          "max_cancellation_rate",
+          "expansion_ready",
+          "blockers",
+          "evidence_sha256",
+          "created_by_user_id",
+          "created_at"
+        ],
+        "title": "EvidenceSnapshotResponse",
+        "type": "object"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -2250,6 +2424,88 @@
         ],
         "title": "JourneyResourceType",
         "type": "string"
+      },
+      "LaunchDecision": {
+        "enum": [
+          "continue",
+          "pause",
+          "expand",
+          "stop"
+        ],
+        "title": "LaunchDecision",
+        "type": "string"
+      },
+      "LaunchDecisionCreate": {
+        "properties": {
+          "decision": {
+            "$ref": "#/components/schemas/LaunchDecision"
+          },
+          "evidence_snapshot_id": {
+            "format": "uuid",
+            "title": "Evidence Snapshot Id",
+            "type": "string"
+          },
+          "rationale": {
+            "maxLength": 2000,
+            "minLength": 10,
+            "title": "Rationale",
+            "type": "string"
+          }
+        },
+        "required": [
+          "evidence_snapshot_id",
+          "decision",
+          "rationale"
+        ],
+        "title": "LaunchDecisionCreate",
+        "type": "object"
+      },
+      "LaunchDecisionResponse": {
+        "properties": {
+          "corridor_id": {
+            "format": "uuid",
+            "title": "Corridor Id",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "decided_by_user_id": {
+            "format": "uuid",
+            "title": "Decided By User Id",
+            "type": "string"
+          },
+          "decision": {
+            "$ref": "#/components/schemas/LaunchDecision"
+          },
+          "evidence_snapshot_id": {
+            "format": "uuid",
+            "title": "Evidence Snapshot Id",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "rationale": {
+            "title": "Rationale",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "corridor_id",
+          "evidence_snapshot_id",
+          "decision",
+          "rationale",
+          "decided_by_user_id",
+          "created_at"
+        ],
+        "title": "LaunchDecisionResponse",
+        "type": "object"
       },
       "LeadCreate": {
         "properties": {
@@ -4614,6 +4870,141 @@
           "abandoned"
         ],
         "title": "PilotOutcome",
+        "type": "string"
+      },
+      "PilotParticipantCreate": {
+        "properties": {
+          "cohort_label": {
+            "maxLength": 80,
+            "minLength": 2,
+            "title": "Cohort Label",
+            "type": "string"
+          },
+          "terms_version": {
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Terms Version",
+            "type": "string"
+          },
+          "user_id": {
+            "format": "uuid",
+            "title": "User Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "user_id",
+          "cohort_label",
+          "terms_version"
+        ],
+        "title": "PilotParticipantCreate",
+        "type": "object"
+      },
+      "PilotParticipantResponse": {
+        "properties": {
+          "accepted_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Accepted At"
+          },
+          "cohort_label": {
+            "title": "Cohort Label",
+            "type": "string"
+          },
+          "completed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Completed At"
+          },
+          "corridor_id": {
+            "format": "uuid",
+            "title": "Corridor Id",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "invited_by_user_id": {
+            "format": "uuid",
+            "title": "Invited By User Id",
+            "type": "string"
+          },
+          "state": {
+            "$ref": "#/components/schemas/PilotParticipantState"
+          },
+          "terms_version": {
+            "title": "Terms Version",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "user_id": {
+            "format": "uuid",
+            "title": "User Id",
+            "type": "string"
+          },
+          "withdrawn_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Withdrawn At"
+          }
+        },
+        "required": [
+          "id",
+          "corridor_id",
+          "user_id",
+          "state",
+          "cohort_label",
+          "terms_version",
+          "invited_by_user_id",
+          "accepted_at",
+          "completed_at",
+          "withdrawn_at",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "PilotParticipantResponse",
+        "type": "object"
+      },
+      "PilotParticipantState": {
+        "enum": [
+          "invited",
+          "active",
+          "completed",
+          "withdrawn"
+        ],
+        "title": "PilotParticipantState",
         "type": "string"
       },
       "PricingStatus": {
@@ -8954,7 +9345,7 @@
   "info": {
     "description": "Production-oriented API foundation for NomadGrid.",
     "title": "NomadGrid API",
-    "version": "0.16.0"
+    "version": "0.17.0"
   },
   "openapi": "3.1.0",
   "paths": {
@@ -9588,6 +9979,345 @@
         "summary": "Review Safety Alert",
         "tags": [
           "admin-community"
+        ]
+      }
+    },
+    "/v1/admin/evidence/corridors/{corridor_id}/decisions": {
+      "get": {
+        "operationId": "listPilotLaunchDecisions",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "corridor_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Corridor Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/LaunchDecisionResponse"
+                  },
+                  "title": "Response Listpilotlaunchdecisions",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Decisions",
+        "tags": [
+          "admin-evidence"
+        ]
+      },
+      "post": {
+        "operationId": "recordPilotLaunchDecision",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "corridor_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Corridor Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LaunchDecisionCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LaunchDecisionResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Record Decision",
+        "tags": [
+          "admin-evidence"
+        ]
+      }
+    },
+    "/v1/admin/evidence/corridors/{corridor_id}/participants": {
+      "get": {
+        "operationId": "listPilotParticipants",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "corridor_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Corridor Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PilotParticipantResponse"
+                  },
+                  "title": "Response Listpilotparticipants",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Participants",
+        "tags": [
+          "admin-evidence"
+        ]
+      },
+      "post": {
+        "operationId": "invitePilotParticipant",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "corridor_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Corridor Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PilotParticipantCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PilotParticipantResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Invite Participant",
+        "tags": [
+          "admin-evidence"
+        ]
+      }
+    },
+    "/v1/admin/evidence/corridors/{corridor_id}/snapshots": {
+      "get": {
+        "operationId": "listPilotEvidenceSnapshots",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "corridor_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Corridor Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/EvidenceSnapshotResponse"
+                  },
+                  "title": "Response Listpilotevidencesnapshots",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Snapshots",
+        "tags": [
+          "admin-evidence"
+        ]
+      },
+      "post": {
+        "operationId": "createPilotEvidenceSnapshot",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "corridor_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Corridor Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "window_days",
+            "required": false,
+            "schema": {
+              "default": 14,
+              "maximum": 90,
+              "minimum": 1,
+              "title": "Window Days",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EvidenceSnapshotResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Snapshot",
+        "tags": [
+          "admin-evidence"
+        ]
+      }
+    },
+    "/v1/admin/evidence/participants/{participant_id}/complete": {
+      "post": {
+        "operationId": "completePilotParticipant",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "participant_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Participant Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PilotParticipantResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Complete Participant",
+        "tags": [
+          "admin-evidence"
         ]
       }
     },
@@ -12533,6 +13263,92 @@
         "summary": "Create Safety Alert Observation",
         "tags": [
           "community"
+        ]
+      }
+    },
+    "/v1/me/evidence/corridors/{corridor_id}/participation/accept": {
+      "post": {
+        "operationId": "acceptMyPilotParticipation",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "corridor_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Corridor Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PilotParticipantResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Accept Participation",
+        "tags": [
+          "evidence"
+        ]
+      }
+    },
+    "/v1/me/evidence/corridors/{corridor_id}/participation/withdraw": {
+      "post": {
+        "operationId": "withdrawMyPilotParticipation",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "corridor_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Corridor Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PilotParticipantResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Withdraw Participation",
+        "tags": [
+          "evidence"
         ]
       }
     },

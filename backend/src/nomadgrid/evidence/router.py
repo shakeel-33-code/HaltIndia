@@ -3,6 +3,7 @@ from __future__ import annotations
 import hashlib
 import json
 from datetime import UTC, datetime, timedelta
+from typing import TypedDict
 from uuid import UUID, uuid4
 
 from fastapi import APIRouter, Query
@@ -16,7 +17,6 @@ from nomadgrid.evidence.types import (
     LaunchDecisionResponse,
     PilotParticipantCreate,
     PilotParticipantResponse,
-    PilotParticipantState,
 )
 from nomadgrid.identity.dependencies import CurrentUserDep, SessionDep
 from nomadgrid.identity.types import UserRole
@@ -26,6 +26,22 @@ from nomadgrid.shared.errors import ApiError
 
 admin_router = APIRouter(prefix="/v1/admin/evidence", tags=["admin-evidence"])
 me_router = APIRouter(prefix="/v1/me/evidence", tags=["evidence"])
+
+
+class EvidenceMetrics(TypedDict):
+    published_parking: int
+    published_stays: int
+    corridor_searches: int
+    corridor_zero_results: int
+    search_success_rate: float | None
+    confirmed_bookings: int
+    cancelled_bookings: int
+    cancellation_rate: float | None
+    critical_open_cases: int
+    invited_participants: int
+    active_participants: int
+    completed_participants: int
+    withdrawn_participants: int
 
 
 def _require_admin(current_user: CurrentUserDep) -> None:
@@ -196,9 +212,11 @@ async def accept_participation(
 ) -> PilotParticipantResponse:
     result = await session.execute(
         text(
-            "UPDATE pilot_participants SET state='active',accepted_at=COALESCE(accepted_at,now()),"
-            "withdrawn_at=NULL,updated_at=now() WHERE corridor_id=:corridor_id AND user_id=:uid "
-            "AND state='invited' RETURNING id"
+            "UPDATE pilot_participants p SET state='active',"
+            "accepted_at=COALESCE(p.accepted_at,now()),withdrawn_at=NULL,updated_at=now() "
+            "FROM pilot_corridors c WHERE p.corridor_id=:corridor_id AND p.user_id=:uid "
+            "AND p.state='invited' AND c.id=p.corridor_id AND c.state='active' "
+            "RETURNING p.id"
         ),
         {"corridor_id": corridor_id, "uid": current_user.id},
     )
@@ -300,7 +318,7 @@ async def complete_participant(
 
 async def _collect_metrics(
     session: SessionDep, corridor_id: UUID, window_days: int
-) -> dict[str, object]:
+) -> EvidenceMetrics:
     corridor = await session.execute(
         text(
             "SELECT min_latitude,min_longitude,max_latitude,max_longitude "
@@ -402,7 +420,7 @@ async def _collect_metrics(
     }
 
 
-def _blockers(metrics: dict[str, object]) -> list[str]:
+def _blockers(metrics: EvidenceMetrics) -> list[str]:
     settings = get_settings()
     blockers: list[str] = []
     supply = int(metrics["published_parking"]) + int(metrics["published_stays"])
@@ -422,7 +440,10 @@ def _blockers(metrics: dict[str, object]) -> list[str]:
     if int(metrics["completed_participants"]) < settings.pilot_min_completed_participants:
         blockers.append("completed_participants_below_threshold")
     cancellation_rate = metrics["cancellation_rate"]
-    if cancellation_rate is not None and float(cancellation_rate) > settings.pilot_max_cancellation_rate:
+    if (
+        cancellation_rate is not None
+        and float(cancellation_rate) > settings.pilot_max_cancellation_rate
+    ):
         blockers.append("cancellation_rate_above_threshold")
     return blockers
 
@@ -558,7 +579,10 @@ async def record_decision(
         raise ApiError(
             status_code=409,
             code="PILOT_EXPANSION_GATE_NOT_MET",
-            message="Expansion cannot be recorded until the selected evidence snapshot passes all gates.",
+            message=(
+                "Expansion cannot be recorded until the selected evidence snapshot "
+                "passes all gates."
+            ),
         )
     decision_id = uuid4()
     await session.execute(

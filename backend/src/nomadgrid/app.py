@@ -14,6 +14,8 @@ from nomadgrid.community.membership import router as community_membership_router
 from nomadgrid.community.router import admin_router as community_admin_router
 from nomadgrid.community.router import me_router as community_me_router
 from nomadgrid.community.router import public_router as community_public_router
+from nomadgrid.evidence.router import admin_router as evidence_admin_router
+from nomadgrid.evidence.router import me_router as evidence_me_router
 from nomadgrid.identity.auth import (
     Authenticator,
     DevelopmentHeaderAuthenticator,
@@ -193,7 +195,7 @@ def create_app(
 
     app = FastAPI(
         title="NomadGrid API",
-        version="0.16.0",
+        version="0.17.0",
         description="Production-oriented API foundation for NomadGrid.",
         lifespan=lifespan,
     )
@@ -271,6 +273,8 @@ def create_app(
     app.include_router(pilot_admin_router)
     app.include_router(activation_public_router)
     app.include_router(activation_admin_router)
+    app.include_router(evidence_me_router)
+    app.include_router(evidence_admin_router)
 
     @app.get("/v1/meta", response_model=MetaResponse, tags=["meta"], operation_id="getMeta")
     async def meta() -> MetaResponse:
