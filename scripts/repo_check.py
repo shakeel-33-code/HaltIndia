@@ -21,6 +21,12 @@ REQUIRED = (
     "docs/runbooks/rollback.md", "docs/runbooks/database-restore.md", "docs/oss-inventory.md",
 )
 
+FORBIDDEN_TEMPORARY_FILES = (
+    ".github/workflows/m18-fix.yml",
+    ".github/workflows/m20-sync.yml",
+    "scripts/m18_fix.py",
+)
+
 SUSPICIOUS_SECRET_PATTERNS = (
     re.compile(r"AKIA[0-9A-Z]{16}"),
     re.compile(r"-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----"),
@@ -66,6 +72,10 @@ def main() -> int:
     for relative in REQUIRED:
         if not (ROOT / relative).is_file():
             errors.append(f"missing required file: {relative}")
+
+    for relative in FORBIDDEN_TEMPORARY_FILES:
+        if _is_tracked(relative):
+            errors.append(f"obsolete temporary milestone artifact is tracked: {relative}")
 
     if _is_tracked(".env"):
         errors.append(".env is Git-tracked; local environment files must never be committed")
