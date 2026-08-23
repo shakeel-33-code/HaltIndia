@@ -26,7 +26,6 @@ export default function PilotOpsPage() {
   const [loading, setLoading] = useState(false);
   const devAuth = isPilotDevAuthEnabled();
 
-
   async function load(event?: FormEvent) {
     event?.preventDefault();
     setLoading(true);
@@ -70,7 +69,10 @@ export default function PilotOpsPage() {
     <main className="mx-auto max-w-7xl px-6 py-10 lg:px-8">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <Link href="/pilot" className="text-sm font-semibold underline">Back to pilot</Link>
-        <Link href="/pilot/trips" className="text-sm font-semibold underline">Journey console</Link>
+        <div className="flex gap-4">
+          <Link href="/pilot/economics" className="text-sm font-semibold underline">Unit economics</Link>
+          <Link href="/pilot/trips" className="text-sm font-semibold underline">Journey console</Link>
+        </div>
       </div>
       <p className="mt-10 text-sm font-bold tracking-[0.18em] text-[var(--ng-accent-strong)]">CONCIERGE OPERATIONS</p>
       <h1 className="mt-3 max-w-4xl text-4xl font-black tracking-tight">Turn every pilot failure into measurable operating evidence.</h1>
