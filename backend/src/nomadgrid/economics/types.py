@@ -24,6 +24,11 @@ class CostType(StrEnum):
     OTHER = "other"
 
 
+class CostDirection(StrEnum):
+    COST = "cost"
+    REVERSAL = "reversal"
+
+
 class FeeExperimentMethod(StrEnum):
     HOST_INTERVIEW = "host_interview"
     TRAVELLER_INTERVIEW = "traveller_interview"
@@ -53,6 +58,8 @@ class CostEventCreate(BaseModel):
     booking_id: UUID | None = None
     resource_type: ResourceType
     cost_type: CostType
+    direction: CostDirection = CostDirection.COST
+    reverses_event_id: UUID | None = None
     currency: str = Field(pattern=r"^[A-Z]{3}$")
     amount_minor: int = Field(default=0, ge=0, le=1_000_000_000)
     support_minutes: int = Field(default=0, ge=0, le=100_000)
@@ -66,6 +73,10 @@ class CostEventCreate(BaseModel):
             raise ValueError("Cost event must include an amount or support minutes")
         if self.cost_type is not CostType.SUPPORT and self.support_minutes:
             raise ValueError("support_minutes may only be recorded for support cost events")
+        if self.direction is CostDirection.COST and self.reverses_event_id is not None:
+            raise ValueError("Normal cost events cannot reverse another event")
+        if self.direction is CostDirection.REVERSAL and self.reverses_event_id is None:
+            raise ValueError("Reversal events must reference the cost event they reverse")
         return self
 
 
