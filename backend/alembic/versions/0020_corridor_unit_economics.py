@@ -28,6 +28,10 @@ def upgrade() -> None:
                     'traveller_acquisition','refund_handling','fraud','chargeback','other'
                 )
             ),
+            direction varchar(10) NOT NULL DEFAULT 'cost' CHECK (
+                direction IN ('cost','reversal')
+            ),
+            reverses_event_id uuid REFERENCES pilot_cost_events(id) ON DELETE RESTRICT,
             currency varchar(3) NOT NULL CHECK (currency ~ '^[A-Z]{3}$'),
             amount_minor bigint NOT NULL CHECK (amount_minor >= 0),
             support_minutes integer NOT NULL DEFAULT 0 CHECK (support_minutes >= 0),
@@ -40,9 +44,17 @@ def upgrade() -> None:
             created_at timestamptz NOT NULL DEFAULT now(),
             CHECK (amount_minor > 0 OR support_minutes > 0),
             CHECK (cost_type = 'support' OR support_minutes = 0),
+            CHECK (
+                (direction = 'cost' AND reverses_event_id IS NULL) OR
+                (direction = 'reversal' AND reverses_event_id IS NOT NULL)
+            ),
             UNIQUE (corridor_id, recorded_by_user_id, idempotency_key)
         )
         """
+    )
+    op.execute(
+        "CREATE UNIQUE INDEX uq_pilot_cost_event_reversal "
+        "ON pilot_cost_events (reverses_event_id) WHERE reverses_event_id IS NOT NULL"
     )
     op.execute(
         "CREATE INDEX ix_pilot_cost_events_corridor_window "
