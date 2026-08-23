@@ -27,8 +27,12 @@ def upgrade() -> None:
             resource_type varchar(24) NOT NULL CHECK (resource_type IN ('parking','stay')),
             version integer NOT NULL CHECK (version > 0),
             state varchar(16) NOT NULL CHECK (state IN ('draft','approved','retired')),
-            traveller_fee_bps integer NOT NULL DEFAULT 0 CHECK (traveller_fee_bps BETWEEN 0 AND 10000),
-            supplier_fee_bps integer NOT NULL DEFAULT 0 CHECK (supplier_fee_bps BETWEEN 0 AND 10000),
+            traveller_fee_bps integer NOT NULL DEFAULT 0 CHECK (
+                traveller_fee_bps BETWEEN 0 AND 10000
+            ),
+            supplier_fee_bps integer NOT NULL DEFAULT 0 CHECK (
+                supplier_fee_bps BETWEEN 0 AND 10000
+            ),
             tax_bps integer NOT NULL DEFAULT 0 CHECK (tax_bps BETWEEN 0 AND 10000),
             free_cancellation_hours_before integer NOT NULL DEFAULT 24 CHECK (
                 free_cancellation_hours_before BETWEEN 0 AND 8760
@@ -67,7 +71,8 @@ def upgrade() -> None:
             free_cancellation_hours_before, refund_percent_after_cutoff,
             refund_percent_after_start, settlement_hold_hours, effective_at
         ) VALUES
-        ('{BASELINE_PARKING_POLICY_ID}', NULL, 'parking', 1, 'approved', 0, 0, 0, 24, 100, 0, 24, now()),
+        ('{BASELINE_PARKING_POLICY_ID}', NULL, 'parking', 1, 'approved',
+         0, 0, 0, 24, 100, 0, 24, now()),
         ('{BASELINE_STAY_POLICY_ID}', NULL, 'stay', 1, 'approved', 0, 0, 0, 24, 50, 0, 24, now())
         """
     )
@@ -76,7 +81,8 @@ def upgrade() -> None:
         """
         CREATE TABLE booking_commercial_snapshots (
             booking_id uuid PRIMARY KEY REFERENCES bookings(id) ON DELETE RESTRICT,
-            policy_revision_id uuid NOT NULL REFERENCES commercial_policy_revisions(id) ON DELETE RESTRICT,
+            policy_revision_id uuid NOT NULL
+                REFERENCES commercial_policy_revisions(id) ON DELETE RESTRICT,
             resource_type varchar(24) NOT NULL,
             supplier_user_id uuid NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
             currency varchar(3) NOT NULL CHECK (currency ~ '^[A-Z]{3}$'),
@@ -226,7 +232,8 @@ def upgrade() -> None:
         CREATE TABLE payment_disputes (
             id uuid PRIMARY KEY,
             booking_id uuid NOT NULL REFERENCES bookings(id) ON DELETE RESTRICT,
-            payment_transaction_id uuid NOT NULL REFERENCES payment_transactions(id) ON DELETE RESTRICT,
+            payment_transaction_id uuid NOT NULL
+                REFERENCES payment_transactions(id) ON DELETE RESTRICT,
             provider_dispute_id varchar(160) NOT NULL,
             amount_minor bigint NOT NULL CHECK (amount_minor > 0),
             currency varchar(3) NOT NULL,
@@ -251,7 +258,8 @@ def upgrade() -> None:
             taxable_amount_minor bigint NOT NULL CHECK (taxable_amount_minor >= 0),
             tax_minor bigint NOT NULL CHECK (tax_minor >= 0),
             total_minor bigint NOT NULL CHECK (total_minor >= 0),
-            policy_revision_id uuid NOT NULL REFERENCES commercial_policy_revisions(id) ON DELETE RESTRICT,
+            policy_revision_id uuid NOT NULL
+                REFERENCES commercial_policy_revisions(id) ON DELETE RESTRICT,
             related_document_id uuid REFERENCES invoice_records(id) ON DELETE RESTRICT,
             issued_by_user_id uuid NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
             issued_at timestamptz NOT NULL DEFAULT now()

@@ -10,14 +10,14 @@ from pydantic import BaseModel
 
 from nomadgrid.activation.router import admin_router as activation_admin_router
 from nomadgrid.activation.router import public_router as activation_public_router
-from nomadgrid.community.membership import router as community_membership_router
-from nomadgrid.community.router import admin_router as community_admin_router
-from nomadgrid.community.router import me_router as community_me_router
-from nomadgrid.community.router import public_router as community_public_router
 from nomadgrid.commercial.provider import ManualExternalPayoutProvider, PayoutProvider
 from nomadgrid.commercial.router import admin_router as commercial_admin_router
 from nomadgrid.commercial.router import host_router as commercial_host_router
 from nomadgrid.commercial.router import me_router as commercial_me_router
+from nomadgrid.community.membership import router as community_membership_router
+from nomadgrid.community.router import admin_router as community_admin_router
+from nomadgrid.community.router import me_router as community_me_router
+from nomadgrid.community.router import public_router as community_public_router
 from nomadgrid.evidence.router import admin_router as evidence_admin_router
 from nomadgrid.evidence.router import me_router as evidence_me_router
 from nomadgrid.identity.auth import (

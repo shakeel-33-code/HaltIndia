@@ -373,7 +373,8 @@ async def record_refund_financials(
         return
     await session.execute(
         text(
-            "UPDATE supplier_earnings SET refunded_minor=LEAST(earned_minor,refunded_minor+:amount),"
+            "UPDATE supplier_earnings SET "
+            "refunded_minor=LEAST(earned_minor,refunded_minor+:amount),"
             "updated_at=now(),state=CASE WHEN refunded_minor+:amount>=earned_minor "
             "THEN 'reversed' ELSE state END WHERE booking_id=:booking_id AND state<>'settled'"
         ),
@@ -404,7 +405,8 @@ async def create_settlement_run(
             "FROM supplier_earnings e JOIN supplier_financial_accounts a "
             "ON a.supplier_user_id=e.supplier_user_id AND a.state='verified' "
             "WHERE e.state='available' AND e.earned_minor>e.refunded_minor "
-            "ORDER BY e.supplier_user_id,e.currency,e.available_at,e.booking_id FOR UPDATE OF e SKIP LOCKED"
+            "ORDER BY e.supplier_user_id,e.currency,e.available_at,e.booking_id "
+            "FOR UPDATE OF e SKIP LOCKED"
         )
     )
     candidates = list(rows.mappings().all())
@@ -448,8 +450,10 @@ async def create_settlement_run(
         await session.execute(
             text(
                 "INSERT INTO payouts "
-                "(id,settlement_run_id,supplier_user_id,currency,amount_minor,status,instruction_reference) "
-                "VALUES (:id,:run_id,:supplier_user_id,:currency,:amount,'pending_external',:reference)"
+                "(id,settlement_run_id,supplier_user_id,currency,amount_minor,"
+                "status,instruction_reference) VALUES "
+                "(:id,:run_id,:supplier_user_id,:currency,:amount,"
+                "'pending_external',:reference)"
             ),
             {
                 "id": payout_id,
@@ -465,8 +469,10 @@ async def create_settlement_run(
             await session.execute(
                 text(
                     "INSERT INTO settlement_items "
-                    "(id,settlement_run_id,payout_id,booking_id,supplier_user_id,currency,amount_minor) "
-                    "VALUES (:id,:run_id,:payout_id,:booking_id,:supplier_user_id,:currency,:amount)"
+                    "(id,settlement_run_id,payout_id,booking_id,supplier_user_id,"
+                    "currency,amount_minor) VALUES "
+                    "(:id,:run_id,:payout_id,:booking_id,:supplier_user_id,"
+                    ":currency,:amount)"
                 ),
                 {
                     "id": uuid4(),
@@ -525,7 +531,8 @@ async def confirm_manual_payout(
     )
     items = await session.execute(
         text(
-            "SELECT booking_id,amount_minor,currency,supplier_user_id FROM settlement_items "
+            "SELECT id,booking_id,amount_minor,currency,supplier_user_id "
+            "FROM settlement_items "
             "WHERE payout_id=:payout_id ORDER BY booking_id"
         ),
         {"payout_id": payout_id},
@@ -542,8 +549,8 @@ async def confirm_manual_payout(
             session,
             booking_id=cast(UUID, item["booking_id"]),
             journal_type="payout",
-            reference_type="payout",
-            reference_id=payout_id,
+            reference_type="settlement_item",
+            reference_id=cast(UUID, item["id"]),
             currency=str(item["currency"]),
             entries=[
                 (

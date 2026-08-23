@@ -277,7 +277,8 @@ async def upsert_financial_account(
             "INSERT INTO supplier_financial_accounts "
             "(supplier_user_id,payout_mode,state,destination_reference) "
             "VALUES (:user_id,'manual_external','pending',:destination_reference) "
-            "ON CONFLICT (supplier_user_id) DO UPDATE SET destination_reference=EXCLUDED.destination_reference,"
+            "ON CONFLICT (supplier_user_id) DO UPDATE SET "
+            "destination_reference=EXCLUDED.destination_reference,"
             "state='pending',verified_by_user_id=NULL,verified_at=NULL,updated_at=now()"
         ),
         {"user_id": current_user.id, "destination_reference": payload.destination_reference},
@@ -417,8 +418,10 @@ async def create_dispute(
     await session.execute(
         text(
             "INSERT INTO payment_disputes "
-            "(id,booking_id,payment_transaction_id,provider_dispute_id,amount_minor,currency,state) "
-            "VALUES (:id,:booking_id,:payment_transaction_id,:provider_dispute_id,:amount,:currency,:state)"
+            "(id,booking_id,payment_transaction_id,provider_dispute_id,"
+            "amount_minor,currency,state) VALUES "
+            "(:id,:booking_id,:payment_transaction_id,:provider_dispute_id,"
+            ":amount,:currency,:state)"
         ),
         {
             "id": dispute_id,

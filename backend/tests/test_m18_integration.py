@@ -148,7 +148,8 @@ def test_commercial_snapshot_ledger_refund_settlement_and_invoice() -> None:
             )
             assert cursor.fetchone() == (19200, 19200)
             cursor.execute(
-                "SELECT earned_minor,refunded_minor,state FROM supplier_earnings WHERE booking_id=%s",
+                "SELECT earned_minor,refunded_minor,state FROM supplier_earnings "
+                "WHERE booking_id=%s",
                 (booking_id,),
             )
             assert cursor.fetchone() == (14250, 0, "pending")
@@ -219,7 +220,8 @@ def test_commercial_snapshot_ledger_refund_settlement_and_invoice() -> None:
             assert cursor.fetchone() == (1425, "settled")
             try:
                 cursor.execute(
-                    "UPDATE booking_commercial_snapshots SET platform_net_minor=0 WHERE booking_id=%s",
+                    "UPDATE booking_commercial_snapshots SET platform_net_minor=0 "
+                    "WHERE booking_id=%s",
                     (booking_id,),
                 )
             except psycopg.errors.RaiseException:

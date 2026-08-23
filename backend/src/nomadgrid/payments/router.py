@@ -419,6 +419,17 @@ async def create_refund(
             code="REFUND_AMOUNT_EXCEEDS_CAPTURED",
             message="Refund amount exceeds the remaining captured amount.",
         )
+    earning_state_result = await session.execute(
+        text("SELECT state FROM supplier_earnings WHERE booking_id=:booking_id FOR UPDATE"),
+        {"booking_id": booking_id},
+    )
+    earning_state = earning_state_result.scalar_one_or_none()
+    if earning_state in {"settling", "settled"}:
+        raise ApiError(
+            status_code=409,
+            code="REFUND_REQUIRES_FINANCE_REVIEW",
+            message=("Supplier settlement has started; this refund requires finance review."),
+        )
     try:
         provider_refund = await provider.create_refund(
             payment_id=str(payment["provider_payment_id"]),
