@@ -144,3 +144,12 @@ Platform rate limiting and telemetry are cross-cutting infrastructure. They may 
 - Public pilot events are attributed server-side to the active corridor. Clients cannot choose corridor IDs for telemetry.
 - Stage-gate metrics are decision evidence only. Their thresholds cannot auto-publish supply, confirm bookings, approve trust or change payment state.
 - OSRM is a replaceable routing adapter. Provider responses remain derived route snapshots; PostgreSQL/PostGIS remains authoritative for NomadGrid-owned journey and corridor state.
+
+## Commercial and financial hardening
+
+- The `commercial` module owns versioned marketplace fee/cancellation/settlement policy, immutable booking commercial snapshots, balanced commercial journals, supplier earnings, payout instructions, settlements, dispute evidence and invoice records. It does not own payment-provider capture truth, booking allocation, listing trust or tax-law interpretation.
+- Booking payment orders use the server-owned immutable commercial total. Clients cannot supply payable amounts, fees, tax or supplier earnings.
+- `PaymentProvider` remains the acquisition/refund boundary. Supplier settlement is separate; M18 uses a manual-external `PayoutProvider` that creates auditable instructions but cannot assert that money moved.
+- Financial journals and entries are append-only and balanced. Refunds and later financial exceptions create compensating records rather than rewriting capture history.
+- Supplier payout destinations are opaque external references. Raw bank credentials, card credentials and provider secrets must not enter domain tables, audit metadata, telemetry or outbox payloads.
+- Tax basis/rates are versioned configuration only. Jurisdiction-specific tax determination remains a policy/compliance responsibility outside M18.

@@ -500,16 +500,20 @@ async def commercial_metrics(
 ) -> dict[str, int | float | None]:
     _require_admin(current_user)
     row = (
-        await session.execute(
-            text(
-                "SELECT COALESCE(SUM(gross_collected_minor),0) AS gmv_minor,"
-                "COALESCE(SUM(platform_net_minor),0) AS platform_revenue_minor,"
-                "COALESCE(SUM(supplier_net_minor),0) AS supplier_earnings_minor,"
-                "COALESCE(SUM(tax_minor),0) AS tax_liability_minor,COUNT(*) AS booking_count "
-                "FROM booking_commercial_snapshots"
+        (
+            await session.execute(
+                text(
+                    "SELECT COALESCE(SUM(gross_collected_minor),0) AS gmv_minor,"
+                    "COALESCE(SUM(platform_net_minor),0) AS platform_revenue_minor,"
+                    "COALESCE(SUM(supplier_net_minor),0) AS supplier_earnings_minor,"
+                    "COALESCE(SUM(tax_minor),0) AS tax_liability_minor,COUNT(*) AS booking_count "
+                    "FROM booking_commercial_snapshots"
+                )
             )
         )
-    ).mappings().one()
+        .mappings()
+        .one()
+    )
     gmv = int(row["gmv_minor"])
     platform = int(row["platform_revenue_minor"])
     return {

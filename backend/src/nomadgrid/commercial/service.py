@@ -48,9 +48,7 @@ def _snapshot(row: object) -> CommercialSnapshot:
         gross_collected_minor=int(cast(int, mapping["gross_collected_minor"])),
         supplier_net_minor=int(cast(int, mapping["supplier_net_minor"])),
         platform_net_minor=int(cast(int, mapping["platform_net_minor"])),
-        free_cancellation_hours_before=int(
-            cast(int, mapping["free_cancellation_hours_before"])
-        ),
+        free_cancellation_hours_before=int(cast(int, mapping["free_cancellation_hours_before"])),
         refund_percent_after_cutoff=int(cast(int, mapping["refund_percent_after_cutoff"])),
         refund_percent_after_start=int(cast(int, mapping["refund_percent_after_start"])),
         settlement_hold_hours=int(cast(int, mapping["settlement_hold_hours"])),
@@ -321,9 +319,7 @@ async def record_capture_financials(
         {"booking_id": booking_id},
     )
     ends_at = cast(datetime, timing.scalar_one())
-    available_at = max(ends_at, datetime.now(UTC)) + timedelta(
-        hours=snapshot.settlement_hold_hours
-    )
+    available_at = max(ends_at, datetime.now(UTC)) + timedelta(hours=snapshot.settlement_hold_hours)
     await session.execute(
         text(
             "INSERT INTO supplier_earnings "
@@ -513,7 +509,9 @@ async def confirm_manual_payout(
     if payout["status"] == "paid":
         return
     if payout["status"] != "pending_external":
-        raise ApiError(status_code=409, code="PAYOUT_NOT_CONFIRMABLE", message="Payout cannot be confirmed.")
+        raise ApiError(
+            status_code=409, code="PAYOUT_NOT_CONFIRMABLE", message="Payout cannot be confirmed."
+        )
     await session.execute(
         text(
             "UPDATE payouts SET status='paid',external_reference=:external_reference,"
@@ -558,16 +556,13 @@ async def confirm_manual_payout(
             ],
         )
     pending = await session.execute(
-        text(
-            "SELECT COUNT(*) FROM payouts WHERE settlement_run_id=:run_id AND status<>'paid'"
-        ),
+        text("SELECT COUNT(*) FROM payouts WHERE settlement_run_id=:run_id AND status<>'paid'"),
         {"run_id": payout["settlement_run_id"]},
     )
     if int(pending.scalar_one()) == 0:
         await session.execute(
             text(
-                "UPDATE settlement_runs SET state='completed',completed_at=now() "
-                "WHERE id=:run_id"
+                "UPDATE settlement_runs SET state='completed',completed_at=now() WHERE id=:run_id"
             ),
             {"run_id": payout["settlement_run_id"]},
         )
