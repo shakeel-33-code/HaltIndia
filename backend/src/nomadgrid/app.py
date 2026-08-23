@@ -10,6 +10,10 @@ from pydantic import BaseModel
 
 from nomadgrid.activation.router import admin_router as activation_admin_router
 from nomadgrid.activation.router import public_router as activation_public_router
+from nomadgrid.commercial.provider import ManualExternalPayoutProvider, PayoutProvider
+from nomadgrid.commercial.router import admin_router as commercial_admin_router
+from nomadgrid.commercial.router import host_router as commercial_host_router
+from nomadgrid.commercial.router import me_router as commercial_me_router
 from nomadgrid.community.membership import router as community_membership_router
 from nomadgrid.community.router import admin_router as community_admin_router
 from nomadgrid.community.router import me_router as community_me_router
@@ -173,6 +177,7 @@ def create_app(
     payment_provider: PaymentProvider | None = None,
     object_storage_provider: ObjectStorageProvider | None = None,
     routing_provider: RoutingProvider | None = None,
+    payout_provider: PayoutProvider | None = None,
 ) -> FastAPI:
     settings = get_settings()
     validate_production_configuration(settings)
@@ -184,6 +189,7 @@ def create_app(
         app.state.session_factory = create_session_factory(app.state.db_engine)
         app.state.authenticator = authenticator or _default_authenticator(settings)
         app.state.payment_provider = payment_provider or _default_payment_provider(settings)
+        app.state.payout_provider = payout_provider or ManualExternalPayoutProvider()
         app.state.routing_provider = routing_provider or _default_routing_provider(settings)
         app.state.object_storage_provider = (
             object_storage_provider or _default_object_storage_provider(settings)
@@ -195,7 +201,7 @@ def create_app(
 
     app = FastAPI(
         title="NomadGrid API",
-        version="0.17.0",
+        version="0.18.0",
         description="Production-oriented API foundation for NomadGrid.",
         lifespan=lifespan,
     )
@@ -243,6 +249,9 @@ def create_app(
     app.include_router(payments_router)
     app.include_router(payment_webhook_router)
     app.include_router(payment_admin_router)
+    app.include_router(commercial_me_router)
+    app.include_router(commercial_host_router)
+    app.include_router(commercial_admin_router)
     app.include_router(review_traveller_router)
     app.include_router(review_host_router)
     app.include_router(review_public_router)

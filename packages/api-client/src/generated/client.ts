@@ -135,6 +135,19 @@ export type CheckoutVerification = {
   provider_signature: string;
 };
 
+export type CommercialQuoteResponse = {
+  booking_id: string;
+  policy_revision_id: string;
+  resource_type: string;
+  currency: string;
+  base_amount_minor: number;
+  traveller_fee_minor: number;
+  tax_minor: number;
+  total_minor: number;
+  refund_percent_after_cutoff: number;
+  refund_percent_after_start: number;
+};
+
 export type CommunityCreate = {
   name: string;
   slug: string;
@@ -346,6 +359,25 @@ export type DirectMessageResponse = {
   created_at: string;
 };
 
+export type DisputeCreate = {
+  booking_id: string;
+  payment_transaction_id: string;
+  provider_dispute_id: string;
+  amount_minor: number;
+  currency: string;
+  state: string;
+};
+
+export type EarningsResponse = {
+  booking_id: string;
+  currency: string;
+  earned_minor: number;
+  refunded_minor: number;
+  available_minor: number;
+  available_at: string;
+  state: string;
+};
+
 export type EvidenceSnapshotResponse = {
   id: string;
   corridor_id: string;
@@ -376,6 +408,18 @@ export type EvidenceSnapshotResponse = {
   evidence_sha256: string;
   created_by_user_id: string;
   created_at: string;
+};
+
+export type FinancialAccountResponse = {
+  supplier_user_id: string;
+  payout_mode: string;
+  state: string;
+  destination_reference: string | null;
+  verified_at: string | null;
+};
+
+export type FinancialAccountUpdate = {
+  destination_reference: string;
 };
 
 export type HoldCreate = {
@@ -433,6 +477,13 @@ export type InventoryResponse = {
 };
 
 export type InventoryStatus = "active" | "disabled" | "archived";
+
+export type InvoiceCreate = {
+  booking_id: string;
+  document_type: string;
+  document_number: string;
+  related_document_id?: string | null;
+};
 
 export type JourneyPoint = {
   latitude: number;
@@ -775,6 +826,21 @@ export type PaymentOrderResponse = {
 
 export type PaymentOrderStatus = "created" | "attempted" | "paid" | "closed";
 
+export type PayoutConfirm = {
+  external_reference: string;
+};
+
+export type PayoutResponse = {
+  id: string;
+  settlement_run_id: string;
+  supplier_user_id: string;
+  currency: string;
+  amount_minor: number;
+  status: string;
+  instruction_reference: string;
+  external_reference: string | null;
+};
+
 export type PilotBounds = {
   min_latitude: number;
   min_longitude: number;
@@ -884,6 +950,37 @@ export type PilotParticipantResponse = {
 };
 
 export type PilotParticipantState = "invited" | "active" | "completed" | "withdrawn";
+
+export type PolicyCreate = {
+  corridor_id?: string | null;
+  resource_type: string;
+  version: number;
+  traveller_fee_bps?: number;
+  supplier_fee_bps?: number;
+  tax_bps?: number;
+  free_cancellation_hours_before?: number;
+  refund_percent_after_cutoff?: number;
+  refund_percent_after_start?: number;
+  settlement_hold_hours?: number;
+  effective_at?: string | null;
+};
+
+export type PolicyResponse = {
+  corridor_id?: string | null;
+  resource_type: string;
+  version: number;
+  traveller_fee_bps?: number;
+  supplier_fee_bps?: number;
+  tax_bps?: number;
+  free_cancellation_hours_before?: number;
+  refund_percent_after_cutoff?: number;
+  refund_percent_after_start?: number;
+  settlement_hold_hours?: number;
+  effective_at?: string | null;
+  id: string;
+  state: string;
+  created_at: string;
+};
 
 export type PricingStatus = "active" | "inactive";
 
@@ -1335,6 +1432,12 @@ export type SanitationDetails = {
 
 export type SeasonalState = "year_round" | "seasonal" | "unknown";
 
+export type SettlementRunResponse = {
+  id: string;
+  payout_count: number;
+  item_count: number;
+};
+
 export type SourceType = "nomadgrid_staff" | "business" | "community" | "government" | "partner";
 
 export type StageGateResponse = {
@@ -1698,6 +1801,42 @@ export class NomadGridApiClient {
     return this.request<StageGateResponse>("GET", requestPath, undefined, options);
   }
 
+  createCommercialDispute(body: DisputeCreate, options: ApiRequestOptions = {}): Promise<Record<string, unknown>> {
+    return this.request<Record<string, unknown>>("POST", "/v1/admin/commercial/disputes", body, options);
+  }
+
+  issueCommercialInvoice(body: InvoiceCreate, options: ApiRequestOptions = {}): Promise<Record<string, unknown>> {
+    return this.request<Record<string, unknown>>("POST", "/v1/admin/commercial/invoices", body, options);
+  }
+
+  getCommercialMetrics(options: ApiRequestOptions = {}): Promise<Record<string, unknown>> {
+    return this.request<Record<string, unknown>>("GET", "/v1/admin/commercial/metrics", undefined, options);
+  }
+
+  listCommercialPayouts(options: ApiRequestOptions = {}): Promise<Array<PayoutResponse>> {
+    return this.request<Array<PayoutResponse>>("GET", "/v1/admin/commercial/payouts", undefined, options);
+  }
+
+  confirmCommercialPayout(payoutId: string, body: PayoutConfirm, options: ApiRequestOptions = {}): Promise<PayoutResponse> {
+    return this.request<PayoutResponse>("POST", `/v1/admin/commercial/payouts/${encodeURIComponent(String(payoutId))}/confirm`, body, options);
+  }
+
+  listCommercialPolicyRevisions(options: ApiRequestOptions = {}): Promise<Array<PolicyResponse>> {
+    return this.request<Array<PolicyResponse>>("GET", "/v1/admin/commercial/policies", undefined, options);
+  }
+
+  createCommercialPolicyRevision(body: PolicyCreate, options: ApiRequestOptions = {}): Promise<PolicyResponse> {
+    return this.request<PolicyResponse>("POST", "/v1/admin/commercial/policies", body, options);
+  }
+
+  createCommercialSettlementRun(options: ApiRequestOptions = {}): Promise<SettlementRunResponse> {
+    return this.request<SettlementRunResponse>("POST", "/v1/admin/commercial/settlements/run", undefined, options);
+  }
+
+  verifySupplierFinancialAccount(supplierUserId: string, options: ApiRequestOptions = {}): Promise<FinancialAccountResponse> {
+    return this.request<FinancialAccountResponse>("POST", `/v1/admin/commercial/suppliers/${encodeURIComponent(String(supplierUserId))}/verify`, undefined, options);
+  }
+
   hideCommunityThread(communityId: string, threadId: string, options: ApiRequestOptions = {}): Promise<void> {
     return this.request<void>("POST", `/v1/admin/community/communities/${encodeURIComponent(String(communityId))}/threads/${encodeURIComponent(String(threadId))}/hide`, undefined, options);
   }
@@ -1977,6 +2116,10 @@ export class NomadGridApiClient {
     return this.request<CancellationQuote>("GET", `/v1/me/bookings/${encodeURIComponent(String(bookingId))}/cancellation-quote`, undefined, options);
   }
 
+  getMyBookingCommercialQuote(bookingId: string, options: ApiRequestOptions = {}): Promise<CommercialQuoteResponse> {
+    return this.request<CommercialQuoteResponse>("GET", `/v1/me/bookings/${encodeURIComponent(String(bookingId))}/commercial-quote`, undefined, options);
+  }
+
   getMyBookingPaymentOrder(bookingId: string, options: ApiRequestOptions = {}): Promise<PaymentOrderResponse> {
     return this.request<PaymentOrderResponse>("GET", `/v1/me/bookings/${encodeURIComponent(String(bookingId))}/payment-order`, undefined, options);
   }
@@ -2109,6 +2252,14 @@ export class NomadGridApiClient {
 
   create_host_review_v1_me_host_bookings__booking_id__review_post(bookingId: string, body: ReviewCreate, options: ApiRequestOptions = {}): Promise<ReviewResponse> {
     return this.request<ReviewResponse>("POST", `/v1/me/host/bookings/${encodeURIComponent(String(bookingId))}/review`, body, options);
+  }
+
+  upsertMyHostFinancialAccount(body: FinancialAccountUpdate, options: ApiRequestOptions = {}): Promise<FinancialAccountResponse> {
+    return this.request<FinancialAccountResponse>("PUT", "/v1/me/host/finance/account", body, options);
+  }
+
+  listMyHostEarnings(options: ApiRequestOptions = {}): Promise<Array<EarningsResponse>> {
+    return this.request<Array<EarningsResponse>>("GET", "/v1/me/host/finance/earnings", undefined, options);
   }
 
   replaceMyInventoryAvailability(inventoryId: string, body: AvailabilityRulesReplace, options: ApiRequestOptions = {}): Promise<void> {

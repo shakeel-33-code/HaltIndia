@@ -735,6 +735,66 @@
         "title": "CheckoutVerification",
         "type": "object"
       },
+      "CommercialQuoteResponse": {
+        "properties": {
+          "base_amount_minor": {
+            "title": "Base Amount Minor",
+            "type": "integer"
+          },
+          "booking_id": {
+            "format": "uuid",
+            "title": "Booking Id",
+            "type": "string"
+          },
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "policy_revision_id": {
+            "format": "uuid",
+            "title": "Policy Revision Id",
+            "type": "string"
+          },
+          "refund_percent_after_cutoff": {
+            "title": "Refund Percent After Cutoff",
+            "type": "integer"
+          },
+          "refund_percent_after_start": {
+            "title": "Refund Percent After Start",
+            "type": "integer"
+          },
+          "resource_type": {
+            "title": "Resource Type",
+            "type": "string"
+          },
+          "tax_minor": {
+            "title": "Tax Minor",
+            "type": "integer"
+          },
+          "total_minor": {
+            "title": "Total Minor",
+            "type": "integer"
+          },
+          "traveller_fee_minor": {
+            "title": "Traveller Fee Minor",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "booking_id",
+          "policy_revision_id",
+          "resource_type",
+          "currency",
+          "base_amount_minor",
+          "traveller_fee_minor",
+          "tax_minor",
+          "total_minor",
+          "refund_percent_after_cutoff",
+          "refund_percent_after_start"
+        ],
+        "title": "CommercialQuoteResponse",
+        "type": "object"
+      },
       "CommunityCreate": {
         "properties": {
           "description": {
@@ -1907,6 +1967,96 @@
         "title": "DirectMessageResponse",
         "type": "object"
       },
+      "DisputeCreate": {
+        "properties": {
+          "amount_minor": {
+            "minimum": 1.0,
+            "title": "Amount Minor",
+            "type": "integer"
+          },
+          "booking_id": {
+            "format": "uuid",
+            "title": "Booking Id",
+            "type": "string"
+          },
+          "currency": {
+            "pattern": "^[A-Z]{3}$",
+            "title": "Currency",
+            "type": "string"
+          },
+          "payment_transaction_id": {
+            "format": "uuid",
+            "title": "Payment Transaction Id",
+            "type": "string"
+          },
+          "provider_dispute_id": {
+            "maxLength": 160,
+            "minLength": 3,
+            "title": "Provider Dispute Id",
+            "type": "string"
+          },
+          "state": {
+            "pattern": "^(opened|evidence_required|submitted|won|lost|expired)$",
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "booking_id",
+          "payment_transaction_id",
+          "provider_dispute_id",
+          "amount_minor",
+          "currency",
+          "state"
+        ],
+        "title": "DisputeCreate",
+        "type": "object"
+      },
+      "EarningsResponse": {
+        "properties": {
+          "available_at": {
+            "format": "date-time",
+            "title": "Available At",
+            "type": "string"
+          },
+          "available_minor": {
+            "title": "Available Minor",
+            "type": "integer"
+          },
+          "booking_id": {
+            "format": "uuid",
+            "title": "Booking Id",
+            "type": "string"
+          },
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "earned_minor": {
+            "title": "Earned Minor",
+            "type": "integer"
+          },
+          "refunded_minor": {
+            "title": "Refunded Minor",
+            "type": "integer"
+          },
+          "state": {
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "booking_id",
+          "currency",
+          "earned_minor",
+          "refunded_minor",
+          "available_minor",
+          "available_at",
+          "state"
+        ],
+        "title": "EarningsResponse",
+        "type": "object"
+      },
       "EvidenceSnapshotResponse": {
         "properties": {
           "active_participants": {
@@ -2079,6 +2229,70 @@
           "created_at"
         ],
         "title": "EvidenceSnapshotResponse",
+        "type": "object"
+      },
+      "FinancialAccountResponse": {
+        "properties": {
+          "destination_reference": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Destination Reference"
+          },
+          "payout_mode": {
+            "title": "Payout Mode",
+            "type": "string"
+          },
+          "state": {
+            "title": "State",
+            "type": "string"
+          },
+          "supplier_user_id": {
+            "format": "uuid",
+            "title": "Supplier User Id",
+            "type": "string"
+          },
+          "verified_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verified At"
+          }
+        },
+        "required": [
+          "supplier_user_id",
+          "payout_mode",
+          "state",
+          "destination_reference",
+          "verified_at"
+        ],
+        "title": "FinancialAccountResponse",
+        "type": "object"
+      },
+      "FinancialAccountUpdate": {
+        "properties": {
+          "destination_reference": {
+            "maxLength": 240,
+            "minLength": 3,
+            "title": "Destination Reference",
+            "type": "string"
+          }
+        },
+        "required": [
+          "destination_reference"
+        ],
+        "title": "FinancialAccountUpdate",
         "type": "object"
       },
       "HTTPValidationError": {
@@ -2379,6 +2593,45 @@
         ],
         "title": "InventoryStatus",
         "type": "string"
+      },
+      "InvoiceCreate": {
+        "properties": {
+          "booking_id": {
+            "format": "uuid",
+            "title": "Booking Id",
+            "type": "string"
+          },
+          "document_number": {
+            "maxLength": 80,
+            "minLength": 3,
+            "title": "Document Number",
+            "type": "string"
+          },
+          "document_type": {
+            "pattern": "^(invoice|credit_note)$",
+            "title": "Document Type",
+            "type": "string"
+          },
+          "related_document_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Related Document Id"
+          }
+        },
+        "required": [
+          "booking_id",
+          "document_type",
+          "document_number"
+        ],
+        "title": "InvoiceCreate",
+        "type": "object"
       },
       "JourneyPoint": {
         "properties": {
@@ -4358,6 +4611,79 @@
         "title": "PaymentOrderStatus",
         "type": "string"
       },
+      "PayoutConfirm": {
+        "properties": {
+          "external_reference": {
+            "maxLength": 240,
+            "minLength": 3,
+            "title": "External Reference",
+            "type": "string"
+          }
+        },
+        "required": [
+          "external_reference"
+        ],
+        "title": "PayoutConfirm",
+        "type": "object"
+      },
+      "PayoutResponse": {
+        "properties": {
+          "amount_minor": {
+            "title": "Amount Minor",
+            "type": "integer"
+          },
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "external_reference": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "External Reference"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "instruction_reference": {
+            "title": "Instruction Reference",
+            "type": "string"
+          },
+          "settlement_run_id": {
+            "format": "uuid",
+            "title": "Settlement Run Id",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "supplier_user_id": {
+            "format": "uuid",
+            "title": "Supplier User Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "settlement_run_id",
+          "supplier_user_id",
+          "currency",
+          "amount_minor",
+          "status",
+          "instruction_reference",
+          "external_reference"
+        ],
+        "title": "PayoutResponse",
+        "type": "object"
+      },
       "PilotBounds": {
         "properties": {
           "max_latitude": {
@@ -5006,6 +5332,209 @@
         ],
         "title": "PilotParticipantState",
         "type": "string"
+      },
+      "PolicyCreate": {
+        "properties": {
+          "corridor_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Corridor Id"
+          },
+          "effective_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effective At"
+          },
+          "free_cancellation_hours_before": {
+            "default": 24,
+            "maximum": 8760.0,
+            "minimum": 0.0,
+            "title": "Free Cancellation Hours Before",
+            "type": "integer"
+          },
+          "refund_percent_after_cutoff": {
+            "default": 100,
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Refund Percent After Cutoff",
+            "type": "integer"
+          },
+          "refund_percent_after_start": {
+            "default": 0,
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Refund Percent After Start",
+            "type": "integer"
+          },
+          "resource_type": {
+            "pattern": "^(parking|stay)$",
+            "title": "Resource Type",
+            "type": "string"
+          },
+          "settlement_hold_hours": {
+            "default": 24,
+            "maximum": 8760.0,
+            "minimum": 0.0,
+            "title": "Settlement Hold Hours",
+            "type": "integer"
+          },
+          "supplier_fee_bps": {
+            "default": 0,
+            "maximum": 10000.0,
+            "minimum": 0.0,
+            "title": "Supplier Fee Bps",
+            "type": "integer"
+          },
+          "tax_bps": {
+            "default": 0,
+            "maximum": 10000.0,
+            "minimum": 0.0,
+            "title": "Tax Bps",
+            "type": "integer"
+          },
+          "traveller_fee_bps": {
+            "default": 0,
+            "maximum": 10000.0,
+            "minimum": 0.0,
+            "title": "Traveller Fee Bps",
+            "type": "integer"
+          },
+          "version": {
+            "minimum": 1.0,
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "resource_type",
+          "version"
+        ],
+        "title": "PolicyCreate",
+        "type": "object"
+      },
+      "PolicyResponse": {
+        "properties": {
+          "corridor_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Corridor Id"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "effective_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effective At"
+          },
+          "free_cancellation_hours_before": {
+            "default": 24,
+            "maximum": 8760.0,
+            "minimum": 0.0,
+            "title": "Free Cancellation Hours Before",
+            "type": "integer"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "refund_percent_after_cutoff": {
+            "default": 100,
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Refund Percent After Cutoff",
+            "type": "integer"
+          },
+          "refund_percent_after_start": {
+            "default": 0,
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Refund Percent After Start",
+            "type": "integer"
+          },
+          "resource_type": {
+            "pattern": "^(parking|stay)$",
+            "title": "Resource Type",
+            "type": "string"
+          },
+          "settlement_hold_hours": {
+            "default": 24,
+            "maximum": 8760.0,
+            "minimum": 0.0,
+            "title": "Settlement Hold Hours",
+            "type": "integer"
+          },
+          "state": {
+            "title": "State",
+            "type": "string"
+          },
+          "supplier_fee_bps": {
+            "default": 0,
+            "maximum": 10000.0,
+            "minimum": 0.0,
+            "title": "Supplier Fee Bps",
+            "type": "integer"
+          },
+          "tax_bps": {
+            "default": 0,
+            "maximum": 10000.0,
+            "minimum": 0.0,
+            "title": "Tax Bps",
+            "type": "integer"
+          },
+          "traveller_fee_bps": {
+            "default": 0,
+            "maximum": 10000.0,
+            "minimum": 0.0,
+            "title": "Traveller Fee Bps",
+            "type": "integer"
+          },
+          "version": {
+            "minimum": 1.0,
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "resource_type",
+          "version",
+          "id",
+          "state",
+          "created_at"
+        ],
+        "title": "PolicyResponse",
+        "type": "object"
       },
       "PricingStatus": {
         "enum": [
@@ -7700,6 +8229,30 @@
         "title": "SeasonalState",
         "type": "string"
       },
+      "SettlementRunResponse": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "item_count": {
+            "title": "Item Count",
+            "type": "integer"
+          },
+          "payout_count": {
+            "title": "Payout Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "payout_count",
+          "item_count"
+        ],
+        "title": "SettlementRunResponse",
+        "type": "object"
+      },
       "SourceType": {
         "enum": [
           "nomadgrid_staff",
@@ -9345,7 +9898,7 @@
   "info": {
     "description": "Production-oriented API foundation for NomadGrid.",
     "title": "NomadGrid API",
-    "version": "0.17.0"
+    "version": "0.18.0"
   },
   "openapi": "3.1.0",
   "paths": {
@@ -9722,6 +10275,335 @@
         "summary": "Stage Gates",
         "tags": [
           "admin-activation"
+        ]
+      }
+    },
+    "/v1/admin/commercial/disputes": {
+      "post": {
+        "operationId": "createCommercialDispute",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DisputeCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "title": "Response Createcommercialdispute",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Dispute",
+        "tags": [
+          "admin-commercial"
+        ]
+      }
+    },
+    "/v1/admin/commercial/invoices": {
+      "post": {
+        "operationId": "issueCommercialInvoice",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InvoiceCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Issuecommercialinvoice",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Issue Invoice",
+        "tags": [
+          "admin-commercial"
+        ]
+      }
+    },
+    "/v1/admin/commercial/metrics": {
+      "get": {
+        "operationId": "getCommercialMetrics",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "anyOf": [
+                      {
+                        "type": "integer"
+                      },
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "title": "Response Getcommercialmetrics",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Commercial Metrics",
+        "tags": [
+          "admin-commercial"
+        ]
+      }
+    },
+    "/v1/admin/commercial/payouts": {
+      "get": {
+        "operationId": "listCommercialPayouts",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PayoutResponse"
+                  },
+                  "title": "Response Listcommercialpayouts",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Payouts",
+        "tags": [
+          "admin-commercial"
+        ]
+      }
+    },
+    "/v1/admin/commercial/payouts/{payout_id}/confirm": {
+      "post": {
+        "operationId": "confirmCommercialPayout",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "payout_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Payout Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PayoutConfirm"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayoutResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Confirm Payout",
+        "tags": [
+          "admin-commercial"
+        ]
+      }
+    },
+    "/v1/admin/commercial/policies": {
+      "get": {
+        "operationId": "listCommercialPolicyRevisions",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PolicyResponse"
+                  },
+                  "title": "Response Listcommercialpolicyrevisions",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Policies",
+        "tags": [
+          "admin-commercial"
+        ]
+      },
+      "post": {
+        "operationId": "createCommercialPolicyRevision",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PolicyCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PolicyResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Policy",
+        "tags": [
+          "admin-commercial"
+        ]
+      }
+    },
+    "/v1/admin/commercial/settlements/run": {
+      "post": {
+        "operationId": "createCommercialSettlementRun",
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SettlementRunResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Run Settlement",
+        "tags": [
+          "admin-commercial"
+        ]
+      }
+    },
+    "/v1/admin/commercial/suppliers/{supplier_user_id}/verify": {
+      "post": {
+        "operationId": "verifySupplierFinancialAccount",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "supplier_user_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Supplier User Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinancialAccountResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Verify Supplier Account",
+        "tags": [
+          "admin-commercial"
         ]
       }
     },
@@ -12257,6 +13139,49 @@
         ]
       }
     },
+    "/v1/me/bookings/{booking_id}/commercial-quote": {
+      "get": {
+        "operationId": "getMyBookingCommercialQuote",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "booking_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Booking Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommercialQuoteResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Commercial Quote",
+        "tags": [
+          "commercial"
+        ]
+      }
+    },
     "/v1/me/bookings/{booking_id}/payment-order": {
       "get": {
         "operationId": "getMyBookingPaymentOrder",
@@ -13687,6 +14612,72 @@
         "summary": "Create Host Review",
         "tags": [
           "host-reviews"
+        ]
+      }
+    },
+    "/v1/me/host/finance/account": {
+      "put": {
+        "operationId": "upsertMyHostFinancialAccount",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FinancialAccountUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinancialAccountResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Upsert Financial Account",
+        "tags": [
+          "host-finance"
+        ]
+      }
+    },
+    "/v1/me/host/finance/earnings": {
+      "get": {
+        "operationId": "listMyHostEarnings",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/EarningsResponse"
+                  },
+                  "title": "Response Listmyhostearnings",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Earnings",
+        "tags": [
+          "host-finance"
         ]
       }
     },

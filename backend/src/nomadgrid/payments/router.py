@@ -9,6 +9,7 @@ from fastapi import APIRouter, Header, Request, Response
 from pydantic import BaseModel, Field
 from sqlalchemy import text
 
+from nomadgrid.commercial.service import get_or_create_booking_commercial_snapshot
 from nomadgrid.identity.dependencies import CurrentUserDep, SessionDep
 from nomadgrid.identity.types import UserRole
 from nomadgrid.payments.dependencies import PaymentProviderDep
@@ -21,7 +22,6 @@ from nomadgrid.payments.service import (
     provider_error,
     reconcile_booking,
 )
-from nomadgrid.pricing.service import get_or_create_booking_price_snapshot
 from nomadgrid.shared.audit import append_audit_record
 from nomadgrid.shared.errors import ApiError
 
@@ -175,7 +175,7 @@ async def create_payment_order(
             message="Booking already has a payment order; retry with the original idempotency key.",
         )
 
-    snapshot = await get_or_create_booking_price_snapshot(
+    snapshot = await get_or_create_booking_commercial_snapshot(
         session,
         booking_id=booking_id,
         traveller_user_id=current_user.id,
@@ -183,7 +183,7 @@ async def create_payment_order(
     internal_id = uuid4()
     try:
         provider_order = await provider.create_order(
-            amount_minor=snapshot.total_minor,
+            amount_minor=snapshot.gross_collected_minor,
             currency=snapshot.currency,
             receipt=f"ng-{internal_id.hex}",
             notes={"booking_id": str(booking_id)},
@@ -192,7 +192,7 @@ async def create_payment_order(
         await session.rollback()
         raise provider_error(exc) from exc
     if (
-        provider_order.amount_minor != snapshot.total_minor
+        provider_order.amount_minor != snapshot.gross_collected_minor
         or provider_order.currency != snapshot.currency
     ):
         await session.rollback()
@@ -215,7 +215,7 @@ async def create_payment_order(
             "user_id": current_user.id,
             "provider": provider.name,
             "provider_order_id": provider_order.id,
-            "amount_minor": snapshot.total_minor,
+            "amount_minor": snapshot.gross_collected_minor,
             "currency": snapshot.currency,
             "idempotency_key": idempotency_key,
         },
@@ -418,6 +418,17 @@ async def create_refund(
             status_code=409,
             code="REFUND_AMOUNT_EXCEEDS_CAPTURED",
             message="Refund amount exceeds the remaining captured amount.",
+        )
+    earning_state_result = await session.execute(
+        text("SELECT state FROM supplier_earnings WHERE booking_id=:booking_id FOR UPDATE"),
+        {"booking_id": booking_id},
+    )
+    earning_state = earning_state_result.scalar_one_or_none()
+    if earning_state in {"settling", "settled"}:
+        raise ApiError(
+            status_code=409,
+            code="REFUND_REQUIRES_FINANCE_REVIEW",
+            message=("Supplier settlement has started; this refund requires finance review."),
         )
     try:
         provider_refund = await provider.create_refund(

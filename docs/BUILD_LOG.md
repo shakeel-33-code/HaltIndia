@@ -231,3 +231,11 @@ Evidence snapshots materialize a bounded observation window from authoritative s
 Launch decisions reference one immutable snapshot. `expand` is rejected unless the selected snapshot passes every configured gate; `continue`, `pause` and `stop` remain explicit human decisions when evidence is incomplete or risk is unacceptable. The evidence layer never mutates booking, payment, listing, trust or routing truth.
 
 Real geography selection, supplier acquisition, traveller recruitment, unit economics and field execution remain external pilot work. M17 records and gates the resulting evidence rather than fabricating it.
+
+---
+
+## 2026-08-23 — Milestone 18 commercial and financial hardening
+
+Added versioned commercial policy revisions, immutable per-booking commercial snapshots, a balanced append-only marketplace subledger, supplier earnings, verified payout-destination references, deterministic settlement batches, manual-external payout instructions and confirmation, payment-dispute evidence, immutable invoice records and commercial metrics. Payment orders now use the server-owned commercial total; captured payments and processed refunds project into balanced financial journals without changing provider truth.
+
+NomadGrid does not hard-code a five-percent commission or tax assumption. Global baseline policies preserve prior zero-fee behavior and administrators may approve explicit versioned corridor/category policies. The payout boundary is intentionally manual-external in M18: the system creates an instruction but never claims funds moved until an administrator records the reviewed external transfer reference. Alembic `0019` carries the schema and CI proves `0019 -> 0018 -> 0019`.

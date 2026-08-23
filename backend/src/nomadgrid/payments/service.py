@@ -6,6 +6,7 @@ from uuid import UUID, uuid4
 
 from sqlalchemy import text
 
+from nomadgrid.commercial.service import record_capture_financials, record_refund_financials
 from nomadgrid.identity.dependencies import SessionDep
 from nomadgrid.payments.provider import (
     PaymentProvider,
@@ -158,6 +159,12 @@ async def apply_payment_event(
                 "reference_id": transaction_id,
             },
         )
+        await record_capture_financials(
+            session,
+            booking_id=cast(UUID, payment_order["booking_id"]),
+            traveller_user_id=cast(UUID, payment_order["traveller_user_id"]),
+            payment_transaction_id=transaction_id,
+        )
         booking_result = await session.execute(
             text("SELECT status, traveller_user_id FROM bookings WHERE id=:booking_id FOR UPDATE"),
             {"booking_id": payment_order["booking_id"]},
@@ -284,6 +291,13 @@ async def apply_refund_result(
             "currency": refund_row["currency"],
             "reference_id": refund_row["id"],
         },
+    )
+    await record_refund_financials(
+        session,
+        booking_id=cast(UUID, refund_row["booking_id"]),
+        refund_id=cast(UUID, refund_row["id"]),
+        amount_minor=cast(int, refund_row["amount_minor"]),
+        traveller_user_id=cast(UUID, refund_row["traveller_user_id"]),
     )
     total_result = await session.execute(
         text(
