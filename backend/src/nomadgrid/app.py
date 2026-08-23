@@ -53,6 +53,8 @@ from nomadgrid.payments.router import webhook_router as payment_webhook_router
 from nomadgrid.pilot.router import admin_router as pilot_admin_router
 from nomadgrid.pilot.router import me_router as pilot_me_router
 from nomadgrid.pilot.router import public_router as pilot_public_router
+from nomadgrid.policy.router import admin_router as policy_admin_router
+from nomadgrid.policy.router import public_router as policy_public_router
 from nomadgrid.pricing.router import router as pricing_router
 from nomadgrid.profiles.router import router as profiles_router
 from nomadgrid.programs.router import admin_router as program_admin_router
@@ -202,7 +204,7 @@ def create_app(
 
     app = FastAPI(
         title="NomadGrid API",
-        version="0.19.0",
+        version="0.20.0",
         description="Production-oriented API foundation for NomadGrid.",
         lifespan=lifespan,
     )
@@ -286,6 +288,8 @@ def create_app(
     app.include_router(activation_admin_router)
     app.include_router(evidence_me_router)
     app.include_router(evidence_admin_router)
+    app.include_router(policy_public_router)
+    app.include_router(policy_admin_router)
 
     @app.get("/v1/meta", response_model=MetaResponse, tags=["meta"], operation_id="getMeta")
     async def meta() -> MetaResponse:
