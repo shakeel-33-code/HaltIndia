@@ -192,8 +192,12 @@ def upgrade() -> None:
             point_geom geometry(Point,4326);
             pack jurisdiction_policy_packs%ROWTYPE;
             valid_license boolean;
+            managed_jurisdiction_exists boolean;
         BEGIN
-            IF NEW.state <> 'published' OR (TG_OP='UPDATE' AND OLD.state='published') THEN
+            IF NEW.state <> 'published' THEN
+                RETURN NEW;
+            END IF;
+            IF TG_OP = 'UPDATE' AND OLD.state = 'published' THEN
                 RETURN NEW;
             END IF;
 
@@ -207,6 +211,14 @@ def upgrade() -> None:
                 point_geom := NEW.primary_location::geometry;
             ELSE
                 RAISE EXCEPTION 'unsupported policy resource type %', resource_kind;
+            END IF;
+
+            SELECT EXISTS(
+                SELECT 1 FROM policy_jurisdictions j
+                WHERE j.state='active' AND ST_Covers(j.bounds,point_geom)
+            ) INTO managed_jurisdiction_exists;
+            IF NOT managed_jurisdiction_exists THEN
+                RETURN NEW;
             END IF;
 
             SELECT pp.* INTO pack
