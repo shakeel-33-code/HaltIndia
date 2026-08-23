@@ -84,6 +84,15 @@ class Settings(BaseSettings):
     pilot_max_critical_open_cases: int = Field(
         default=0, alias="PILOT_MAX_CRITICAL_OPEN_CASES", ge=0, le=10000
     )
+    pilot_min_active_participants: int = Field(
+        default=5, alias="PILOT_MIN_ACTIVE_PARTICIPANTS", ge=0, le=100000
+    )
+    pilot_min_completed_participants: int = Field(
+        default=3, alias="PILOT_MIN_COMPLETED_PARTICIPANTS", ge=0, le=100000
+    )
+    pilot_max_cancellation_rate: float = Field(
+        default=0.20, alias="PILOT_MAX_CANCELLATION_RATE", ge=0, le=1
+    )
 
     valkey_url: str = Field(default="redis://localhost:6379/0", alias="VALKEY_URL")
     trusted_proxy_cidrs: str = Field(default="", alias="TRUSTED_PROXY_CIDRS")

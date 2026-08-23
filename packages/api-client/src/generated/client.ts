@@ -346,6 +346,38 @@ export type DirectMessageResponse = {
   created_at: string;
 };
 
+export type EvidenceSnapshotResponse = {
+  id: string;
+  corridor_id: string;
+  window_days: number;
+  published_parking: number;
+  published_stays: number;
+  corridor_searches: number;
+  corridor_zero_results: number;
+  search_success_rate: number | null;
+  confirmed_bookings: number;
+  cancelled_bookings: number;
+  cancellation_rate: number | null;
+  critical_open_cases: number;
+  invited_participants: number;
+  active_participants: number;
+  completed_participants: number;
+  withdrawn_participants: number;
+  min_published_supply: number;
+  min_stage_gate_searches: number;
+  min_search_success_rate: number;
+  min_confirmed_bookings: number;
+  max_critical_open_cases: number;
+  min_active_participants: number;
+  min_completed_participants: number;
+  max_cancellation_rate: number;
+  expansion_ready: boolean;
+  blockers: Array<string>;
+  evidence_sha256: string;
+  created_by_user_id: string;
+  created_at: string;
+};
+
 export type HoldCreate = {
   inventory_unit_id: string;
   starts_at: string;
@@ -409,6 +441,24 @@ export type JourneyPoint = {
 };
 
 export type JourneyResourceType = "parking" | "stay" | "route_service" | "safety_alert" | "program";
+
+export type LaunchDecision = "continue" | "pause" | "expand" | "stop";
+
+export type LaunchDecisionCreate = {
+  evidence_snapshot_id: string;
+  decision: LaunchDecision;
+  rationale: string;
+};
+
+export type LaunchDecisionResponse = {
+  id: string;
+  corridor_id: string;
+  evidence_snapshot_id: string;
+  decision: LaunchDecision;
+  rationale: string;
+  decided_by_user_id: string;
+  created_at: string;
+};
 
 export type LeadCreate = {
   departure_id?: string | null;
@@ -811,6 +861,29 @@ export type PilotMetricsResponse = {
 };
 
 export type PilotOutcome = "success" | "results" | "zero_results" | "error" | "abandoned";
+
+export type PilotParticipantCreate = {
+  user_id: string;
+  cohort_label: string;
+  terms_version: string;
+};
+
+export type PilotParticipantResponse = {
+  id: string;
+  corridor_id: string;
+  user_id: string;
+  state: PilotParticipantState;
+  cohort_label: string;
+  terms_version: string;
+  invited_by_user_id: string;
+  accepted_at: string | null;
+  completed_at: string | null;
+  withdrawn_at: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+export type PilotParticipantState = "invited" | "active" | "completed" | "withdrawn";
 
 export type PricingStatus = "active" | "inactive";
 
@@ -1649,6 +1722,39 @@ export class NomadGridApiClient {
     return this.request<SafetyAlertResponse>("POST", `/v1/admin/community/safety-alerts/${encodeURIComponent(String(alertId))}/review`, body, options);
   }
 
+  listPilotLaunchDecisions(corridorId: string, options: ApiRequestOptions = {}): Promise<Array<LaunchDecisionResponse>> {
+    return this.request<Array<LaunchDecisionResponse>>("GET", `/v1/admin/evidence/corridors/${encodeURIComponent(String(corridorId))}/decisions`, undefined, options);
+  }
+
+  recordPilotLaunchDecision(corridorId: string, body: LaunchDecisionCreate, options: ApiRequestOptions = {}): Promise<LaunchDecisionResponse> {
+    return this.request<LaunchDecisionResponse>("POST", `/v1/admin/evidence/corridors/${encodeURIComponent(String(corridorId))}/decisions`, body, options);
+  }
+
+  listPilotParticipants(corridorId: string, options: ApiRequestOptions = {}): Promise<Array<PilotParticipantResponse>> {
+    return this.request<Array<PilotParticipantResponse>>("GET", `/v1/admin/evidence/corridors/${encodeURIComponent(String(corridorId))}/participants`, undefined, options);
+  }
+
+  invitePilotParticipant(corridorId: string, body: PilotParticipantCreate, options: ApiRequestOptions = {}): Promise<PilotParticipantResponse> {
+    return this.request<PilotParticipantResponse>("POST", `/v1/admin/evidence/corridors/${encodeURIComponent(String(corridorId))}/participants`, body, options);
+  }
+
+  listPilotEvidenceSnapshots(corridorId: string, options: ApiRequestOptions = {}): Promise<Array<EvidenceSnapshotResponse>> {
+    return this.request<Array<EvidenceSnapshotResponse>>("GET", `/v1/admin/evidence/corridors/${encodeURIComponent(String(corridorId))}/snapshots`, undefined, options);
+  }
+
+  createPilotEvidenceSnapshot(corridorId: string, windowDays?: number, options: ApiRequestOptions = {}): Promise<EvidenceSnapshotResponse> {
+    const path = `/v1/admin/evidence/corridors/${encodeURIComponent(String(corridorId))}/snapshots`;
+    const query = new URLSearchParams();
+    if (windowDays !== undefined && windowDays !== null) query.set("window_days", String(windowDays));
+    const suffix = query.toString();
+    const requestPath = suffix ? `${path}?${suffix}` : path;
+    return this.request<EvidenceSnapshotResponse>("POST", requestPath, undefined, options);
+  }
+
+  completePilotParticipant(participantId: string, options: ApiRequestOptions = {}): Promise<PilotParticipantResponse> {
+    return this.request<PilotParticipantResponse>("POST", `/v1/admin/evidence/participants/${encodeURIComponent(String(participantId))}/complete`, undefined, options);
+  }
+
   listRouteCorrectionReviewQueue(options: ApiRequestOptions = {}): Promise<Array<RouteCorrectionResponse>> {
     return this.request<Array<RouteCorrectionResponse>>("GET", "/v1/admin/journeys/route-corrections/review-queue", undefined, options);
   }
@@ -1963,6 +2069,14 @@ export class NomadGridApiClient {
 
   createSafetyAlertObservation(alertId: string, body: SafetyAlertObservationCreate, options: ApiRequestOptions = {}): Promise<Record<string, unknown>> {
     return this.request<Record<string, unknown>>("POST", `/v1/me/community/safety-alerts/${encodeURIComponent(String(alertId))}/observations`, body, options);
+  }
+
+  acceptMyPilotParticipation(corridorId: string, options: ApiRequestOptions = {}): Promise<PilotParticipantResponse> {
+    return this.request<PilotParticipantResponse>("POST", `/v1/me/evidence/corridors/${encodeURIComponent(String(corridorId))}/participation/accept`, undefined, options);
+  }
+
+  withdrawMyPilotParticipation(corridorId: string, options: ApiRequestOptions = {}): Promise<PilotParticipantResponse> {
+    return this.request<PilotParticipantResponse>("POST", `/v1/me/evidence/corridors/${encodeURIComponent(String(corridorId))}/participation/withdraw`, undefined, options);
   }
 
   createMyHold(body: HoldCreate, options: ApiRequestOptions = {}): Promise<HoldResponse> {
