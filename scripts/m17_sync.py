@@ -77,13 +77,33 @@ def main() -> None:
         '            "AND state=\'invited\' RETURNING id"'
     )
     new_accept = (
-        "UPDATE pilot_participants p SET state='active',accepted_at=COALESCE(p.accepted_at,now()),"
-        '"\n            "withdrawn_at=NULL,updated_at=now() FROM pilot_corridors c "\n'
-        '            "WHERE p.corridor_id=:corridor_id AND p.user_id=:uid AND p.state=\'invited\' "\n'
-        '            "AND c.id=p.corridor_id AND c.state=\'active\' RETURNING p.id"'
+        "UPDATE pilot_participants p SET state='active',"
+        '"\n            "accepted_at=COALESCE(p.accepted_at,now()),withdrawn_at=NULL,updated_at=now() "\n'
+        '            "FROM pilot_corridors c WHERE p.corridor_id=:corridor_id AND p.user_id=:uid "\n'
+        '            "AND p.state=\'invited\' AND c.id=p.corridor_id AND c.state=\'active\' "\n'
+        '            "RETURNING p.id"'
     )
     if old_accept in value:
-        Path(router).write_text(value.replace(old_accept, new_accept, 1))
+        value = value.replace(old_accept, new_accept, 1)
+    value = value.replace(
+        '            message="Expansion cannot be recorded until the selected evidence snapshot passes all gates.",\n',
+        '            message=(\n'
+        '                "Expansion cannot be recorded until the selected evidence snapshot "\n'
+        '                "passes all gates."\n'
+        '            ),\n',
+    )
+    Path(router).write_text(value)
+
+    test = Path("backend/tests/test_m17_integration.py")
+    value = test.read_text()
+    value = value.replace(
+        '                "rationale": "Continue concierge operations while collecting supply and booking evidence.",\n',
+        '                "rationale": (\n'
+        '                    "Continue concierge operations while collecting supply and "\n'
+        '                    "booking evidence."\n'
+        '                ),\n',
+    )
+    test.write_text(value)
 
     build = Path("docs/BUILD_LOG.md")
     value = build.read_text()
