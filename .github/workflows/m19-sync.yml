@@ -1,0 +1,41 @@
+name: M19 deterministic sync
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    if: github.head_ref == 'milestone/19-corridor-unit-economics' && github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: milestone/19-corridor-unit-economics
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.13"
+      - name: Apply M19 integration
+        run: python scripts/m19_sync.py
+      - name: Normalize backend and generated client
+        run: |
+          pip install uv==0.8.22
+          cd backend
+          uv sync --frozen
+          uv run ruff format .
+          uv run ruff check --fix .
+          uv run mypy src
+          uv run python ../scripts/generate_api_client.py
+      - name: Commit synchronized M19 artifacts
+        run: |
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add backend packages/api-client apps/web docs .env.example
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: synchronize M19 economics contracts"
+            git push origin HEAD:milestone/19-corridor-unit-economics
+          fi
