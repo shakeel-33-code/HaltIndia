@@ -163,7 +163,7 @@ async def apply_payment_event(
             session,
             booking_id=cast(UUID, payment_order["booking_id"]),
             traveller_user_id=cast(UUID, payment_order["traveller_user_id"]),
-            payment_transaction_id=cast(UUID, transaction_id),
+            payment_transaction_id=transaction_id,
         )
         booking_result = await session.execute(
             text("SELECT status, traveller_user_id FROM bookings WHERE id=:booking_id FOR UPDATE"),
@@ -195,7 +195,7 @@ async def apply_payment_event(
                 subject_user_id=booking["traveller_user_id"],
                 action="payment.capture_booking_conflict",
                 target_type="payment_transaction",
-                target_id=cast(UUID, transaction_id),
+                target_id=transaction_id,
                 metadata={"booking_status": str(booking["status"])},
             )
         await append_audit_record(
@@ -204,7 +204,7 @@ async def apply_payment_event(
             subject_user_id=cast(UUID, payment_order["traveller_user_id"]),
             action="payment.captured",
             target_type="payment_transaction",
-            target_id=cast(UUID, transaction_id),
+            target_id=transaction_id,
             metadata={"currency": payment.currency},
         )
         return confirmed
@@ -296,7 +296,7 @@ async def apply_refund_result(
         session,
         booking_id=cast(UUID, refund_row["booking_id"]),
         refund_id=cast(UUID, refund_row["id"]),
-        amount_minor=int(cast(int, refund_row["amount_minor"])),
+        amount_minor=cast(int, refund_row["amount_minor"]),
         traveller_user_id=cast(UUID, refund_row["traveller_user_id"]),
     )
     total_result = await session.execute(

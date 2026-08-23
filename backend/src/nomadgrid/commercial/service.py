@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import cast
@@ -33,8 +34,8 @@ class CommercialSnapshot:
     settlement_hold_hours: int
 
 
-def _snapshot(row: object) -> CommercialSnapshot:
-    mapping = cast(dict[str, object], dict(cast(object, row)))
+def _snapshot(row: Mapping[str, object]) -> CommercialSnapshot:
+    mapping = dict(row)
     return CommercialSnapshot(
         booking_id=cast(UUID, mapping["booking_id"]),
         policy_revision_id=cast(UUID, mapping["policy_revision_id"]),
@@ -418,7 +419,7 @@ async def create_settlement_run(
         ),
         {"id": run_id, "user_id": admin_user_id},
     )
-    grouped: dict[tuple[UUID, str, str], list[object]] = {}
+    grouped: dict[tuple[UUID, str, str], list[Mapping[str, object]]] = {}
     for row in candidates:
         key = (
             cast(UUID, row["supplier_user_id"]),
@@ -430,7 +431,9 @@ async def create_settlement_run(
     payout_count = 0
     item_count = 0
     for (supplier_user_id, currency, destination_reference), group in grouped.items():
-        amount = sum(int(cast(int, item["payable_minor"])) for item in group)
+        amount = 0
+        for item in group:
+            amount += cast(int, item["payable_minor"])
         if amount <= 0:
             continue
         try:
@@ -481,7 +484,7 @@ async def create_settlement_run(
                     "booking_id": item["booking_id"],
                     "supplier_user_id": supplier_user_id,
                     "currency": currency,
-                    "amount": int(cast(int, item["payable_minor"])),
+                    "amount": cast(int, item["payable_minor"]),
                 },
             )
             await session.execute(
@@ -556,10 +559,10 @@ async def confirm_manual_payout(
                 (
                     "supplier_payable",
                     "debit",
-                    int(cast(int, item["amount_minor"])),
+                    cast(int, item["amount_minor"]),
                     cast(UUID, item["supplier_user_id"]),
                 ),
-                ("bank_clearing", "credit", int(cast(int, item["amount_minor"])), None),
+                ("bank_clearing", "credit", cast(int, item["amount_minor"]), None),
             ],
         )
     pending = await session.execute(
