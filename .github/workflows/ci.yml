@@ -13,48 +13,6 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  m18-cleanup:
-    if: github.event_name == 'pull_request' && github.head_ref == 'milestone/18-commercial-financial-hardening'
-    runs-on: ubuntu-latest
-    timeout-minutes: 25
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          ref: milestone/18-commercial-financial-hardening
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
-        with: {python-version: "3.13"}
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
-        with: {node-version: "22.23.2"}
-      - name: Apply correctness cleanup
-        run: python scripts/m18_fix.py
-      - name: Format, lint-fix and regenerate
-        run: |
-          pip install uv==0.8.22
-          cd backend
-          uv sync --frozen
-          uv run ruff check --fix .
-          uv run ruff format .
-          uv run ruff check .
-          uv run python ../scripts/generate_api_client.py
-      - name: Verify web lock
-        run: |
-          corepack enable
-          corepack prepare pnpm@11.9.0 --activate
-          pnpm install --frozen-lockfile
-      - name: Commit cleanup
-        run: |
-          git config user.name "nomadgrid-ci"
-          git config user.email "nomadgrid-ci@users.noreply.github.com"
-          git add backend packages apps docs pnpm-lock.yaml backend/uv.lock
-          if git diff --cached --quiet; then
-            echo "No cleanup changes"
-          else
-            git commit -m "fix: harden M18 settlement and lint contracts"
-            git push origin HEAD:milestone/18-commercial-financial-hardening
-          fi
-
   repository-contract:
     runs-on: ubuntu-latest
     timeout-minutes: 10
