@@ -158,10 +158,18 @@ def upgrade() -> None:
 
     op.execute(
         """
-        CREATE OR REPLACE FUNCTION reject_policy_evidence_mutation()
+        CREATE OR REPLACE FUNCTION protect_approved_policy_pack()
         RETURNS trigger AS $$
         BEGIN
-            RAISE EXCEPTION 'approved regional policy evidence is immutable';
+            IF TG_OP = 'DELETE' THEN
+                RAISE EXCEPTION 'approved regional policy packs cannot be deleted';
+            END IF;
+            IF NEW.state = 'retired'
+               AND (to_jsonb(NEW) - 'state' - 'updated_at') =
+                   (to_jsonb(OLD) - 'state' - 'updated_at') THEN
+                RETURN NEW;
+            END IF;
+            RAISE EXCEPTION 'approved regional policy packs are immutable except retirement';
         END;
         $$ LANGUAGE plpgsql
         """
@@ -171,16 +179,102 @@ def upgrade() -> None:
         CREATE TRIGGER trg_policy_pack_approved_immutable
         BEFORE UPDATE OR DELETE ON jurisdiction_policy_packs
         FOR EACH ROW WHEN (OLD.state='approved')
-        EXECUTE FUNCTION reject_policy_evidence_mutation()
+        EXECUTE FUNCTION protect_approved_policy_pack()
+        """
+    )
+
+    op.execute(
+        """
+        CREATE OR REPLACE FUNCTION enforce_regional_publication_policy()
+        RETURNS trigger AS $$
+        DECLARE
+            resource_kind text := TG_ARGV[0];
+            point_geom geometry(Point,4326);
+            pack jurisdiction_policy_packs%ROWTYPE;
+            valid_license boolean;
+        BEGIN
+            IF NEW.state <> 'published' OR (TG_OP='UPDATE' AND OLD.state='published') THEN
+                RETURN NEW;
+            END IF;
+
+            IF resource_kind = 'parking' THEN
+                SELECT p.location::geometry INTO point_geom
+                FROM properties p WHERE p.id=NEW.property_id;
+            ELSIF resource_kind = 'stay' THEN
+                SELECT p.location::geometry INTO point_geom
+                FROM properties p WHERE p.id=NEW.property_id;
+            ELSIF resource_kind = 'travel_program' THEN
+                point_geom := NEW.primary_location::geometry;
+            ELSE
+                RAISE EXCEPTION 'unsupported policy resource type %', resource_kind;
+            END IF;
+
+            SELECT pp.* INTO pack
+            FROM policy_jurisdictions j
+            JOIN jurisdiction_policy_packs pp ON pp.jurisdiction_id=j.id
+            WHERE j.state='active' AND pp.state='approved'
+              AND pp.resource_type=resource_kind AND pp.effective_at<=now()
+              AND ST_Covers(j.bounds,point_geom)
+            ORDER BY ST_Area(j.bounds::geography) ASC,pp.version DESC
+            LIMIT 1;
+
+            IF pack.id IS NULL THEN
+                RAISE EXCEPTION 'JURISDICTION_POLICY_UNAVAILABLE';
+            END IF;
+            IF NOT pack.launch_supported THEN
+                RAISE EXCEPTION 'RESOURCE_TYPE_UNSUPPORTED_IN_JURISDICTION';
+            END IF;
+            IF pack.requires_license THEN
+                SELECT EXISTS(
+                    SELECT 1 FROM resource_compliance_evidence e
+                    WHERE e.jurisdiction_id=pack.jurisdiction_id
+                      AND e.resource_type=resource_kind
+                      AND e.resource_id=NEW.id
+                      AND e.state='approved'
+                      AND e.license_kind=pack.license_kind
+                      AND (e.expires_on IS NULL OR e.expires_on>=CURRENT_DATE)
+                ) INTO valid_license;
+                IF NOT valid_license THEN
+                    RAISE EXCEPTION 'RESOURCE_LICENSE_REQUIRED_OR_EXPIRED';
+                END IF;
+            END IF;
+            RETURN NEW;
+        END;
+        $$ LANGUAGE plpgsql
+        """
+    )
+    op.execute(
+        """
+        CREATE TRIGGER trg_parking_regional_publication
+        BEFORE INSERT OR UPDATE OF state ON parking_listings
+        FOR EACH ROW EXECUTE FUNCTION enforce_regional_publication_policy('parking')
+        """
+    )
+    op.execute(
+        """
+        CREATE TRIGGER trg_stay_regional_publication
+        BEFORE INSERT OR UPDATE OF state ON stay_listings
+        FOR EACH ROW EXECUTE FUNCTION enforce_regional_publication_policy('stay')
+        """
+    )
+    op.execute(
+        """
+        CREATE TRIGGER trg_program_regional_publication
+        BEFORE INSERT OR UPDATE OF state ON travel_programs
+        FOR EACH ROW EXECUTE FUNCTION enforce_regional_publication_policy('travel_program')
         """
     )
 
 
 def downgrade() -> None:
+    op.execute("DROP TRIGGER IF EXISTS trg_program_regional_publication ON travel_programs")
+    op.execute("DROP TRIGGER IF EXISTS trg_stay_regional_publication ON stay_listings")
+    op.execute("DROP TRIGGER IF EXISTS trg_parking_regional_publication ON parking_listings")
+    op.execute("DROP FUNCTION IF EXISTS enforce_regional_publication_policy()")
+    op.execute("DROP TRIGGER IF EXISTS trg_policy_pack_approved_immutable ON jurisdiction_policy_packs")
+    op.execute("DROP FUNCTION IF EXISTS protect_approved_policy_pack()")
     op.execute("ALTER TABLE booking_commercial_snapshots DROP COLUMN IF EXISTS invoice_required")
     op.execute("ALTER TABLE booking_commercial_snapshots DROP COLUMN IF EXISTS jurisdiction_policy_pack_id")
-    op.execute("DROP TRIGGER IF EXISTS trg_policy_pack_approved_immutable ON jurisdiction_policy_packs")
-    op.execute("DROP FUNCTION IF EXISTS reject_policy_evidence_mutation()")
     op.execute("DROP TABLE IF EXISTS corridor_expansion_plans")
     op.execute("DROP TABLE IF EXISTS resource_compliance_evidence")
     op.execute("DROP TABLE IF EXISTS jurisdiction_policy_packs")
