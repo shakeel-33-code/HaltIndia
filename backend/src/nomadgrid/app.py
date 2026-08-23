@@ -18,6 +18,7 @@ from nomadgrid.community.membership import router as community_membership_router
 from nomadgrid.community.router import admin_router as community_admin_router
 from nomadgrid.community.router import me_router as community_me_router
 from nomadgrid.community.router import public_router as community_public_router
+from nomadgrid.economics.router import admin_router as economics_admin_router
 from nomadgrid.evidence.router import admin_router as evidence_admin_router
 from nomadgrid.evidence.router import me_router as evidence_me_router
 from nomadgrid.identity.auth import (
@@ -201,7 +202,7 @@ def create_app(
 
     app = FastAPI(
         title="NomadGrid API",
-        version="0.18.0",
+        version="0.19.0",
         description="Production-oriented API foundation for NomadGrid.",
         lifespan=lifespan,
     )
@@ -252,6 +253,7 @@ def create_app(
     app.include_router(commercial_me_router)
     app.include_router(commercial_host_router)
     app.include_router(commercial_admin_router)
+    app.include_router(economics_admin_router)
     app.include_router(review_traveller_router)
     app.include_router(review_host_router)
     app.include_router(review_public_router)

@@ -93,6 +93,30 @@ class Settings(BaseSettings):
     pilot_max_cancellation_rate: float = Field(
         default=0.20, alias="PILOT_MAX_CANCELLATION_RATE", ge=0, le=1
     )
+    pilot_min_economic_bookings: int = Field(
+        default=5, alias="PILOT_MIN_ECONOMIC_BOOKINGS", ge=0, le=1000000
+    )
+    pilot_min_contribution_margin_per_booking_minor: int = Field(
+        default=0,
+        alias="PILOT_MIN_CONTRIBUTION_MARGIN_PER_BOOKING_MINOR",
+        ge=-1000000000,
+        le=1000000000,
+    )
+    pilot_max_payment_cost_bps: int = Field(
+        default=500, alias="PILOT_MAX_PAYMENT_COST_BPS", ge=0, le=10000
+    )
+    pilot_max_support_minutes_per_booking: float = Field(
+        default=30.0,
+        alias="PILOT_MAX_SUPPORT_MINUTES_PER_BOOKING",
+        ge=0,
+        le=100000,
+    )
+    pilot_max_economic_refund_rate: float = Field(
+        default=0.20, alias="PILOT_MAX_ECONOMIC_REFUND_RATE", ge=0, le=1
+    )
+    pilot_min_fee_observations: int = Field(
+        default=5, alias="PILOT_MIN_FEE_OBSERVATIONS", ge=0, le=100000
+    )
 
     valkey_url: str = Field(default="redis://localhost:6379/0", alias="VALKEY_URL")
     trusted_proxy_cidrs: str = Field(default="", alias="TRUSTED_PROXY_CIDRS")

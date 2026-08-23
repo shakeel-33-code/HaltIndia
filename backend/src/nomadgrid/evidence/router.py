@@ -107,8 +107,8 @@ async def _load_snapshot(session: SessionDep, snapshot_id: UUID) -> EvidenceSnap
 async def _load_decision(session: SessionDep, decision_id: UUID) -> LaunchDecisionResponse:
     result = await session.execute(
         text(
-            "SELECT id,corridor_id,evidence_snapshot_id,decision,rationale,decided_by_user_id,"
-            "created_at FROM pilot_launch_decisions WHERE id=:id"
+            "SELECT id,corridor_id,evidence_snapshot_id,economic_snapshot_id,decision,rationale,"
+            "decided_by_user_id,created_at FROM pilot_launch_decisions WHERE id=:id"
         ),
         {"id": decision_id},
     )
@@ -584,17 +584,51 @@ async def record_decision(
                 "passes all gates."
             ),
         )
+    if payload.decision is LaunchDecision.EXPAND:
+        if payload.economic_snapshot_id is None:
+            raise ApiError(
+                status_code=409,
+                code="PILOT_ECONOMIC_EVIDENCE_REQUIRED",
+                message="Expansion requires a corridor unit-economics snapshot.",
+            )
+        economics_result = await session.execute(
+            text(
+                "SELECT corridor_id,economics_ready FROM pilot_economic_snapshots WHERE id=:id"
+            ),
+            {"id": payload.economic_snapshot_id},
+        )
+        economics = economics_result.mappings().one_or_none()
+        if economics is None:
+            raise ApiError(
+                status_code=404,
+                code="PILOT_ECONOMIC_EVIDENCE_NOT_FOUND",
+                message="Economic snapshot not found.",
+            )
+        if economics["corridor_id"] != corridor_id:
+            raise ApiError(
+                status_code=422,
+                code="PILOT_ECONOMIC_CORRIDOR_MISMATCH",
+                message="Economic snapshot belongs to a different corridor.",
+            )
+        if not bool(economics["economics_ready"]):
+            raise ApiError(
+                status_code=409,
+                code="PILOT_ECONOMIC_GATE_NOT_MET",
+                message="Expansion requires a passing unit-economics snapshot.",
+            )
     decision_id = uuid4()
     await session.execute(
         text(
             "INSERT INTO pilot_launch_decisions "
-            "(id,corridor_id,evidence_snapshot_id,decision,rationale,decided_by_user_id) VALUES "
-            "(:id,:corridor_id,:snapshot_id,:decision,:rationale,:uid)"
+            "(id,corridor_id,evidence_snapshot_id,economic_snapshot_id,decision,rationale,"
+            "decided_by_user_id) VALUES "
+            "(:id,:corridor_id,:snapshot_id,:economic_snapshot_id,:decision,:rationale,:uid)"
         ),
         {
             "id": decision_id,
             "corridor_id": corridor_id,
             "snapshot_id": payload.evidence_snapshot_id,
+            "economic_snapshot_id": payload.economic_snapshot_id,
             "decision": payload.decision.value,
             "rationale": payload.rationale,
             "uid": current_user.id,
@@ -610,6 +644,9 @@ async def record_decision(
         metadata={
             "corridor_id": str(corridor_id),
             "snapshot_id": str(payload.evidence_snapshot_id),
+            "economic_snapshot_id": (
+                str(payload.economic_snapshot_id) if payload.economic_snapshot_id else None
+            ),
             "decision": payload.decision.value,
         },
     )

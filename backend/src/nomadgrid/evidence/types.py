@@ -80,6 +80,7 @@ class EvidenceSnapshotResponse(BaseModel):
 
 class LaunchDecisionCreate(BaseModel):
     evidence_snapshot_id: UUID
+    economic_snapshot_id: UUID | None = None
     decision: LaunchDecision
     rationale: str = Field(min_length=10, max_length=2000)
 
@@ -88,6 +89,7 @@ class LaunchDecisionResponse(BaseModel):
     id: UUID
     corridor_id: UUID
     evidence_snapshot_id: UUID
+    economic_snapshot_id: UUID | None
     decision: LaunchDecision
     rationale: str
     decided_by_user_id: UUID
