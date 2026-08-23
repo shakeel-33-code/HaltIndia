@@ -71,6 +71,42 @@ def main() -> None:
 
     router = "backend/src/nomadgrid/evidence/router.py"
     value = Path(router).read_text()
+    if "from typing import TypedDict\n" not in value:
+        value = value.replace(
+            "from uuid import UUID, uuid4\n",
+            "from typing import TypedDict\nfrom uuid import UUID, uuid4\n",
+            1,
+        )
+    if "class EvidenceMetrics(TypedDict):" not in value:
+        value = value.replace(
+            'me_router = APIRouter(prefix="/v1/me/evidence", tags=["evidence"])\n',
+            'me_router = APIRouter(prefix="/v1/me/evidence", tags=["evidence"])\n\n\n'
+            "class EvidenceMetrics(TypedDict):\n"
+            "    published_parking: int\n"
+            "    published_stays: int\n"
+            "    corridor_searches: int\n"
+            "    corridor_zero_results: int\n"
+            "    search_success_rate: float | None\n"
+            "    confirmed_bookings: int\n"
+            "    cancelled_bookings: int\n"
+            "    cancellation_rate: float | None\n"
+            "    critical_open_cases: int\n"
+            "    invited_participants: int\n"
+            "    active_participants: int\n"
+            "    completed_participants: int\n"
+            "    withdrawn_participants: int\n",
+            1,
+        )
+    value = value.replace(
+        ") -> dict[str, object]:\n    corridor = await session.execute(\n",
+        ") -> EvidenceMetrics:\n    corridor = await session.execute(\n",
+        1,
+    )
+    value = value.replace(
+        "def _blockers(metrics: dict[str, object]) -> list[str]:\n",
+        "def _blockers(metrics: EvidenceMetrics) -> list[str]:\n",
+        1,
+    )
     old_accept = (
         "UPDATE pilot_participants SET state='active',accepted_at=COALESCE(accepted_at,now()),"
         '"\n            "withdrawn_at=NULL,updated_at=now() WHERE corridor_id=:corridor_id AND user_id=:uid "\n'
