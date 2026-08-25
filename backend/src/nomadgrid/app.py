@@ -45,6 +45,10 @@ from nomadgrid.media.router import local_router as media_local_router
 from nomadgrid.media.router import public_router as media_public_router
 from nomadgrid.media.router import router as media_router
 from nomadgrid.media.s3 import S3ObjectStorageProvider
+from nomadgrid.membership.router import admin_router as membership_admin_router
+from nomadgrid.membership.router import me_router as membership_me_router
+from nomadgrid.membership.router import public_router as membership_public_router
+from nomadgrid.membership.router import retention_router
 from nomadgrid.messaging.router import router as messaging_router
 from nomadgrid.notifications.router import router as notifications_router
 from nomadgrid.payments.fake import FakePaymentProvider
@@ -233,7 +237,7 @@ def create_app(
 
     app = FastAPI(
         title="NomadGrid API",
-        version="0.21.0",
+        version="0.22.0",
         description="Production-oriented API foundation for NomadGrid.",
         lifespan=lifespan,
     )
@@ -311,6 +315,10 @@ def create_app(
     app.include_router(journey_me_router)
     app.include_router(journey_admin_router)
     app.include_router(journey_advanced_router)
+    app.include_router(membership_public_router)
+    app.include_router(membership_me_router)
+    app.include_router(retention_router)
+    app.include_router(membership_admin_router)
     app.include_router(pilot_public_router)
     app.include_router(pilot_me_router)
     app.include_router(pilot_admin_router)
