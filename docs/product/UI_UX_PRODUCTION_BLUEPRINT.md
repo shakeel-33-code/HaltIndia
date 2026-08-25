@@ -1,8 +1,10 @@
 # NomadGrid UI/UX Production Blueprint
 
-**Document status:** Proposed implementation specification  
-**Product:** NomadGrid road-travel marketplace operating system  
-**Audience:** Product, design, frontend, backend, QA, trust and operations  
+**Document status:** Proposed implementation specification
+
+**Product:** NomadGrid road-travel marketplace operating system
+
+**Audience:** Product, design, frontend, backend, QA, trust and operations
 **Last updated:** 2026-08-23
 
 ---
