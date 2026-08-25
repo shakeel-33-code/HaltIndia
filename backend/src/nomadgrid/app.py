@@ -63,6 +63,7 @@ from nomadgrid.pilot.router import public_router as pilot_public_router
 from nomadgrid.policy.router import admin_router as policy_admin_router
 from nomadgrid.policy.router import public_router as policy_public_router
 from nomadgrid.pricing.router import router as pricing_router
+from nomadgrid.professional.finance_router import router as professional_finance_router
 from nomadgrid.professional.inventory_router import router as professional_inventory_router
 from nomadgrid.professional.router import router as professional_host_router
 from nomadgrid.profiles.router import router as profiles_router
@@ -323,6 +324,7 @@ def create_app(
     app.include_router(membership_admin_router)
     app.include_router(professional_host_router)
     app.include_router(professional_inventory_router)
+    app.include_router(professional_finance_router)
     app.include_router(pilot_public_router)
     app.include_router(pilot_me_router)
     app.include_router(pilot_admin_router)
