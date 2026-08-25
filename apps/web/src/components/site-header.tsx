@@ -11,15 +11,16 @@ export function SiteHeader() {
         <div className="hidden items-center gap-1 lg:flex">
           <Link className="ng-button-quiet" href="/pilot/trips">Plan a journey</Link>
           <Link className="ng-button-quiet" href="/stays">Stays</Link>
-          <Link className="ng-button-quiet" href="/pilot/supply">List your place</Link>
-          <Link className="ng-button-quiet" href="/pilot/ops">Operations</Link>
+          <Link className="ng-button-quiet" href="/membership">Membership</Link>
+          <Link className="ng-button-quiet" href="/professional">Professional hosts</Link>
+          <Link className="ng-button-quiet" href="/launch">Launch control</Link>
         </div>
         <div className="flex items-center gap-2">
-          <span className="ng-status hidden sm:inline-flex"><span className="ng-dot" /> Milestone 15</span>
-          <Link className="ng-button hidden sm:inline-flex" href="/pilot">
-            Enter NomadGrid <ArrowUpRight size={16} aria-hidden="true" />
+          <span className="ng-status hidden sm:inline-flex"><span className="ng-dot" /> Scale platform</span>
+          <Link className="ng-button hidden sm:inline-flex" href="/launch">
+            Launch readiness <ArrowUpRight size={16} aria-hidden="true" />
           </Link>
-          <Link className="ng-button-secondary !min-h-11 !w-11 !p-0 sm:hidden" href="/pilot" aria-label="Open navigation">
+          <Link className="ng-button-secondary !min-h-11 !w-11 !p-0 sm:hidden" href="/launch" aria-label="Open launch control">
             <Menu size={19} aria-hidden="true" />
           </Link>
         </div>

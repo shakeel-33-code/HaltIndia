@@ -36,6 +36,8 @@ from nomadgrid.journeys.provider import RoutingProvider, UnconfiguredRoutingProv
 from nomadgrid.journeys.resilient import CachedRoutingProvider, FailoverRoutingProvider
 from nomadgrid.journeys.router import admin_router as journey_admin_router
 from nomadgrid.journeys.router import me_router as journey_me_router
+from nomadgrid.launch.router import admin_router as launch_admin_router
+from nomadgrid.launch.router import public_router as launch_public_router
 from nomadgrid.listings.router import admin_router as listing_admin_router
 from nomadgrid.listings.router import router as listings_router
 from nomadgrid.media.local import LocalObjectStorageProvider
@@ -227,7 +229,7 @@ def create_app(
 
     app = FastAPI(
         title="NomadGrid API",
-        version="0.26.0",
+        version="0.27.0",
         description="Production-oriented API foundation for NomadGrid.",
         lifespan=lifespan,
     )
@@ -313,6 +315,8 @@ def create_app(
     app.include_router(billing_public_router)
     app.include_router(billing_me_router)
     app.include_router(billing_admin_router)
+    app.include_router(launch_public_router)
+    app.include_router(launch_admin_router)
     app.include_router(pilot_public_router)
     app.include_router(pilot_me_router)
     app.include_router(pilot_admin_router)
