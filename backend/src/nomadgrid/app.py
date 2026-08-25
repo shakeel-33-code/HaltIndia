@@ -22,11 +22,7 @@ from nomadgrid.community.router import public_router as community_public_router
 from nomadgrid.economics.router import admin_router as economics_admin_router
 from nomadgrid.evidence.router import admin_router as evidence_admin_router
 from nomadgrid.evidence.router import me_router as evidence_me_router
-from nomadgrid.identity.auth import (
-    Authenticator,
-    DevelopmentHeaderAuthenticator,
-    UnconfiguredManagedAuthenticator,
-)
+from nomadgrid.identity.auth import Authenticator, DevelopmentHeaderAuthenticator, UnconfiguredManagedAuthenticator
 from nomadgrid.identity.oidc import OIDCAuthenticator
 from nomadgrid.identity.router import router as identity_router
 from nomadgrid.inventory.router import hold_router, host_router, public_router
@@ -51,6 +47,8 @@ from nomadgrid.membership.router import public_router as membership_public_route
 from nomadgrid.membership.router import retention_router
 from nomadgrid.messaging.router import router as messaging_router
 from nomadgrid.notifications.router import router as notifications_router
+from nomadgrid.operations.router import public_router as operations_public_router
+from nomadgrid.operations.router import router as operations_admin_router
 from nomadgrid.payments.fake import FakePaymentProvider
 from nomadgrid.payments.provider import PaymentProvider, UnconfiguredPaymentProvider
 from nomadgrid.payments.razorpay import RazorpayPaymentProvider
@@ -84,12 +82,7 @@ from nomadgrid.search.router import compatibility_router
 from nomadgrid.search.router import router as search_router
 from nomadgrid.shared.config import Settings, get_settings
 from nomadgrid.shared.database import create_database_engine, create_session_factory
-from nomadgrid.shared.errors import (
-    ApiError,
-    api_exception_handler,
-    unexpected_exception_handler,
-    validation_exception_handler,
-)
+from nomadgrid.shared.errors import ApiError, api_exception_handler, unexpected_exception_handler, validation_exception_handler
 from nomadgrid.shared.health import router as health_router
 from nomadgrid.shared.logging import configure_logging
 from nomadgrid.shared.middleware import RequestContextMiddleware
@@ -116,9 +109,7 @@ def _default_authenticator(settings: Settings) -> Authenticator:
     mode = settings.auth_mode.lower()
     if mode == "development":
         if not settings.is_nonproduction:
-            raise RuntimeError(
-                "Development authentication cannot run outside non-production environments"
-            )
+            raise RuntimeError("Development authentication cannot run outside non-production environments")
         return DevelopmentHeaderAuthenticator()
     if mode == "oidc":
         if not settings.oidc_issuer or not settings.oidc_audience or not settings.oidc_jwks_url:
@@ -140,11 +131,7 @@ def _default_payment_provider(settings: Settings) -> PaymentProvider:
             raise RuntimeError("Fake payments cannot run outside non-production environments")
         return FakePaymentProvider(settings.fake_payment_secret)
     if mode == "razorpay":
-        if (
-            not settings.razorpay_key_id
-            or not settings.razorpay_key_secret
-            or not settings.razorpay_webhook_secret
-        ):
+        if not settings.razorpay_key_id or not settings.razorpay_key_secret or not settings.razorpay_webhook_secret:
             return UnconfiguredPaymentProvider()
         return RazorpayPaymentProvider(
             key_id=settings.razorpay_key_id,
@@ -180,11 +167,7 @@ def _default_routing_provider(settings: Settings) -> RoutingProvider:
     else:
         return UnconfiguredRoutingProvider()
     if settings.routing_cache_enabled:
-        return CachedRoutingProvider(
-            base,
-            valkey_url=settings.valkey_url,
-            ttl_seconds=settings.routing_cache_ttl_seconds,
-        )
+        return CachedRoutingProvider(base, valkey_url=settings.valkey_url, ttl_seconds=settings.routing_cache_ttl_seconds)
     return base
 
 
@@ -229,9 +212,7 @@ def create_app(
         app.state.payment_provider = payment_provider or _default_payment_provider(settings)
         app.state.payout_provider = payout_provider or ManualExternalPayoutProvider()
         app.state.routing_provider = routing_provider or _default_routing_provider(settings)
-        app.state.object_storage_provider = (
-            object_storage_provider or _default_object_storage_provider(settings)
-        )
+        app.state.object_storage_provider = object_storage_provider or _default_object_storage_provider(settings)
         try:
             yield
         finally:
@@ -240,7 +221,7 @@ def create_app(
 
     app = FastAPI(
         title="NomadGrid API",
-        version="0.23.0",
+        version="0.24.0",
         description="Production-oriented API foundation for NomadGrid.",
         lifespan=lifespan,
     )
@@ -252,16 +233,9 @@ def create_app(
         allow_credentials=False,
         allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"],
         allow_headers=[
-            "Accept",
-            "Authorization",
-            "Content-Type",
-            "X-Correlation-ID",
-            "X-Dev-Auth-Email",
-            "X-Dev-Auth-Subject",
-            "X-Idempotency-Key",
-            "X-Request-ID",
-            "X-Razorpay-Signature",
-            "X-Razorpay-Event-Id",
+            "Accept", "Authorization", "Content-Type", "X-Correlation-ID",
+            "X-Dev-Auth-Email", "X-Dev-Auth-Subject", "X-Idempotency-Key",
+            "X-Request-ID", "X-Razorpay-Signature", "X-Razorpay-Event-Id",
         ],
     )
     app.add_exception_handler(ApiError, api_exception_handler)
@@ -325,6 +299,8 @@ def create_app(
     app.include_router(professional_host_router)
     app.include_router(professional_inventory_router)
     app.include_router(professional_finance_router)
+    app.include_router(operations_public_router)
+    app.include_router(operations_admin_router)
     app.include_router(pilot_public_router)
     app.include_router(pilot_me_router)
     app.include_router(pilot_admin_router)
@@ -337,11 +313,7 @@ def create_app(
 
     @app.get("/v1/meta", response_model=MetaResponse, tags=["meta"], operation_id="getMeta")
     async def meta() -> MetaResponse:
-        return MetaResponse(
-            service="nomadgrid-api",
-            api_version="v1",
-            environment=settings.environment,
-        )
+        return MetaResponse(service="nomadgrid-api", api_version="v1", environment=settings.environment)
 
     configure_observability(app, settings)
     return app
