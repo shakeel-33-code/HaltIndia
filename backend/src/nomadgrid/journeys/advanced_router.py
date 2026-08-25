@@ -63,12 +63,47 @@ def _selected_resource_types(value: str | None) -> set[JourneyResourceType]:
         ) from None
 
 
+async def _exact_resource_point(session: SessionDep, item: CorridorItem) -> RoutePoint:
+    queries = {
+        JourneyResourceType.PARKING: (
+            "SELECT ST_Y(p.location::geometry)::float8 AS latitude,"
+            "ST_X(p.location::geometry)::float8 AS longitude FROM parking_listings l "
+            "JOIN properties p ON p.id=l.property_id WHERE l.id=:id"
+        ),
+        JourneyResourceType.STAY: (
+            "SELECT ST_Y(p.location::geometry)::float8 AS latitude,"
+            "ST_X(p.location::geometry)::float8 AS longitude FROM stay_listings s "
+            "JOIN properties p ON p.id=s.property_id WHERE s.id=:id"
+        ),
+        JourneyResourceType.ROUTE_SERVICE: (
+            "SELECT ST_Y(location::geometry)::float8 AS latitude,"
+            "ST_X(location::geometry)::float8 AS longitude FROM route_services WHERE id=:id"
+        ),
+        JourneyResourceType.SAFETY_ALERT: (
+            "SELECT ST_Y(location::geometry)::float8 AS latitude,"
+            "ST_X(location::geometry)::float8 AS longitude FROM safety_alerts WHERE id=:id"
+        ),
+        JourneyResourceType.PROGRAM: (
+            "SELECT ST_Y(primary_location::geometry)::float8 AS latitude,"
+            "ST_X(primary_location::geometry)::float8 AS longitude FROM travel_programs WHERE id=:id"
+        ),
+    }
+    result = await session.execute(text(queries[item.resource_type]), {"id": item.resource_id})
+    row = result.mappings().one_or_none()
+    if row is None:
+        raise ApiError(
+            status_code=409,
+            code="JOURNEY_RESOURCE_CHANGED",
+            message="A route candidate changed during detour calculation.",
+        )
+    return RoutePoint(latitude=float(row["latitude"]), longitude=float(row["longitude"]))
+
+
 async def _route_anchor(
     session: SessionDep,
     *,
     trip_id: UUID,
-    latitude: float,
-    longitude: float,
+    point: RoutePoint,
 ) -> RoutePoint:
     result = await session.execute(
         text(
@@ -78,7 +113,7 @@ async def _route_anchor(
             "ST_SetSRID(ST_MakePoint(:lon,:lat),4326)))::float8 AS longitude "
             "FROM journey_trips t WHERE t.id=:trip_id"
         ),
-        {"trip_id": trip_id, "lat": latitude, "lon": longitude},
+        {"trip_id": trip_id, "lat": point.latitude, "lon": point.longitude},
     )
     row = result.mappings().one()
     return RoutePoint(latitude=float(row["latitude"]), longitude=float(row["longitude"]))
@@ -100,15 +135,9 @@ async def _actual_detours(
         batch = items[offset : offset + _MATRIX_BATCH_ITEMS]
         points: list[RoutePoint] = []
         for item in batch:
-            anchor = await _route_anchor(
-                session,
-                trip_id=trip_id,
-                latitude=item.latitude,
-                longitude=item.longitude,
-            )
-            points.extend(
-                [anchor, RoutePoint(latitude=item.latitude, longitude=item.longitude)]
-            )
+            candidate = await _exact_resource_point(session, item)
+            anchor = await _route_anchor(session, trip_id=trip_id, point=candidate)
+            points.extend([anchor, candidate])
         if not points:
             continue
         try:
@@ -138,7 +167,7 @@ async def _actual_detours(
             if detour_m > max_detour_m:
                 continue
             explanation = [
-                f"actual road detour {detour_m} m",
+                f"routed access detour {detour_m} m",
                 f"estimated detour time {max(1, round(detour_s / 60))} min",
                 *[line for line in item.explanation if "from route" not in line],
             ]
