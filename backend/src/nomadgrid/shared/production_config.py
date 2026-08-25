@@ -32,6 +32,10 @@ def validate_production_configuration(settings: Settings) -> None:
             parsed = urlparse(settings.routing_osrm_base_url)
             if parsed.scheme != "https" or not parsed.netloc:
                 errors.append("ROUTING_OSRM_BASE_URL must be HTTPS in production")
+        if settings.routing_osrm_fallback_base_url:
+            parsed = urlparse(settings.routing_osrm_fallback_base_url)
+            if parsed.scheme != "https" or not parsed.netloc:
+                errors.append("ROUTING_OSRM_FALLBACK_BASE_URL must be HTTPS in production")
     if settings.object_storage_provider.lower() != "s3":
         errors.append("OBJECT_STORAGE_PROVIDER must be s3 in production")
     if not settings.object_storage_bucket:

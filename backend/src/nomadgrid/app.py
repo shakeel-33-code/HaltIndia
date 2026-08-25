@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from typing import Any
 
 from fastapi import FastAPI
 from fastapi.exceptions import RequestValidationError
@@ -29,9 +30,11 @@ from nomadgrid.identity.auth import (
 from nomadgrid.identity.oidc import OIDCAuthenticator
 from nomadgrid.identity.router import router as identity_router
 from nomadgrid.inventory.router import hold_router, host_router, public_router
+from nomadgrid.journeys.advanced_router import router as journey_advanced_router
 from nomadgrid.journeys.fake import FakeRoutingProvider
 from nomadgrid.journeys.osrm import OSRMRoutingProvider
 from nomadgrid.journeys.provider import RoutingProvider, UnconfiguredRoutingProvider
+from nomadgrid.journeys.resilient import CachedRoutingProvider, FailoverRoutingProvider
 from nomadgrid.journeys.router import admin_router as journey_admin_router
 from nomadgrid.journeys.router import me_router as journey_me_router
 from nomadgrid.listings.router import admin_router as listing_admin_router
@@ -149,14 +152,33 @@ def _default_routing_provider(settings: Settings) -> RoutingProvider:
     if mode == "fake":
         if not settings.is_nonproduction:
             raise RuntimeError("Fake routing cannot run in production")
-        return FakeRoutingProvider()
-    if mode == "osrm" and settings.routing_osrm_base_url:
-        return OSRMRoutingProvider(
-            base_url=settings.routing_osrm_base_url,
-            profile=settings.routing_osrm_profile,
-            timeout_seconds=settings.routing_timeout_seconds,
+        base: RoutingProvider = FakeRoutingProvider()
+    elif mode == "osrm" and settings.routing_osrm_base_url:
+        providers: list[RoutingProvider] = [
+            OSRMRoutingProvider(
+                base_url=settings.routing_osrm_base_url,
+                profile=settings.routing_osrm_profile,
+                timeout_seconds=settings.routing_timeout_seconds,
+            )
+        ]
+        if settings.routing_osrm_fallback_base_url:
+            providers.append(
+                OSRMRoutingProvider(
+                    base_url=settings.routing_osrm_fallback_base_url,
+                    profile=settings.routing_osrm_profile,
+                    timeout_seconds=settings.routing_timeout_seconds,
+                )
+            )
+        base = providers[0] if len(providers) == 1 else FailoverRoutingProvider(tuple(providers))
+    else:
+        return UnconfiguredRoutingProvider()
+    if settings.routing_cache_enabled:
+        return CachedRoutingProvider(
+            base,
+            valkey_url=settings.valkey_url,
+            ttl_seconds=settings.routing_cache_ttl_seconds,
         )
-    return UnconfiguredRoutingProvider()
+    return base
 
 
 def _default_object_storage_provider(settings: Settings) -> ObjectStorageProvider:
@@ -173,6 +195,12 @@ def _default_object_storage_provider(settings: Settings) -> ObjectStorageProvide
             public_base_url=settings.object_storage_public_base_url,
         )
     raise RuntimeError("Object storage provider is not configured")
+
+
+async def _close_optional_provider(provider: object) -> None:
+    closer: Any = getattr(provider, "aclose", None)
+    if closer is not None:
+        await closer()
 
 
 def create_app(
@@ -200,11 +228,12 @@ def create_app(
         try:
             yield
         finally:
+            await _close_optional_provider(app.state.routing_provider)
             await app.state.db_engine.dispose()
 
     app = FastAPI(
         title="NomadGrid API",
-        version="0.20.0",
+        version="0.21.0",
         description="Production-oriented API foundation for NomadGrid.",
         lifespan=lifespan,
     )
@@ -281,6 +310,7 @@ def create_app(
     app.include_router(stay_media_public_router)
     app.include_router(journey_me_router)
     app.include_router(journey_admin_router)
+    app.include_router(journey_advanced_router)
     app.include_router(pilot_public_router)
     app.include_router(pilot_me_router)
     app.include_router(pilot_admin_router)
