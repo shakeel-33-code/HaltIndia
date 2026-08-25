@@ -20,6 +20,10 @@ export function TiltCard({
   const rotateX = useSpring(useTransform(pointerY, [0, 1], [intensity, -intensity]), spring);
   const glareX = useTransform(pointerX, [0, 1], ["15%", "85%"]);
   const glareY = useTransform(pointerY, [0, 1], ["10%", "90%"]);
+  const glareBackground = useTransform(
+    [glareX, glareY],
+    ([x, y]) => `radial-gradient(circle at ${x} ${y}, rgba(255,255,255,.28), transparent 34%)`,
+  );
 
   function update(event: PointerEvent<HTMLDivElement>) {
     if (reducedMotion || event.pointerType === "touch") return;
@@ -46,12 +50,7 @@ export function TiltCard({
         <motion.span
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 rounded-[inherit] opacity-0 transition-opacity duration-300 group-hover:opacity-100"
-          style={{
-            background: useTransform(
-              [glareX, glareY],
-              ([x, y]) => `radial-gradient(circle at ${x} ${y}, rgba(255,255,255,.28), transparent 34%)`,
-            ),
-          }}
+          style={{ background: glareBackground }}
         />
       ) : null}
     </motion.div>
