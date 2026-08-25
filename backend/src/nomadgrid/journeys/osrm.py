@@ -4,12 +4,20 @@ from collections.abc import Mapping
 
 import httpx
 
-from nomadgrid.journeys.provider import RoutePoint, RouteRequest, RouteResult, RoutingProviderError
+from nomadgrid.journeys.provider import (
+    RouteMatrixResult,
+    RoutePoint,
+    RouteRequest,
+    RouteResult,
+    RoutingProviderError,
+    VehicleRoutingProfile,
+)
 
 
 class OSRMRoutingProvider:
     name = "osrm"
     version = "v1"
+    supports_vehicle_constraints = False
 
     def __init__(
         self,
@@ -24,27 +32,30 @@ class OSRMRoutingProvider:
         self._timeout_seconds = timeout_seconds
         self._transport = transport
 
-    async def calculate_route(self, request: RouteRequest) -> RouteResult:
-        points = (request.origin, *request.waypoints, request.destination)
-        coordinates = ";".join(f"{point.longitude},{point.latitude}" for point in points)
-        url = f"{self._base_url}/route/v1/{self._profile}/{coordinates}"
+    async def _get(self, url: str, *, params: dict[str, str]) -> object:
         try:
             async with httpx.AsyncClient(
                 timeout=self._timeout_seconds,
                 transport=self._transport,
             ) as client:
-                response = await client.get(
-                    url,
-                    params={
-                        "overview": "full",
-                        "geometries": "geojson",
-                        "steps": "false",
-                    },
-                )
+                response = await client.get(url, params=params)
             response.raise_for_status()
-            payload = response.json()
+            return response.json()
         except (httpx.HTTPError, ValueError) as exc:
-            raise RoutingProviderError("OSRM route request failed") from exc
+            raise RoutingProviderError("OSRM request failed") from exc
+
+    async def calculate_route(self, request: RouteRequest) -> RouteResult:
+        points = (request.origin, *request.waypoints, request.destination)
+        coordinates = ";".join(f"{point.longitude},{point.latitude}" for point in points)
+        url = f"{self._base_url}/route/v1/{self._profile}/{coordinates}"
+        payload = await self._get(
+            url,
+            params={
+                "overview": "full",
+                "geometries": "geojson",
+                "steps": "false",
+            },
+        )
 
         if not isinstance(payload, Mapping) or payload.get("code") != "Ok":
             raise RoutingProviderError("OSRM did not return a successful route")
@@ -80,6 +91,51 @@ class OSRMRoutingProvider:
             coordinates=tuple(parsed),
             distance_m=max(0, round(float(distance))),
             duration_s=max(0, round(float(duration))),
+            provider=self.name,
+            provider_version=self.version,
+        )
+
+    async def calculate_matrix(
+        self,
+        points: tuple[RoutePoint, ...],
+        vehicle: VehicleRoutingProfile | None = None,
+    ) -> RouteMatrixResult:
+        del vehicle
+        if len(points) < 2:
+            raise RoutingProviderError("Routing matrix requires at least two points")
+        coordinates = ";".join(f"{point.longitude},{point.latitude}" for point in points)
+        url = f"{self._base_url}/table/v1/{self._profile}/{coordinates}"
+        payload = await self._get(url, params={"annotations": "distance,duration"})
+        if not isinstance(payload, Mapping) or payload.get("code") != "Ok":
+            raise RoutingProviderError("OSRM did not return a successful matrix")
+        raw_distances = payload.get("distances")
+        raw_durations = payload.get("durations")
+        if not isinstance(raw_distances, list) or not isinstance(raw_durations, list):
+            raise RoutingProviderError("OSRM matrix payload is invalid")
+        expected = len(points)
+        if len(raw_distances) != expected or len(raw_durations) != expected:
+            raise RoutingProviderError("OSRM matrix dimensions are invalid")
+
+        def parse_rows(raw_rows: list[object], label: str) -> tuple[tuple[int | None, ...], ...]:
+            parsed_rows: list[tuple[int | None, ...]] = []
+            for raw_row in raw_rows:
+                if not isinstance(raw_row, list) or len(raw_row) != expected:
+                    raise RoutingProviderError(f"OSRM {label} matrix row is invalid")
+                row: list[int | None] = []
+                for value in raw_row:
+                    if value is None:
+                        row.append(None)
+                    elif isinstance(value, (int, float)):
+                        row.append(max(0, round(float(value))))
+                    else:
+                        raise RoutingProviderError(f"OSRM {label} matrix value is invalid")
+                parsed_rows.append(tuple(row))
+            return tuple(parsed_rows)
+
+        return RouteMatrixResult(
+            points=points,
+            distances_m=parse_rows(raw_distances, "distance"),
+            durations_s=parse_rows(raw_durations, "duration"),
             provider=self.name,
             provider_version=self.version,
         )
