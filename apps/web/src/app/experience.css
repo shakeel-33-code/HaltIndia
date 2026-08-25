@@ -1,0 +1,419 @@
+/* M30 production experience layer. Loaded after globals.css so existing screens inherit
+   the upgraded visual system without losing their semantic structure. */
+
+:root {
+  --ng-canvas: #f3f1ea;
+  --ng-canvas-deep: #e8e8df;
+  --ng-surface: #fdfcf8;
+  --ng-panel: rgba(255, 255, 252, 0.74);
+  --ng-panel-solid: #fffefa;
+  --ng-ink: #0b1e19;
+  --ng-muted: #5e6f69;
+  --ng-subtle: #83908b;
+  --ng-border: rgba(14, 59, 50, 0.12);
+  --ng-border-strong: rgba(14, 59, 50, 0.22);
+  --ng-accent: #ff7040;
+  --ng-accent-strong: #d84f20;
+  --ng-accent-soft: #ffd4c4;
+  --ng-forest: #146451;
+  --ng-forest-deep: #072f28;
+  --ng-forest-black: #041f1a;
+  --ng-lake: #187f91;
+  --ng-gold: #e6a820;
+  --ng-sky: #8bd4df;
+  --ng-shadow-sm: 0 1px 2px rgba(4, 31, 26, 0.04), 0 10px 28px rgba(4, 31, 26, 0.055);
+  --ng-shadow-md: 0 24px 70px rgba(4, 31, 26, 0.13), 0 4px 14px rgba(4, 31, 26, 0.055);
+  --ng-shadow-xl: 0 45px 120px rgba(4, 24, 20, 0.26), 0 14px 42px rgba(4, 24, 20, 0.12);
+  --ng-shadow-glow: 0 24px 80px rgba(255, 112, 64, 0.16), 0 20px 80px rgba(20, 100, 81, 0.12);
+}
+
+html {
+  color-scheme: light;
+  background: var(--ng-canvas);
+}
+
+body {
+  position: relative;
+  background:
+    radial-gradient(circle at 7% 3%, rgba(255, 112, 64, 0.14), transparent 26rem),
+    radial-gradient(circle at 92% 11%, rgba(24, 127, 145, 0.13), transparent 30rem),
+    radial-gradient(circle at 55% 70%, rgba(20, 100, 81, 0.08), transparent 36rem),
+    linear-gradient(180deg, #f7f5ee 0%, var(--ng-canvas) 44%, #eeeee6 100%);
+}
+
+body::after {
+  position: fixed;
+  z-index: -2;
+  inset: 0;
+  content: "";
+  pointer-events: none;
+  background-image:
+    linear-gradient(rgba(8, 47, 40, 0.022) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(8, 47, 40, 0.022) 1px, transparent 1px);
+  background-size: 54px 54px;
+  mask-image: linear-gradient(to bottom, black, transparent 78%);
+}
+
+.ng-shell { width: min(100% - 2rem, 86rem); }
+
+.ng-glass {
+  border-color: rgba(255, 255, 255, 0.76);
+  background: linear-gradient(135deg, rgba(255, 255, 252, 0.82), rgba(247, 249, 244, 0.62));
+  box-shadow: 0 1px 0 rgba(255,255,255,.9) inset, var(--ng-shadow-sm);
+  backdrop-filter: blur(24px) saturate(145%);
+}
+
+.ng-panel {
+  position: relative;
+  border-color: rgba(14, 59, 50, 0.11);
+  background:
+    linear-gradient(145deg, rgba(255,255,252,.98), rgba(250,250,245,.94));
+  box-shadow: 0 1px 0 rgba(255,255,255,.95) inset, var(--ng-shadow-sm);
+}
+
+.ng-panel::before {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  content: "";
+  pointer-events: none;
+  background: linear-gradient(135deg, rgba(255,255,255,.36), transparent 35%, rgba(20,100,81,.025));
+}
+
+.ng-button {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(135deg, #175f4f 0%, #082f28 70%, #06241f 100%);
+  box-shadow: 0 13px 32px rgba(7, 47, 40, 0.22), inset 0 1px 0 rgba(255,255,255,.17);
+}
+
+.ng-button::after {
+  position: absolute;
+  top: -120%;
+  left: -35%;
+  width: 38%;
+  height: 340%;
+  content: "";
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,.28), transparent);
+  transform: rotate(22deg);
+  transition: left 550ms var(--ng-ease);
+}
+
+.ng-button:hover::after { left: 120%; }
+.ng-button:hover { background: linear-gradient(135deg, #1b725d, #0b4237); box-shadow: 0 18px 40px rgba(7,47,40,.28); }
+
+.ng-button-secondary {
+  background: linear-gradient(145deg, rgba(255,255,252,.9), rgba(247,247,241,.72));
+  box-shadow: inset 0 1px 0 white, 0 8px 22px rgba(7,47,40,.05);
+  backdrop-filter: blur(14px);
+}
+
+.ng-button-quiet:hover { background: rgba(16, 89, 73, .065); }
+
+.ng-field {
+  border-color: rgba(14,59,50,.16);
+  background: rgba(255,255,252,.88);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.85);
+}
+
+.ng-field:focus {
+  box-shadow: 0 0 0 4px rgba(20,100,81,.1), 0 10px 25px rgba(7,47,40,.06);
+}
+
+.ng-kicker { color: #17634f; }
+
+/* Transform-only dimensional card treatment. The component-level pointer tilt adds
+   a stronger effect on capable devices; this fallback keeps static cards tactile. */
+.ng-card-3d {
+  transform: translateZ(0);
+  transform-style: preserve-3d;
+  transition: transform 420ms var(--ng-ease), box-shadow 420ms var(--ng-ease), border-color 240ms ease;
+  will-change: transform;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .ng-card-3d:hover {
+    border-color: rgba(20,100,81,.22);
+    box-shadow: var(--ng-shadow-md), 0 0 0 1px rgba(255,255,255,.8) inset;
+    transform: perspective(1100px) translateY(-7px) rotateX(1.4deg) rotateY(-1.2deg) translateZ(0);
+  }
+}
+
+.ng-dark-panel {
+  color: white;
+  border: 1px solid rgba(255,255,255,.11);
+  background:
+    radial-gradient(circle at 74% 12%, rgba(255,126,76,.16), transparent 27rem),
+    radial-gradient(circle at 10% 100%, rgba(84,189,167,.1), transparent 30rem),
+    linear-gradient(145deg, #0a4036, #062a24 52%, #041c18);
+  box-shadow: 0 1px 0 rgba(255,255,255,.1) inset, var(--ng-shadow-xl);
+}
+
+.ng-hero-atmosphere {
+  position: absolute;
+  inset: -5rem -10vw;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.ng-hero-atmosphere::before,
+.ng-hero-atmosphere::after {
+  position: absolute;
+  border-radius: 999px;
+  content: "";
+  filter: blur(1px);
+}
+
+.ng-hero-atmosphere::before {
+  width: 42rem;
+  height: 42rem;
+  top: -15rem;
+  right: -4rem;
+  border: 1px solid rgba(20,100,81,.08);
+  box-shadow: inset 0 0 0 7rem rgba(20,100,81,.025), inset 0 0 0 13rem rgba(255,112,64,.018);
+}
+
+.ng-hero-atmosphere::after {
+  width: 28rem;
+  height: 28rem;
+  left: -8rem;
+  bottom: -9rem;
+  background: radial-gradient(circle, rgba(255,112,64,.12), rgba(255,112,64,.025) 48%, transparent 70%);
+}
+
+.ng-orbit-grid {
+  background-image:
+    linear-gradient(rgba(255,255,255,.055) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,.055) 1px, transparent 1px);
+  background-size: 38px 38px;
+  mask-image: radial-gradient(circle at center, black 24%, transparent 78%);
+}
+
+.ng-route-glow {
+  filter: drop-shadow(0 0 9px rgba(255,112,64,.5)) drop-shadow(0 0 24px rgba(255,112,64,.18));
+}
+
+.ng-chip {
+  display: inline-flex;
+  min-height: 2rem;
+  align-items: center;
+  gap: .42rem;
+  border: 1px solid rgba(14,59,50,.12);
+  border-radius: 999px;
+  padding: .42rem .7rem;
+  color: var(--ng-muted);
+  background: rgba(255,255,252,.72);
+  box-shadow: inset 0 1px 0 white;
+  font-size: .68rem;
+  font-weight: 800;
+  backdrop-filter: blur(12px);
+}
+
+.ng-chip--dark {
+  color: rgba(255,255,255,.76);
+  border-color: rgba(255,255,255,.13);
+  background: rgba(2,23,19,.38);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.08);
+}
+
+.ng-metric-card {
+  min-height: 8rem;
+  border: 1px solid var(--ng-border);
+  border-radius: 1.25rem;
+  padding: 1rem;
+  background: rgba(255,255,252,.66);
+  box-shadow: inset 0 1px 0 white;
+  backdrop-filter: blur(16px);
+}
+
+.ng-metric-card strong {
+  display: block;
+  margin-top: .45rem;
+  font-family: "Space Grotesk Variable", sans-serif;
+  font-size: clamp(1.55rem, 3vw, 2.25rem);
+  letter-spacing: -.055em;
+}
+
+.ng-section-number {
+  display: inline-grid;
+  width: 2.2rem;
+  height: 2.2rem;
+  place-items: center;
+  border-radius: .78rem;
+  color: var(--ng-forest);
+  background: rgba(20,100,81,.075);
+  font-size: .7rem;
+  font-weight: 900;
+}
+
+.ng-ambient-blob {
+  position: absolute;
+  border-radius: 999px;
+  pointer-events: none;
+  filter: blur(42px);
+  opacity: .38;
+  animation: ng-ambient-drift 14s ease-in-out infinite alternate;
+}
+
+@keyframes ng-ambient-drift {
+  from { transform: translate3d(-2%, 1%, 0) scale(.96); }
+  to { transform: translate3d(5%, -3%, 0) scale(1.05); }
+}
+
+.ng-workspace-header {
+  position: sticky;
+  z-index: 45;
+  top: 0;
+  border-bottom: 1px solid rgba(14,59,50,.08);
+  background: rgba(245,244,237,.82);
+  backdrop-filter: blur(24px) saturate(140%);
+}
+
+.ng-workspace-strip {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: .25rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.ng-workspace-strip::-webkit-scrollbar { display: none; }
+
+.ng-workspace-link {
+  display: inline-flex;
+  min-height: 2.5rem;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: .42rem;
+  border-radius: 999px;
+  padding: .55rem .75rem;
+  color: var(--ng-muted);
+  font-size: .72rem;
+  font-weight: 800;
+  transition: color 160ms ease, background 160ms ease, transform 160ms var(--ng-ease);
+}
+
+.ng-workspace-link:hover { color: var(--ng-forest-deep); background: rgba(20,100,81,.065); transform: translateY(-1px); }
+.ng-workspace-link[data-active="true"] { color: white; background: var(--ng-forest-deep); }
+
+.ng-mobile-dock {
+  position: fixed;
+  z-index: 60;
+  right: .7rem;
+  bottom: max(.7rem, env(safe-area-inset-bottom));
+  left: .7rem;
+  display: none;
+  min-height: 4.25rem;
+  align-items: center;
+  justify-content: space-around;
+  border: 1px solid rgba(255,255,255,.65);
+  border-radius: 1.35rem;
+  padding: .45rem;
+  background: rgba(251,250,245,.86);
+  box-shadow: 0 20px 55px rgba(4,31,26,.2), inset 0 1px 0 white;
+  backdrop-filter: blur(24px) saturate(150%);
+}
+
+.ng-mobile-dock a {
+  display: grid;
+  min-width: 3.6rem;
+  gap: .2rem;
+  place-items: center;
+  border-radius: 1rem;
+  padding: .45rem .55rem;
+  color: var(--ng-muted);
+  font-size: .58rem;
+  font-weight: 850;
+}
+
+.ng-mobile-dock a:active { background: rgba(20,100,81,.08); transform: scale(.96); }
+
+.ng-page-skeleton {
+  min-height: 100vh;
+  background:
+    radial-gradient(circle at 12% 8%, rgba(255,112,64,.12), transparent 24rem),
+    var(--ng-canvas);
+}
+
+.ng-skeleton {
+  position: relative;
+  overflow: hidden;
+  background: rgba(255,255,255,.55);
+}
+.ng-skeleton::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+  background: linear-gradient(105deg, transparent 35%, rgba(255,255,255,.78) 48%, transparent 61%);
+  animation: ng-shimmer 1.35s linear infinite;
+  transform: translateX(-100%);
+}
+@keyframes ng-shimmer { to { transform: translateX(100%); } }
+
+.ng-topographic {
+  background-image:
+    radial-gradient(ellipse at 20% 30%, transparent 0 24%, rgba(255,255,255,.05) 25% 25.5%, transparent 26% 35%, rgba(255,255,255,.035) 36% 36.5%, transparent 37%),
+    radial-gradient(ellipse at 74% 65%, transparent 0 20%, rgba(255,255,255,.045) 21% 21.4%, transparent 22% 31%, rgba(255,255,255,.03) 32% 32.4%, transparent 33%);
+}
+
+.ng-text-gradient {
+  color: transparent;
+  background: linear-gradient(115deg, var(--ng-forest-deep) 4%, var(--ng-forest) 50%, #1c8a77 72%, var(--ng-accent-strong));
+  background-clip: text;
+  -webkit-background-clip: text;
+}
+
+.ng-accent-gradient {
+  color: transparent;
+  background: linear-gradient(110deg, #ff7544, #d94c1d 58%, #b43113);
+  background-clip: text;
+  -webkit-background-clip: text;
+}
+
+.ng-hero-rule {
+  width: min(11rem, 28vw);
+  height: .3rem;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--ng-accent), rgba(255,112,64,.1));
+  box-shadow: 0 4px 20px rgba(255,112,64,.28);
+}
+
+/* stronger spatial depth for existing route composer */
+.route-composer {
+  border-color: rgba(255,255,255,.8);
+  background: linear-gradient(145deg, rgba(255,255,252,.84), rgba(244,247,242,.7));
+  box-shadow: 0 30px 90px rgba(7,47,40,.15), 0 1px 0 white inset;
+  transform: translateZ(0);
+}
+
+.route-composer__field { border: 1px solid transparent; }
+.route-composer__field:hover,
+.route-composer__field:focus-within {
+  border-color: rgba(20,100,81,.08);
+  box-shadow: 0 12px 35px rgba(7,47,40,.06);
+}
+
+.route-composer__submit {
+  background: linear-gradient(135deg, #1b715c, #082f28 78%);
+  box-shadow: 0 18px 38px rgba(7,47,40,.26), inset 0 1px 0 rgba(255,255,255,.18);
+}
+
+.journey-preview { box-shadow: 0 55px 130px rgba(0,0,0,.3), inset 0 1px 0 rgba(255,255,255,.08); }
+
+@media (max-width: 900px) {
+  .ng-mobile-dock { display: flex; }
+  body { padding-bottom: 5.2rem; }
+}
+
+@media (max-width: 640px) {
+  .ng-shell { width: min(100% - 1.15rem, 86rem); }
+  .ng-display { letter-spacing: -.048em; }
+  .ng-panel { border-radius: 1.15rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ng-ambient-blob,
+  .ng-skeleton::after { animation: none !important; }
+  .ng-card-3d:hover { transform: none; }
+}
