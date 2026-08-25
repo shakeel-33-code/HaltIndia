@@ -78,6 +78,9 @@ from nomadgrid.reviews.router import traveller_router as review_traveller_router
 from nomadgrid.route_services.router import admin_router as route_service_admin_router
 from nomadgrid.route_services.router import me_router as route_service_me_router
 from nomadgrid.route_services.router import public_router as route_service_public_router
+from nomadgrid.safety.router import admin_router as safety_admin_router
+from nomadgrid.safety.router import me_router as safety_me_router
+from nomadgrid.safety.router import public_router as safety_public_router
 from nomadgrid.search.router import compatibility_router
 from nomadgrid.search.router import router as search_router
 from nomadgrid.shared.config import Settings, get_settings
@@ -221,7 +224,7 @@ def create_app(
 
     app = FastAPI(
         title="NomadGrid API",
-        version="0.24.0",
+        version="0.25.0",
         description="Production-oriented API foundation for NomadGrid.",
         lifespan=lifespan,
     )
@@ -301,6 +304,9 @@ def create_app(
     app.include_router(professional_finance_router)
     app.include_router(operations_public_router)
     app.include_router(operations_admin_router)
+    app.include_router(safety_me_router)
+    app.include_router(safety_public_router)
+    app.include_router(safety_admin_router)
     app.include_router(pilot_public_router)
     app.include_router(pilot_me_router)
     app.include_router(pilot_admin_router)
