@@ -25,6 +25,7 @@ from nomadgrid.community.router import public_router as community_public_router
 from nomadgrid.economics.router import admin_router as economics_admin_router
 from nomadgrid.evidence.router import admin_router as evidence_admin_router
 from nomadgrid.evidence.router import me_router as evidence_me_router
+from nomadgrid.field_pilot.router import router as field_pilot_admin_router
 from nomadgrid.identity.auth import Authenticator, DevelopmentHeaderAuthenticator, UnconfiguredManagedAuthenticator
 from nomadgrid.identity.oidc import OIDCAuthenticator
 from nomadgrid.identity.router import router as identity_router
@@ -229,7 +230,7 @@ def create_app(
 
     app = FastAPI(
         title="NomadGrid API",
-        version="0.27.0",
+        version="0.28.0",
         description="Production-oriented API foundation for NomadGrid.",
         lifespan=lifespan,
     )
@@ -317,6 +318,7 @@ def create_app(
     app.include_router(billing_admin_router)
     app.include_router(launch_public_router)
     app.include_router(launch_admin_router)
+    app.include_router(field_pilot_admin_router)
     app.include_router(pilot_public_router)
     app.include_router(pilot_me_router)
     app.include_router(pilot_admin_router)
