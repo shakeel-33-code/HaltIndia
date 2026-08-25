@@ -47,9 +47,16 @@ class Settings(BaseSettings):
 
     routing_provider: str = Field(default="fake", alias="ROUTING_PROVIDER")
     routing_osrm_base_url: str | None = Field(default=None, alias="ROUTING_OSRM_BASE_URL")
+    routing_osrm_fallback_base_url: str | None = Field(
+        default=None, alias="ROUTING_OSRM_FALLBACK_BASE_URL"
+    )
     routing_osrm_profile: str = Field(default="driving", alias="ROUTING_OSRM_PROFILE")
     routing_timeout_seconds: float = Field(
         default=8.0, alias="ROUTING_TIMEOUT_SECONDS", ge=1.0, le=30.0
+    )
+    routing_cache_enabled: bool = Field(default=True, alias="ROUTING_CACHE_ENABLED")
+    routing_cache_ttl_seconds: int = Field(
+        default=900, alias="ROUTING_CACHE_TTL_SECONDS", ge=30, le=86400
     )
 
     pilot_enabled: bool = Field(default=False, alias="PILOT_ENABLED")
