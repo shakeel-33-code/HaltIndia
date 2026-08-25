@@ -4,6 +4,7 @@ import Link from "next/link";
 import { FormEvent, useState } from "react";
 
 import { api, isPilotDevAuthEnabled, PilotMetrics } from "@/lib/pilot-api";
+import { PilotNav } from "@/components/pilot-nav";
 
 type PilotCase = {
   id: string;
@@ -66,7 +67,9 @@ export default function PilotOpsPage() {
   }
 
   return (
-    <main className="mx-auto max-w-7xl px-6 py-10 lg:px-8">
+    <div className="min-h-screen">
+    <PilotNav />
+    <main id="main" className="ng-shell py-12 sm:py-16">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <Link href="/pilot" className="text-sm font-semibold underline">Back to pilot</Link>
         <div className="flex gap-4">
@@ -74,17 +77,17 @@ export default function PilotOpsPage() {
           <Link href="/pilot/trips" className="text-sm font-semibold underline">Journey console</Link>
         </div>
       </div>
-      <p className="mt-10 text-sm font-bold tracking-[0.18em] text-[var(--ng-accent-strong)]">CONCIERGE OPERATIONS</p>
-      <h1 className="mt-3 max-w-4xl text-4xl font-black tracking-tight">Turn every pilot failure into measurable operating evidence.</h1>
+      <p className="ng-kicker mt-10">Concierge operations</p>
+      <h1 className="ng-display mt-4 max-w-[16ch] text-4xl leading-none sm:text-6xl">Turn every pilot failure into measurable operating evidence.</h1>
       <p className="mt-4 max-w-3xl leading-7 text-[var(--ng-muted)]">
         This surface is intentionally restricted to moderator/admin roles. It focuses on search success, open operational cases and critical incidents rather than vanity engagement metrics.
       </p>
 
       {!devAuth ? <p role="alert" className="mt-6 rounded-xl border border-[var(--ng-gold)] bg-white p-4 font-semibold">Production operations require managed authentication and reviewer roles.</p> : null}
 
-      <form onSubmit={load} className="mt-8 flex flex-wrap items-end gap-4 rounded-xl border border-[var(--ng-border)] bg-white p-5">
-        <label className="min-w-64 flex-1 text-sm font-semibold">Reviewer pilot subject<input value={subject} onChange={(event) => setSubject(event.target.value)} className="mt-2 w-full rounded-lg border border-[var(--ng-border)] px-3 py-2 font-normal" /></label>
-        <button disabled={loading || !devAuth} className="rounded-lg bg-black px-5 py-2.5 text-sm font-bold text-white disabled:opacity-50">{loading ? "Loading…" : "Load pilot evidence"}</button>
+      <form onSubmit={load} className="ng-panel mt-10 flex flex-wrap items-end gap-4 p-5">
+        <label className="min-w-64 flex-1 text-sm font-semibold">Reviewer pilot subject<input value={subject} onChange={(event) => setSubject(event.target.value)} className="ng-field mt-2 font-normal" /></label>
+        <button disabled={loading || !devAuth} className="ng-button">{loading ? "Loading…" : "Load pilot evidence"}</button>
       </form>
 
       {metrics ? (
@@ -97,7 +100,7 @@ export default function PilotOpsPage() {
         </section>
       ) : null}
 
-      <section aria-label="Pilot cases" className="mt-8 rounded-2xl border border-[var(--ng-border)] bg-white p-6">
+      <section aria-label="Pilot cases" className="ng-panel mt-8 p-6">
         <div className="flex items-center justify-between gap-4"><h2 className="text-xl font-black">Operational cases</h2><span className="text-sm text-[var(--ng-muted)]">{cases.length} loaded</span></div>
         <div className="mt-4 grid gap-3">
           {cases.map((item) => (
@@ -113,9 +116,10 @@ export default function PilotOpsPage() {
       </section>
       {error ? <p role="alert" className="mt-5 font-semibold">{error}</p> : null}
     </main>
+    </div>
   );
 }
 
 function Metric({ label, value }: { label: string; value: string }) {
-  return <article className="rounded-2xl border border-[var(--ng-border)] bg-white p-5"><p className="text-xs font-bold uppercase tracking-wider text-[var(--ng-muted)]">{label}</p><p className="mt-2 text-3xl font-black">{value}</p></article>;
+  return <article className="ng-panel relative overflow-hidden p-5"><span className="absolute -right-5 -top-5 h-20 w-20 rounded-full bg-[var(--ng-accent)]/8" /><p className="relative text-[10px] font-extrabold uppercase tracking-[.12em] text-[var(--ng-muted)]">{label}</p><p className="relative mt-4 text-3xl font-bold tracking-[-.05em]">{value}</p></article>;
 }

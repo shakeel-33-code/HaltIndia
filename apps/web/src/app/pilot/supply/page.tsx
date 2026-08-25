@@ -4,6 +4,7 @@ import Link from "next/link";
 import { FormEvent, useState } from "react";
 
 import { api, isPilotDevAuthEnabled, recordPilotEvent } from "@/lib/pilot-api";
+import { PilotNav } from "@/components/pilot-nav";
 
 const subjectKey = "nomadgrid-pilot-subject";
 
@@ -87,34 +88,35 @@ export default function PilotSupplyPage() {
   }
 
   return (
-    <main className="mx-auto max-w-5xl px-6 py-10">
+    <div className="min-h-screen">
+    <PilotNav />
+    <main id="main" className="ng-shell py-12 sm:py-16">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <Link href="/pilot" className="text-sm font-semibold underline">Back to pilot</Link>
         <Link href="/pilot/ops" className="text-sm font-semibold underline">Concierge operations</Link>
       </div>
-      <p className="mt-10 text-sm font-bold tracking-[0.18em] text-[var(--ng-accent-strong)]">ANCHOR SUPPLY</p>
-      <h1 className="mt-3 text-4xl font-black tracking-tight">Manually onboard verified supply before chasing geography.</h1>
+      <p className="ng-kicker mt-10">Anchor supply</p>
+      <h1 className="ng-display mt-4 max-w-[16ch] text-4xl leading-none sm:text-6xl">Manually onboard verified supply before chasing geography.</h1>
       <p className="mt-4 max-w-3xl leading-7 text-[var(--ng-muted)]">
         This pilot form creates a host property and a draft parking listing, then submits it into the existing verification workflow. It deliberately does not bypass trust review or auto-publish inventory.
       </p>
 
       {!devAuth ? <p role="alert" className="mt-6 rounded-xl border border-[var(--ng-gold)] bg-white p-4 font-semibold">Production supply onboarding requires managed authentication.</p> : null}
 
-      <form onSubmit={submit} className="mt-8 grid gap-5 rounded-2xl border border-[var(--ng-border)] bg-white p-6 sm:grid-cols-2">
-        <label className="text-sm font-semibold">Host pilot subject<input value={subject} onChange={(event) => setSubject(event.target.value)} className="mt-2 w-full rounded-lg border border-[var(--ng-border)] px-3 py-2 font-normal" required /></label>
-        <label className="text-sm font-semibold">Property name<input value={propertyName} onChange={(event) => setPropertyName(event.target.value)} className="mt-2 w-full rounded-lg border border-[var(--ng-border)] px-3 py-2 font-normal" required /></label>
-        <label className="sm:col-span-2 text-sm font-semibold">Address<input value={address} onChange={(event) => setAddress(event.target.value)} className="mt-2 w-full rounded-lg border border-[var(--ng-border)] px-3 py-2 font-normal" required /></label>
-        <label className="text-sm font-semibold">City<input value={city} onChange={(event) => setCity(event.target.value)} className="mt-2 w-full rounded-lg border border-[var(--ng-border)] px-3 py-2 font-normal" required /></label>
-        <label className="text-sm font-semibold">Region<input value={region} onChange={(event) => setRegion(event.target.value)} className="mt-2 w-full rounded-lg border border-[var(--ng-border)] px-3 py-2 font-normal" required /></label>
-        <label className="text-sm font-semibold">Latitude<input value={latitude} onChange={(event) => setLatitude(event.target.value)} className="mt-2 w-full rounded-lg border border-[var(--ng-border)] px-3 py-2 font-normal" required /></label>
-        <label className="text-sm font-semibold">Longitude<input value={longitude} onChange={(event) => setLongitude(event.target.value)} className="mt-2 w-full rounded-lg border border-[var(--ng-border)] px-3 py-2 font-normal" required /></label>
-        <label className="sm:col-span-2 text-sm font-semibold">Parking listing title<input value={title} onChange={(event) => setTitle(event.target.value)} className="mt-2 w-full rounded-lg border border-[var(--ng-border)] px-3 py-2 font-normal" required /></label>
-        <div className="sm:col-span-2"><button disabled={saving || !devAuth} className="rounded-lg bg-black px-5 py-3 text-sm font-bold text-white disabled:opacity-50">{saving ? "Submitting…" : "Create and submit anchor supply"}</button></div>
+      <form onSubmit={submit} className="ng-panel mt-10 grid gap-5 p-6 sm:grid-cols-2 sm:p-8">
+        <label className="sm:col-span-2 text-sm font-semibold">Property name<input value={propertyName} onChange={(event) => setPropertyName(event.target.value)} className="ng-field mt-2 font-normal" required /></label>
+        <label className="sm:col-span-2 text-sm font-semibold">Address<input value={address} onChange={(event) => setAddress(event.target.value)} className="ng-field mt-2 font-normal" required /></label>
+        <label className="text-sm font-semibold">City<input value={city} onChange={(event) => setCity(event.target.value)} className="ng-field mt-2 font-normal" required /></label>
+        <label className="text-sm font-semibold">Region<input value={region} onChange={(event) => setRegion(event.target.value)} className="ng-field mt-2 font-normal" required /></label>
+        <details className="sm:col-span-2 rounded-xl border border-[var(--ng-border)] bg-[var(--ng-canvas)]/50 p-4"><summary className="cursor-pointer text-xs font-extrabold text-[var(--ng-muted)]">Advanced location and development identity</summary><div className="mt-4 grid gap-4 sm:grid-cols-2"><label className="text-sm font-semibold sm:col-span-2">Host pilot subject<input value={subject} onChange={(event) => setSubject(event.target.value)} className="ng-field mt-2 font-normal" required /></label><label className="text-sm font-semibold">Latitude<input value={latitude} onChange={(event) => setLatitude(event.target.value)} className="ng-field mt-2 font-normal" required /></label><label className="text-sm font-semibold">Longitude<input value={longitude} onChange={(event) => setLongitude(event.target.value)} className="ng-field mt-2 font-normal" required /></label></div></details>
+        <label className="sm:col-span-2 text-sm font-semibold">Parking listing title<input value={title} onChange={(event) => setTitle(event.target.value)} className="ng-field mt-2 font-normal" required /></label>
+        <div className="sm:col-span-2"><button disabled={saving || !devAuth} className="ng-button">{saving ? "Submitting…" : "Create and submit anchor supply"}</button></div>
       </form>
       {property ? <p className="mt-5 text-sm">Property created: <strong>{property.name}</strong> · {property.city}, {property.region}</p> : null}
       {listing ? <p className="mt-2 text-sm">Listing: <strong>{listing.title}</strong> · {listing.state} / {listing.verification_state}</p> : null}
       {status ? <p role="status" className="mt-5 font-semibold text-[var(--ng-accent-strong)]">{status}</p> : null}
       {error ? <p role="alert" className="mt-5 font-semibold">{error}</p> : null}
     </main>
+    </div>
   );
 }

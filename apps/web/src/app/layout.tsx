@@ -1,15 +1,26 @@
 import type { Metadata } from "next";
+import "@fontsource-variable/manrope";
+import "@fontsource-variable/space-grotesk";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "NomadGrid — Road travel operating system",
-  description: "Park, stay, refill, repair, connect and explore with location-aware trust.",
+  title: {
+    default: "NomadGrid | The road ahead, made knowable",
+    template: "%s | NomadGrid",
+  },
+  description:
+    "Plan trusted road journeys with compatible parking, inclusive stays, verified services and live corridor intelligence.",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en">
-      <body>{children}</body>
+      <body>
+        <a className="skip-link" href="#main">
+          Skip to content
+        </a>
+        {children}
+      </body>
     </html>
   );
 }

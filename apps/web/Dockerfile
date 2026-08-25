@@ -6,6 +6,7 @@ COPY apps/web/package.json apps/web/package.json
 COPY packages/api-client/package.json packages/api-client/package.json
 RUN pnpm install --frozen-lockfile
 COPY apps/web apps/web
+COPY packages/api-client packages/api-client
 RUN pnpm --filter @nomadgrid/web build
 
 FROM node:22.23.2-alpine AS runtime

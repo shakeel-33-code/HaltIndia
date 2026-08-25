@@ -4,6 +4,7 @@ import Link from "next/link";
 import { FormEvent, useEffect, useState } from "react";
 
 import { api, isPilotDevAuthEnabled, recordPilotEvent } from "@/lib/pilot-api";
+import { PilotNav } from "@/components/pilot-nav";
 
 const subjectKey = "nomadgrid-pilot-subject";
 
@@ -70,10 +71,12 @@ export default function PilotOnboardingPage() {
   }
 
   return (
-    <main className="mx-auto max-w-4xl px-6 py-10">
-      <Link href="/pilot" className="text-sm font-semibold underline">Back to pilot</Link>
-      <p className="mt-10 text-sm font-bold tracking-[0.18em] text-[var(--ng-accent-strong)]">TRAVELLER ONBOARDING</p>
-      <h1 className="mt-3 text-4xl font-black tracking-tight">Create the minimum trusted trip profile.</h1>
+    <div className="min-h-screen">
+    <PilotNav />
+    <main id="main" className="ng-shell py-12 sm:py-16">
+      <Link href="/pilot" className="text-xs font-bold text-[var(--ng-muted)] hover:text-[var(--ng-ink)]">← Pilot overview</Link>
+      <p className="ng-kicker mt-10">Traveller onboarding</p>
+      <h1 className="ng-display mt-4 max-w-[14ch] text-4xl leading-none sm:text-6xl">Create the minimum trusted trip profile.</h1>
       <p className="mt-4 max-w-2xl leading-7 text-[var(--ng-muted)]">
         Pilot onboarding keeps the form narrow: an identifiable display name and measured vehicle dimensions needed for compatibility decisions.
       </p>
@@ -87,32 +90,31 @@ export default function PilotOnboardingPage() {
         </div>
       ) : null}
 
-      <form onSubmit={submit} className="mt-8 grid gap-5 rounded-2xl border border-[var(--ng-border)] bg-white p-6 sm:grid-cols-2">
-        <label className="text-sm font-semibold">Pilot subject
-          <input value={subject} onChange={(event) => setSubject(event.target.value)} className="mt-2 w-full rounded-lg border border-[var(--ng-border)] px-3 py-2 font-normal" required />
-        </label>
-        <label className="text-sm font-semibold">Display name
-          <input value={displayName} onChange={(event) => setDisplayName(event.target.value)} className="mt-2 w-full rounded-lg border border-[var(--ng-border)] px-3 py-2 font-normal" required />
+      <form onSubmit={submit} className="ng-panel mt-10 grid gap-5 p-6 sm:grid-cols-2 sm:p-8">
+        <label className="text-sm font-semibold sm:col-span-2">Display name
+          <input value={displayName} onChange={(event) => setDisplayName(event.target.value)} className="ng-field mt-2 font-normal" required />
         </label>
         <label className="text-sm font-semibold">Vehicle type
-          <select value={vehicleKind} onChange={(event) => setVehicleKind(event.target.value)} className="mt-2 w-full rounded-lg border border-[var(--ng-border)] px-3 py-2 font-normal">
+          <select value={vehicleKind} onChange={(event) => setVehicleKind(event.target.value)} className="ng-field mt-2 font-normal">
             <option value="motorcycle">Motorcycle</option><option value="car">Car</option><option value="suv">SUV</option><option value="van">Van</option><option value="campervan">Campervan</option><option value="motorhome">Motorhome</option>
           </select>
         </label>
         <label className="text-sm font-semibold">Vehicle nickname
-          <input value={nickname} onChange={(event) => setNickname(event.target.value)} className="mt-2 w-full rounded-lg border border-[var(--ng-border)] px-3 py-2 font-normal" />
+          <input value={nickname} onChange={(event) => setNickname(event.target.value)} className="ng-field mt-2 font-normal" />
         </label>
-        <label className="text-sm font-semibold">Height (cm)<input type="number" min="50" max="600" value={height} onChange={(event) => setHeight(event.target.value)} className="mt-2 w-full rounded-lg border border-[var(--ng-border)] px-3 py-2 font-normal" /></label>
-        <label className="text-sm font-semibold">Width (cm)<input type="number" min="50" max="400" value={width} onChange={(event) => setWidth(event.target.value)} className="mt-2 w-full rounded-lg border border-[var(--ng-border)] px-3 py-2 font-normal" /></label>
-        <label className="text-sm font-semibold">Length (cm)<input type="number" min="100" max="3000" value={length} onChange={(event) => setLength(event.target.value)} className="mt-2 w-full rounded-lg border border-[var(--ng-border)] px-3 py-2 font-normal" /></label>
-        <label className="text-sm font-semibold">Weight (kg)<input type="number" min="20" max="50000" value={weight} onChange={(event) => setWeight(event.target.value)} className="mt-2 w-full rounded-lg border border-[var(--ng-border)] px-3 py-2 font-normal" /></label>
-        <div className="sm:col-span-2 flex flex-wrap items-center gap-4">
-          <button disabled={saving || !devAuth} className="rounded-lg bg-black px-5 py-3 text-sm font-bold text-white disabled:opacity-50">{saving ? "Saving…" : "Save pilot profile"}</button>
+        <label className="text-sm font-semibold">Height (cm)<input type="number" min="50" max="600" value={height} onChange={(event) => setHeight(event.target.value)} className="ng-field mt-2 font-normal" /></label>
+        <label className="text-sm font-semibold">Width (cm)<input type="number" min="50" max="400" value={width} onChange={(event) => setWidth(event.target.value)} className="ng-field mt-2 font-normal" /></label>
+        <label className="text-sm font-semibold">Length (cm)<input type="number" min="100" max="3000" value={length} onChange={(event) => setLength(event.target.value)} className="ng-field mt-2 font-normal" /></label>
+        <label className="text-sm font-semibold">Weight (kg)<input type="number" min="20" max="50000" value={weight} onChange={(event) => setWeight(event.target.value)} className="ng-field mt-2 font-normal" /></label>
+        {devAuth ? <details className="sm:col-span-2 rounded-xl border border-[var(--ng-border)] bg-[var(--ng-canvas)]/50 p-4"><summary className="cursor-pointer text-xs font-extrabold text-[var(--ng-muted)]">Development identity</summary><label className="mt-4 block text-sm font-semibold">Pilot subject<input value={subject} onChange={(event) => setSubject(event.target.value)} className="ng-field mt-2 font-normal" required /></label></details> : null}
+        <div className="sm:col-span-2 flex flex-wrap items-center gap-4 border-t border-[var(--ng-border)] pt-5">
+          <button disabled={saving || !devAuth} className="ng-button">{saving ? "Saving…" : "Save pilot profile"}</button>
           <Link href="/pilot/trips" className="text-sm font-bold underline">Continue to journey console</Link>
         </div>
       </form>
       {error ? <p role="alert" className="mt-5 font-semibold">{error}</p> : null}
       {status ? <p role="status" className="mt-5 font-semibold text-[var(--ng-accent-strong)]">{status}</p> : null}
     </main>
+    </div>
   );
 }
