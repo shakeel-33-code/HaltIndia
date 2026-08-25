@@ -19,6 +19,7 @@ import {
   Wrench,
 } from "lucide-react";
 import Link from "next/link";
+import type { ReactNode } from "react";
 
 import { DomainCard } from "@/components/domain-card";
 import { JourneyComposer } from "@/components/journey-composer";
@@ -201,6 +202,6 @@ export default function HomePage() {
   );
 }
 
-function JourneyStop({ icon, meta, title, text, active = false }: { icon: React.ReactNode; meta: string; title: string; text: string; active?: boolean }) {
+function JourneyStop({ icon, meta, title, text, active = false }: { icon: ReactNode; meta: string; title: string; text: string; active?: boolean }) {
   return <div className={`journey-preview__stop ${active ? "journey-preview__stop--active" : ""}`}><span className="journey-preview__node">{icon}</span><div><small>{meta}</small><strong>{title}</strong><p><ShieldCheck size={11} /> {text}</p></div></div>;
 }
