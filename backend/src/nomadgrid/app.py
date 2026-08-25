@@ -11,6 +11,9 @@ from pydantic import BaseModel
 
 from nomadgrid.activation.router import admin_router as activation_admin_router
 from nomadgrid.activation.router import public_router as activation_public_router
+from nomadgrid.billing.router import admin_router as billing_admin_router
+from nomadgrid.billing.router import me_router as billing_me_router
+from nomadgrid.billing.router import public_router as billing_public_router
 from nomadgrid.commercial.provider import ManualExternalPayoutProvider, PayoutProvider
 from nomadgrid.commercial.router import admin_router as commercial_admin_router
 from nomadgrid.commercial.router import host_router as commercial_host_router
@@ -224,7 +227,7 @@ def create_app(
 
     app = FastAPI(
         title="NomadGrid API",
-        version="0.25.0",
+        version="0.26.0",
         description="Production-oriented API foundation for NomadGrid.",
         lifespan=lifespan,
     )
@@ -307,6 +310,9 @@ def create_app(
     app.include_router(safety_me_router)
     app.include_router(safety_public_router)
     app.include_router(safety_admin_router)
+    app.include_router(billing_public_router)
+    app.include_router(billing_me_router)
+    app.include_router(billing_admin_router)
     app.include_router(pilot_public_router)
     app.include_router(pilot_me_router)
     app.include_router(pilot_admin_router)
