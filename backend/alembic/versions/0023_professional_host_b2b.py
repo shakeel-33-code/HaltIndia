@@ -144,7 +144,10 @@ def upgrade() -> None:
 
         CREATE OR REPLACE FUNCTION nomadgrid_sync_external_calendar_source_state() RETURNS trigger AS $$
         BEGIN
-          IF NEW.state='active' AND OLD.state IS DISTINCT FROM NEW.state THEN
+          IF NEW.state='active' AND (
+               OLD.state IS DISTINCT FROM NEW.state OR
+               OLD.inventory_unit_id IS DISTINCT FROM NEW.inventory_unit_id
+             ) THEN
             INSERT INTO availability_exceptions
               (id,inventory_unit_id,starts_at,ends_at,is_available,reason,external_calendar_event_id)
             SELECT md5('external-calendar:' || e.id::text)::uuid,NEW.inventory_unit_id,e.starts_at,e.ends_at,
