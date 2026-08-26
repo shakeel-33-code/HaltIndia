@@ -1,7 +1,7 @@
 SHELL := /bin/bash
 COMPOSE := docker compose
 
-.PHONY: doctor bootstrap infra-up infra-status infra-down backend-sync backend-check migrate api-client api-client-check web-install web-check web-e2e check ci release-preflight
+.PHONY: doctor bootstrap infra-up infra-status infra-down backend-sync backend-check migrate migration-check api-client api-client-check web-install web-check web-e2e check release-contract ci release-preflight
 
 doctor:
 	python scripts/doctor.py
@@ -28,6 +28,11 @@ backend-check:
 migrate:
 	cd backend && uv run alembic upgrade head
 
+# Current migration head is 0028 and its immediate predecessor is 0027. This is
+# intentionally a one-step compatibility proof rather than a historical reset.
+migration-check:
+	cd backend && uv run alembic downgrade 0027 && uv run alembic upgrade head
+
 api-client:
 	cd backend && uv run python ../scripts/generate_api_client.py
 
@@ -47,10 +52,13 @@ web-e2e:
 check:
 	python scripts/repo_check.py
 
-ci: check backend-check web-check
+release-contract:
+	python scripts/release_contract.py
+
+ci: check release-contract backend-check web-check
 
 # Local release gate for periods when hosted CI is unavailable. This intentionally
 # requires a real local Postgres/PostGIS + Valkey stack and leaves it running for
 # inspection after the checks complete.
-release-preflight: doctor check backend-sync web-install infra-up infra-status migrate api-client-check backend-check web-check web-e2e
+release-preflight: doctor check release-contract backend-sync web-install infra-up infra-status migrate migration-check api-client-check backend-check web-check web-e2e
 	@echo "NomadGrid local release preflight completed successfully."
