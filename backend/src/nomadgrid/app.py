@@ -26,7 +26,11 @@ from nomadgrid.economics.router import admin_router as economics_admin_router
 from nomadgrid.evidence.router import admin_router as evidence_admin_router
 from nomadgrid.evidence.router import me_router as evidence_me_router
 from nomadgrid.field_pilot.router import router as field_pilot_admin_router
-from nomadgrid.identity.auth import Authenticator, DevelopmentHeaderAuthenticator, UnconfiguredManagedAuthenticator
+from nomadgrid.identity.auth import (
+    Authenticator,
+    DevelopmentHeaderAuthenticator,
+    UnconfiguredManagedAuthenticator,
+)
 from nomadgrid.identity.oidc import OIDCAuthenticator
 from nomadgrid.identity.router import router as identity_router
 from nomadgrid.inventory.router import hold_router, host_router, public_router
@@ -92,7 +96,12 @@ from nomadgrid.search.router import compatibility_router
 from nomadgrid.search.router import router as search_router
 from nomadgrid.shared.config import Settings, get_settings
 from nomadgrid.shared.database import create_database_engine, create_session_factory
-from nomadgrid.shared.errors import ApiError, api_exception_handler, unexpected_exception_handler, validation_exception_handler
+from nomadgrid.shared.errors import (
+    ApiError,
+    api_exception_handler,
+    unexpected_exception_handler,
+    validation_exception_handler,
+)
 from nomadgrid.shared.health import router as health_router
 from nomadgrid.shared.logging import configure_logging
 from nomadgrid.shared.middleware import RequestContextMiddleware
@@ -108,73 +117,264 @@ from nomadgrid.stays.router import host_router as stay_host_router
 from nomadgrid.stays.router import public_router as stay_public_router
 from nomadgrid.vehicles.router import router as vehicles_router
 
+
 class MetaResponse(BaseModel):
     service: str
     api_version: str
     environment: str
 
+
 def _default_authenticator(settings: Settings) -> Authenticator:
     mode = settings.auth_mode.lower()
     if mode == "development":
-        if not settings.is_nonproduction: raise RuntimeError("Development authentication cannot run outside non-production environments")
+        if not settings.is_nonproduction:
+            raise RuntimeError(
+                "Development authentication cannot run outside non-production environments"
+            )
         return DevelopmentHeaderAuthenticator()
     if mode == "oidc":
-        if not settings.oidc_issuer or not settings.oidc_audience or not settings.oidc_jwks_url: return UnconfiguredManagedAuthenticator()
-        return OIDCAuthenticator(issuer=settings.oidc_issuer,audience=settings.oidc_audience,jwks_url=settings.oidc_jwks_url,allowed_algorithms=settings.oidc_algorithms,jwks_cache_seconds=settings.oidc_jwks_cache_seconds)
+        if not settings.oidc_issuer or not settings.oidc_audience or not settings.oidc_jwks_url:
+            return UnconfiguredManagedAuthenticator()
+        return OIDCAuthenticator(
+            issuer=settings.oidc_issuer,
+            audience=settings.oidc_audience,
+            jwks_url=settings.oidc_jwks_url,
+            allowed_algorithms=settings.oidc_algorithms,
+            jwks_cache_seconds=settings.oidc_jwks_cache_seconds,
+        )
     return UnconfiguredManagedAuthenticator()
+
 
 def _default_payment_provider(settings: Settings) -> PaymentProvider:
     mode = settings.payment_provider.lower()
     if mode == "fake":
-        if not settings.is_nonproduction: raise RuntimeError("Fake payments cannot run outside non-production environments")
+        if not settings.is_nonproduction:
+            raise RuntimeError("Fake payments cannot run outside non-production environments")
         return FakePaymentProvider(settings.fake_payment_secret)
     if mode == "razorpay":
-        if not settings.razorpay_key_id or not settings.razorpay_key_secret or not settings.razorpay_webhook_secret: return UnconfiguredPaymentProvider()
-        return RazorpayPaymentProvider(key_id=settings.razorpay_key_id,key_secret=settings.razorpay_key_secret,webhook_secret=settings.razorpay_webhook_secret)
+        if (
+            not settings.razorpay_key_id
+            or not settings.razorpay_key_secret
+            or not settings.razorpay_webhook_secret
+        ):
+            return UnconfiguredPaymentProvider()
+        return RazorpayPaymentProvider(
+            key_id=settings.razorpay_key_id,
+            key_secret=settings.razorpay_key_secret,
+            webhook_secret=settings.razorpay_webhook_secret,
+        )
     return UnconfiguredPaymentProvider()
+
 
 def _default_routing_provider(settings: Settings) -> RoutingProvider:
     mode = settings.routing_provider.lower()
     if mode == "fake":
-        if not settings.is_nonproduction: raise RuntimeError("Fake routing cannot run in production")
+        if not settings.is_nonproduction:
+            raise RuntimeError("Fake routing cannot run in production")
         base: RoutingProvider = FakeRoutingProvider()
     elif mode == "osrm" and settings.routing_osrm_base_url:
-        providers: list[RoutingProvider] = [OSRMRoutingProvider(base_url=settings.routing_osrm_base_url,profile=settings.routing_osrm_profile,timeout_seconds=settings.routing_timeout_seconds)]
-        if settings.routing_osrm_fallback_base_url: providers.append(OSRMRoutingProvider(base_url=settings.routing_osrm_fallback_base_url,profile=settings.routing_osrm_profile,timeout_seconds=settings.routing_timeout_seconds))
-        base = providers[0] if len(providers)==1 else FailoverRoutingProvider(tuple(providers))
-    else: return UnconfiguredRoutingProvider()
-    return CachedRoutingProvider(base,valkey_url=settings.valkey_url,ttl_seconds=settings.routing_cache_ttl_seconds) if settings.routing_cache_enabled else base
+        providers: list[RoutingProvider] = [
+            OSRMRoutingProvider(
+                base_url=settings.routing_osrm_base_url,
+                profile=settings.routing_osrm_profile,
+                timeout_seconds=settings.routing_timeout_seconds,
+            )
+        ]
+        if settings.routing_osrm_fallback_base_url:
+            providers.append(
+                OSRMRoutingProvider(
+                    base_url=settings.routing_osrm_fallback_base_url,
+                    profile=settings.routing_osrm_profile,
+                    timeout_seconds=settings.routing_timeout_seconds,
+                )
+            )
+        base = providers[0] if len(providers) == 1 else FailoverRoutingProvider(tuple(providers))
+    else:
+        return UnconfiguredRoutingProvider()
+
+    if settings.routing_cache_enabled:
+        return CachedRoutingProvider(
+            base,
+            valkey_url=settings.valkey_url,
+            ttl_seconds=settings.routing_cache_ttl_seconds,
+        )
+    return base
+
 
 def _default_object_storage_provider(settings: Settings) -> ObjectStorageProvider:
     mode = settings.object_storage_provider.lower()
     if mode == "local":
-        if not settings.is_nonproduction: raise RuntimeError("Local object storage cannot run in production")
+        if not settings.is_nonproduction:
+            raise RuntimeError("Local object storage cannot run in production")
         return LocalObjectStorageProvider()
-    if mode == "s3" and settings.object_storage_bucket: return S3ObjectStorageProvider(bucket=settings.object_storage_bucket,region=settings.object_storage_region,endpoint_url=settings.object_storage_endpoint_url,public_base_url=settings.object_storage_public_base_url)
+    if mode == "s3" and settings.object_storage_bucket:
+        return S3ObjectStorageProvider(
+            bucket=settings.object_storage_bucket,
+            region=settings.object_storage_region,
+            endpoint_url=settings.object_storage_endpoint_url,
+            public_base_url=settings.object_storage_public_base_url,
+        )
     raise RuntimeError("Object storage provider is not configured")
 
-async def _close_optional_provider(provider: object) -> None:
-    closer: Any = getattr(provider,"aclose",None)
-    if closer is not None: await closer()
 
-def create_app(authenticator: Authenticator|None=None,payment_provider: PaymentProvider|None=None,object_storage_provider: ObjectStorageProvider|None=None,routing_provider: RoutingProvider|None=None,payout_provider: PayoutProvider|None=None) -> FastAPI:
-    settings=get_settings(); validate_production_configuration(settings); configure_logging(settings.log_level)
+async def _close_optional_provider(provider: object) -> None:
+    closer: Any = getattr(provider, "aclose", None)
+    if closer is not None:
+        await closer()
+
+
+def create_app(
+    authenticator: Authenticator | None = None,
+    payment_provider: PaymentProvider | None = None,
+    object_storage_provider: ObjectStorageProvider | None = None,
+    routing_provider: RoutingProvider | None = None,
+    payout_provider: PayoutProvider | None = None,
+) -> FastAPI:
+    settings = get_settings()
+    validate_production_configuration(settings)
+    configure_logging(settings.log_level)
+
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
-        app.state.db_engine=create_database_engine(settings); app.state.session_factory=create_session_factory(app.state.db_engine)
-        app.state.authenticator=authenticator or _default_authenticator(settings); app.state.payment_provider=payment_provider or _default_payment_provider(settings)
-        app.state.payout_provider=payout_provider or ManualExternalPayoutProvider(); app.state.routing_provider=routing_provider or _default_routing_provider(settings)
-        app.state.object_storage_provider=object_storage_provider or _default_object_storage_provider(settings)
-        try: yield
+        app.state.db_engine = create_database_engine(settings)
+        app.state.session_factory = create_session_factory(app.state.db_engine)
+        app.state.authenticator = authenticator or _default_authenticator(settings)
+        app.state.payment_provider = payment_provider or _default_payment_provider(settings)
+        app.state.payout_provider = payout_provider or ManualExternalPayoutProvider()
+        app.state.routing_provider = routing_provider or _default_routing_provider(settings)
+        app.state.object_storage_provider = object_storage_provider or _default_object_storage_provider(
+            settings
+        )
+        try:
+            yield
         finally:
-            await _close_optional_provider(app.state.routing_provider); await app.state.db_engine.dispose()
-    app=FastAPI(title="NomadGrid API",version="0.29.0",description="Production-oriented API foundation for NomadGrid.",lifespan=lifespan)
-    app.add_middleware(RequestContextMiddleware); app.add_middleware(RateLimitMiddleware,settings=settings)
-    app.add_middleware(CORSMiddleware,allow_origins=settings.cors_origins,allow_credentials=False,allow_methods=["GET","POST","PUT","PATCH","DELETE","HEAD","OPTIONS"],allow_headers=["Accept","Authorization","Content-Type","X-Correlation-ID","X-Dev-Auth-Email","X-Dev-Auth-Subject","X-Idempotency-Key","X-Request-ID","X-Razorpay-Signature","X-Razorpay-Event-Id"])
-    app.add_exception_handler(ApiError,api_exception_handler); app.add_exception_handler(RequestValidationError,validation_exception_handler); app.add_exception_handler(Exception,unexpected_exception_handler)
-    for r in [health_router,identity_router,profiles_router,vehicles_router,properties_router,listings_router,listing_admin_router,media_router,media_public_router,media_local_router,pricing_router,search_router,compatibility_router,host_router,public_router,hold_router,bookings_router,booking_host_router,payments_router,payment_webhook_router,payment_admin_router,commercial_me_router,commercial_host_router,commercial_admin_router,economics_admin_router,review_traveller_router,review_host_router,review_public_router,stay_review_public_router,review_me_router,review_admin_router,messaging_router,notifications_router,route_service_public_router,route_service_me_router,route_service_admin_router,community_public_router,community_me_router,community_membership_router,community_admin_router,program_public_router,program_me_router,program_admin_router,stay_public_router,stay_host_router,stay_admin_router,stay_media_router,stay_media_public_router,journey_me_router,journey_admin_router,journey_advanced_router,membership_public_router,membership_me_router,retention_router,membership_admin_router,professional_host_router,professional_inventory_router,professional_finance_router,operations_public_router,operations_admin_router,safety_me_router,safety_public_router,safety_admin_router,billing_public_router,billing_me_router,billing_admin_router,launch_public_router,launch_admin_router,field_pilot_admin_router,production_readiness_admin_router,pilot_public_router,pilot_me_router,pilot_admin_router,activation_public_router,activation_admin_router,evidence_me_router,evidence_admin_router,policy_public_router,policy_admin_router]: app.include_router(r)
-    @app.get("/v1/meta",response_model=MetaResponse,tags=["meta"],operation_id="getMeta")
-    async def meta() -> MetaResponse: return MetaResponse(service="nomadgrid-api",api_version="v1",environment=settings.environment)
-    configure_observability(app,settings); return app
+            await _close_optional_provider(app.state.routing_provider)
+            await app.state.db_engine.dispose()
 
-app=create_app()
+    app = FastAPI(
+        title="NomadGrid API",
+        version="0.30.0",
+        description="Production-oriented API foundation for NomadGrid.",
+        lifespan=lifespan,
+    )
+    app.add_middleware(RequestContextMiddleware)
+    app.add_middleware(RateLimitMiddleware, settings=settings)
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=settings.cors_origins,
+        allow_credentials=False,
+        allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"],
+        allow_headers=[
+            "Accept",
+            "Authorization",
+            "Content-Type",
+            "X-Correlation-ID",
+            "X-Dev-Auth-Email",
+            "X-Dev-Auth-Subject",
+            "X-Idempotency-Key",
+            "X-Request-ID",
+            "X-Razorpay-Signature",
+            "X-Razorpay-Event-Id",
+        ],
+    )
+    app.add_exception_handler(ApiError, api_exception_handler)
+    app.add_exception_handler(RequestValidationError, validation_exception_handler)
+    app.add_exception_handler(Exception, unexpected_exception_handler)
+
+    routers = [
+        health_router,
+        identity_router,
+        profiles_router,
+        vehicles_router,
+        properties_router,
+        listings_router,
+        listing_admin_router,
+        media_router,
+        media_public_router,
+        media_local_router,
+        pricing_router,
+        search_router,
+        compatibility_router,
+        host_router,
+        public_router,
+        hold_router,
+        bookings_router,
+        booking_host_router,
+        payments_router,
+        payment_webhook_router,
+        payment_admin_router,
+        commercial_me_router,
+        commercial_host_router,
+        commercial_admin_router,
+        economics_admin_router,
+        review_traveller_router,
+        review_host_router,
+        review_public_router,
+        stay_review_public_router,
+        review_me_router,
+        review_admin_router,
+        messaging_router,
+        notifications_router,
+        route_service_public_router,
+        route_service_me_router,
+        route_service_admin_router,
+        community_public_router,
+        community_me_router,
+        community_membership_router,
+        community_admin_router,
+        program_public_router,
+        program_me_router,
+        program_admin_router,
+        stay_public_router,
+        stay_host_router,
+        stay_admin_router,
+        stay_media_router,
+        stay_media_public_router,
+        journey_me_router,
+        journey_admin_router,
+        journey_advanced_router,
+        membership_public_router,
+        membership_me_router,
+        retention_router,
+        membership_admin_router,
+        professional_host_router,
+        professional_inventory_router,
+        professional_finance_router,
+        operations_public_router,
+        operations_admin_router,
+        safety_me_router,
+        safety_public_router,
+        safety_admin_router,
+        billing_public_router,
+        billing_me_router,
+        billing_admin_router,
+        launch_public_router,
+        launch_admin_router,
+        field_pilot_admin_router,
+        production_readiness_admin_router,
+        pilot_public_router,
+        pilot_me_router,
+        pilot_admin_router,
+        activation_public_router,
+        activation_admin_router,
+        evidence_me_router,
+        evidence_admin_router,
+        policy_public_router,
+        policy_admin_router,
+    ]
+    for router in routers:
+        app.include_router(router)
+
+    @app.get("/v1/meta", response_model=MetaResponse, tags=["meta"], operation_id="getMeta")
+    async def meta() -> MetaResponse:
+        return MetaResponse(
+            service="nomadgrid-api",
+            api_version="v1",
+            environment=settings.environment,
+        )
+
+    configure_observability(app, settings)
+    return app
+
+
+app = create_app()

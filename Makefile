@@ -1,7 +1,7 @@
 SHELL := /bin/bash
 COMPOSE := docker compose
 
-.PHONY: doctor bootstrap infra-up infra-status infra-down backend-sync backend-check migrate api-client web-install web-check web-e2e check ci
+.PHONY: doctor bootstrap infra-up infra-status infra-down backend-sync backend-check migrate api-client api-client-check web-install web-check web-e2e check ci release-preflight
 
 doctor:
 	python scripts/doctor.py
@@ -31,6 +31,10 @@ migrate:
 api-client:
 	cd backend && uv run python ../scripts/generate_api_client.py
 
+api-client-check:
+	cd backend && uv run python ../scripts/generate_api_client.py
+	git diff --exit-code -- packages/api-client/openapi.json packages/api-client/src/generated/client.ts
+
 web-install:
 	corepack pnpm install --frozen-lockfile
 
@@ -44,3 +48,9 @@ check:
 	python scripts/repo_check.py
 
 ci: check backend-check web-check
+
+# Local release gate for periods when hosted CI is unavailable. This intentionally
+# requires a real local Postgres/PostGIS + Valkey stack and leaves it running for
+# inspection after the checks complete.
+release-preflight: doctor check backend-sync web-install infra-up infra-status migrate api-client-check backend-check web-check web-e2e
+	@echo "NomadGrid local release preflight completed successfully."
