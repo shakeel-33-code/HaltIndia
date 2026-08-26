@@ -14,11 +14,13 @@ REQUIRED = (
     "compose.yaml", "backend/pyproject.toml", "backend/src/nomadgrid/app.py", "backend/alembic.ini",
     "apps/api/README.md", "apps/web/package.json", "apps/web/src/app/page.tsx",
     "packages/api-client/package.json", "packages/api-client/src/generated/client.ts",
-    "scripts/generate_api_client.py", "docs/BUILD_LOG.md", "docs/architecture/system-overview.md",
-    "docs/architecture/domain-boundaries.md", "docs/architecture/data-flow.md", "docs/api/conventions.md",
-    "docs/database/schema.md", "docs/database/migrations.md", "docs/security/threat-model.md",
-    "docs/security/data-classification.md", "docs/runbooks/local-development.md", "docs/runbooks/deploy.md",
-    "docs/runbooks/rollback.md", "docs/runbooks/database-restore.md", "docs/oss-inventory.md",
+    "scripts/generate_api_client.py", "scripts/release_contract.py", "docs/BUILD_LOG.md",
+    "docs/architecture/system-overview.md", "docs/architecture/domain-boundaries.md",
+    "docs/architecture/data-flow.md", "docs/api/conventions.md", "docs/database/schema.md",
+    "docs/database/migrations.md", "docs/security/threat-model.md",
+    "docs/security/data-classification.md", "docs/runbooks/local-development.md",
+    "docs/runbooks/deploy.md", "docs/runbooks/rollback.md", "docs/runbooks/database-restore.md",
+    "docs/runbooks/production-experience-release.md", "docs/oss-inventory.md",
 )
 
 FORBIDDEN_TEMPORARY_FILES = (
